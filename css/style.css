@@ -7155,3 +7155,32 @@ body.user-editor-open{overflow:hidden}
 #aso .filters>*{min-width:0}
 @media(max-width:1200px){#aso .filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){#aso .filters{grid-template-columns:repeat(2,minmax(0,1fr))}#asoBusca{grid-column:1/-1}}
+
+/* Exame Periódico: previsão em uma linha, largura ajustada ao conteúdo. */
+#aso .aso-table th:nth-child(7), #aso .aso-table td:nth-child(7) { width: 1%; min-width: 0; max-width: none; white-space: nowrap; padding-right: 6px; }
+#aso .aso-table td:nth-child(7) .aso-pill { white-space: nowrap; padding: 3px 5px; font-size: .95em; }
+#aso .aso-table { table-layout: auto; }
+
+/* ASO responsivo: uma única fonte de dados, tabela com rolagem horizontal em telas pequenas. */
+@media(max-width:900px){
+ #aso, #aso>.panel, #aso .aso-scroll{min-width:0;max-width:100%}
+ #aso .panel-heading{display:flex;flex-wrap:wrap;gap:10px}
+ #aso .aso-header-actions{max-width:100%;flex-wrap:wrap}
+ #aso .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #aso .filters>*{width:100%;min-width:0;min-height:44px;box-sizing:border-box}
+ #asoBusca{grid-column:1/-1}
+ #asoKpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #asoKpis>div{min-width:0;overflow-wrap:anywhere;padding:8px}
+ #aso .aso-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+ #aso .aso-table{display:table;width:100%;min-width:1050px;max-width:none;table-layout:auto}
+ #aso .aso-table thead{display:table-header-group;position:static;width:auto;height:auto;clip-path:none}
+ #aso .aso-table tbody{display:table-row-group}
+ #aso .aso-table tr{display:table-row}
+ #aso .aso-table th,#aso .aso-table td{display:table-cell;padding:7px 6px;white-space:nowrap;font-size:.75rem;vertical-align:middle}
+ #aso .aso-table td::before{content:none!important;display:none!important}
+ #aso .aso-table .aso-pill{white-space:nowrap;padding:3px 5px}
+ #aso .aso-table button{min-height:36px;white-space:nowrap}
+ #aso dialog{box-sizing:border-box;max-width:calc(100vw - 24px);max-height:85vh;overflow:auto}
+ #aso dialog input,#aso dialog select{max-width:100%;min-width:0;box-sizing:border-box}
+ #aso dialog .actions{flex-wrap:wrap}
+}
