@@ -1,0 +1,1 @@
+v6.12.50: sugestões automáticas com custo prioritário de exceção de função (máximo dois por dia), preservando candidatos e limite diário. Sinalização na tela e notas na exportação. Banco e validação de gravação manual permanecem estritos; sugestões excepcionais não podem ser fixadas sem revisão específica do servidor. Testes locais; sem validação Supabase real.

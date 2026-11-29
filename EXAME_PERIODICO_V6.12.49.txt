@@ -1,0 +1,1 @@
+v6.12.49: balanceamento mensal por custo incremental no fluxo máximo existente. Preserva reservas manuais, regras e vencimentos. Sem migração SQL. Testes locais; validação com dados reais pendente.

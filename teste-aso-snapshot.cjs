@@ -1,0 +1,5 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');const s=fs.readFileSync(__dirname+'/js/app.js','utf8');const ctx=vm.createContext({});
+vm.runInContext(`let asoEfetivo=[{id:1,status:'Ativo'}],colaboradores=[{id:2,status:'Ativo'}],asoFerias=[],asoData=[],asoReady=true;const colaboradorAtivo=c=>c.status==='Ativo',asoVacation=()=>null,asoExpiry=()=>'',asoDays=()=>null,asoClass=()=>'',asoAllocate=x=>x,asoFilterRows=x=>x;`,ctx);
+for(const n of ['asoAvailability','asoList'])vm.runInContext(s.split('\n').find(x=>x.startsWith('function '+n+'(')),ctx);
+assert.equal(vm.runInContext('asoList(false)[0].c.id',ctx),1);assert.equal(vm.runInContext('asoAvailability({id:2},"2027-03-01")',ctx),false);assert.equal(vm.runInContext('colaboradores=[];asoList(false)[0].c.id',ctx),1);
+assert.match(s,/asoRenderedSnapshot=asoSnapshot/);assert.match(s,/asoSnapshot&&asoSnapshot.token===usuarioAtual.token\?asoSnapshot.rows/);console.log('PASS efetivo isolado e referência única de programação');
