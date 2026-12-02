@@ -1,0 +1,1 @@
+6.12.70 — Alerta de recados no cabeçalho e Dashboard. Consulta existente a cada 30 segundos; sem nova migração SQL. Testes locais: sete suites anteriores e teste unitário de alertas aprovados. Navegador e Supabase de produção não testados.
