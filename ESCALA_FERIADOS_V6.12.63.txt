@@ -1,0 +1,2 @@
+v6.12.63 — Escala: exibição dos feriados do mesmo calendário utilizado no Exame Periódico. Não altera escala 3x3 nem regras ASO. Feriados exclusivos de Parauapebas excluídos; Consciência Negra mantida. Datas móveis calculadas por ano. Datas eleitorais não cadastradas. Sem nova migração SQL.
+Testes: node --check, seis suítes ASO e teste de renderização da escala aprovados. Sem teste visual em navegador ou produção.

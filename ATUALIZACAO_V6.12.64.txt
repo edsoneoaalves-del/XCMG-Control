@@ -1,0 +1,1 @@
+Dia do Evangélico: 28/08 em substituição a 30/11, conforme orientação do usuário. Escala e Exame Periódico compartilham a regra. Executar supabase_migracao_v6.12.64_dia_evangelico.sql no Supabase. Revisar agendamentos existentes.

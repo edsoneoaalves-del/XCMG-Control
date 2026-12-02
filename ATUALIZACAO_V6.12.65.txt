@@ -1,0 +1,1 @@
+Escala: botão Mês atual ao lado do filtro de turmas; título entre as setas; layout responsivo. Sem alteração de regras ou SQL.

@@ -7206,25 +7206,3 @@ body.user-editor-open{overflow:hidden}
  #escala .schedule-toolbar-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
  #escala .schedule-toolbar-actions .schedule-filter{width:100%!important;min-width:0!important}
 }
-
-/* Recados */
-#recados .rec-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#recForm[hidden]{display:none!important}#recForm{display:grid;gap:12px;max-width:720px;margin:12px 0}#recForm label{display:grid;gap:5px}#recForm textarea{min-height:120px}#recForm select{width:100%}#recados .rec-card{border:1px solid #526578;border-radius:10px;padding:14px;margin:10px 0;overflow-wrap:anywhere}#recados .rec-card small{display:block;margin:6px 0}#recados .rec-card p{white-space:pre-wrap}#recados .rec-card button{margin:5px}#recados [aria-pressed=true]{outline:2px solid #2686d5}#recBadge,#recBadgeMobile{color:#ff7676}
-
-/* Recados: reserva espaço do contador e evita deslocamento horizontal. */
-#recBadge,#recBadgeMobile{display:inline-block;min-width:2.2em;text-align:center} #recados .rec-actions button{cursor:pointer} #recados{min-width:0} #recados .rec-card{overflow-wrap:anywhere}
-
-@media(min-width:721px){.sidebar{scrollbar-gutter:stable;overflow-anchor:none}.sidebar nav{flex-shrink:0}.sidebar nav>.nav-item[data-page="recados"]:not(.hidden){display:flex!important;flex-shrink:0}}
-
-/* v6.12.69 — seleção de destinatários */
-#recForm .rec-dest-field{min-width:0;margin:0;padding:12px;border:1px solid #526578;border-radius:10px;display:grid;gap:8px}#recDestCount{font-size:.85rem;opacity:.85}#recForm .rec-choice{display:flex;align-items:center;gap:10px;min-height:38px;padding:6px 8px;cursor:pointer;overflow-wrap:anywhere}#recForm .rec-choice input[type=checkbox]{appearance:auto;width:18px!important;height:18px!important;min-width:18px;min-height:0;padding:0!important;margin:0!important;flex:0 0 18px;accent-color:#2686d5}#recForm .rec-all{font-weight:700;border-bottom:1px solid #526578}#recForm .rec-dest-list{max-height:220px;overflow-y:auto;display:grid;gap:2px}#recForm .rec-choice:hover{background:rgba(100,150,190,.12);border-radius:6px}#recEnviar:disabled{opacity:.5;cursor:not-allowed}
-
-/* 6.12.70: alerta de recados, sem reconstruir a navegação */
-.rec-header-alert{position:relative;display:inline-grid;place-items:center;flex:0 0 36px;width:36px;height:36px;padding:0;border:1px solid var(--border,#37566a);border-radius:10px;background:transparent;color:inherit;cursor:pointer;overflow:visible}
-.rec-header-alert.has-unread{border-color:#ef4444;color:#ef4444}
-#recHeaderCount{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:10px;background:#b91c1c;color:white;font-size:10px;font-weight:800;line-height:17px;text-align:center;animation:rec-alert-pulse 2s infinite}
-@keyframes rec-alert-pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}50%{box-shadow:0 0 0 5px rgba(239,68,68,0)}}
-#recHeaderCount[hidden],#recDashboardAlert[hidden]{display:none!important}
-.rec-dashboard-alert{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:10px 14px;border:1px solid #dc2626;border-radius:10px;background:transparent;color:inherit;text-align:left;cursor:pointer;font-weight:700}
-.rec-dashboard-alert>span:first-child{color:#ef4444;font-size:22px}.rec-dashboard-alert>span:last-child{margin-left:auto;font-size:20px}
-@media(prefers-reduced-motion:reduce){#recHeaderCount{animation:none}}
-@media(max-width:720px){.rec-header-alert{flex:0 0 30px;width:30px;height:34px;min-height:34px}.rec-header-alert svg{width:19px;height:19px}.rec-dashboard-alert{font-size:.8rem}}
