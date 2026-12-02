@@ -1,0 +1,1 @@
+Bloqueio de domingos e feriados de Canaã, datas móveis e Consciência Negra. Excluídos feriados de Parauapebas. Eleições sem data definida não cadastradas. Sugestões recalculadas; datas fixadas inválidas exigem revisão manual e são omitidas na exportação. Executar migração SQL para proteção no banco. Testes locais, sem acesso ao Supabase de produção.

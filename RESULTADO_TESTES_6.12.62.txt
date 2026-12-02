@@ -1,0 +1,30 @@
+PASS exportação geral, mensal e isolamento de sessão
+PASS 23 datas: feriados fixos, móveis, domingo, sábado e Parauapebas
+PASS todos
+PASS mês
+PASS ano
+PASS mês e ano
+PASS sem data
+PASS busca
+PASS situação
+PASS sem resultados
+PASS balanceamento, reserva fixa, conflito de função, ausência de candidatos
+PASS exceção mínima, limite de repetição, reserva fixa, conflito preexistente
+PASS quarta vaga, quinta bloqueada, remanejamento, prioridade de três vagas e reservas fixas
+PASS efetivo isolado e referência única de programação
+PASS ano bissexto
+PASS mudança de ano
+PASS antecedência
+PASS vencido
+PASS vence hoje
+PASS alerta 34
+PASS alerta 35
+PASS guindaste
+PASS limite diário
+PASS função repetida
+PASS disponível
+PASS ocorrência sem fim ignorada
+PASS férias no último dia
+PASS férias canceladas
+PASS inativo
+15 testes aprovados

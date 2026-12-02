@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const s=fs.readFileSync(__dirname+'/js/app.js','utf8');const ctx=vm.createContext({});
+const s=fs.readFileSync(__dirname+'/js/app.js','utf8');const ctx=vm.createContext({});vm.runInContext("const asoBlocked=d=>new Date(d).getUTCDay()===0",ctx);
 vm.runInContext(`let asoReady=true,asoRules={limit:2,different:true,first:true,minDays:15,maxDays:60};const asoDiagnostic=()=>"diagnóstico";const asoCandidates=c=>c.ds;const asoFunction=c=>c.funcao;const asoConflict=(c,o)=>o.length>=asoRules.limit||o.some(x=>!x.funcao||!c.funcao||x.funcao===c.funcao);const escalaPosicaoTrabalhoDaTurma=()=>1,escalaDataUTC=d=>new Date(d),asoAdd=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),asoAntecedencia=(e,d)=>(Date.parse(e)-Date.parse(d))/86400000,asoToday=()=> '2027-01-01',asoVacation=()=>null,asoOutsideFirst=()=>false,asoAvailability=()=>true,escalaTurmaTrabalha=()=>true;const row=(id,ds,funcao='f'+id,plan='')=>({c:{id,ds,funcao},a:{},end:'2027-03-20',n:78,plan});`,ctx);
 vm.runInContext(s.slice(s.indexOf('function asoAllocate('),s.indexOf('function asoStatusAtual(')),ctx);
 function run(expr){return JSON.parse(vm.runInContext('JSON.stringify('+expr+')',ctx))}
