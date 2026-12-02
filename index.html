@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.12.70">
+  <link rel="stylesheet" href="css/style.css?v=6.12.65">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 @media (max-width:767px){
  #mensagem .panel{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow:hidden!important;padding:12px!important}
@@ -79,7 +79,6 @@
       <button class="nav-item" data-page="ocorrencias"><span class="nav-icon">▣</span><span data-mobile-label="Ocorr.">Ocorrências</span></button>
       <button class="nav-item" data-page="registros"><span class="nav-icon">▤</span><span data-mobile-label="Registros">Registros</span></button>
       <button class="nav-item" data-page="mensagem"><span class="nav-icon">◉</span><span data-mobile-label="WhatsApp">WhatsApp</span></button>
-      <button class="nav-item" data-page="recados"><span class="nav-icon">✉</span><span>Recados <b id="recBadge"></b></span></button>
       <button class="nav-item" data-page="configuracoes"><span class="nav-icon">⚙</span><span data-mobile-label="Config.">Configurações</span></button>
       <button class="nav-item" data-page="usuarios" data-permission="usuarios_gerenciar"><span class="nav-icon">🔐</span><span data-mobile-label="Usuários">Usuários</span></button>
       <button id="mobileMoreTrigger" class="mobile-more-trigger" type="button" aria-expanded="false" aria-controls="mobileMoreMenu"><span class="nav-icon">•••</span><span>Mais</span></button>
@@ -92,7 +91,6 @@
       <button type="button" data-mobile-go="ocorrencias"><span>▣</span><strong>Ocorrências</strong></button>
       <button type="button" data-mobile-go="registros"><span>▤</span><strong>Registros</strong></button>
       <button type="button" data-mobile-go="mensagem"><span>◉</span><strong>WhatsApp</strong></button>
-      <button type="button" data-mobile-go="recados"><span>✉</span><strong>Recados <b id="recBadgeMobile"></b></strong></button>
       <button type="button" data-mobile-go="configuracoes"><span>⚙</span><strong>Configurações</strong></button>
       <button type="button" data-mobile-go="usuarios"><span>🔐</span><strong>Usuários</strong></button>
     </div>
@@ -103,7 +101,7 @@
     </div>
 
     <button id="btnInstalar" class="install-button hidden">Instalar aplicativo</button>
-    <div class="version"><strong>Versão 6.12.70</strong><span>Homem × Frota</span></div>
+    <div class="version"><strong>Versão 6.12.07.12</strong><span>Homem × Frota</span></div>
   </aside>
 
   <main>
@@ -116,14 +114,12 @@
       <div class="topbar-actions">
         <button id="btnTema" class="theme-toggle" type="button" title="Alternar tema" aria-label="Alternar entre tema escuro e claro"><span class="theme-icon">☀</span><span class="theme-label">Claro</span></button>
         <div class="cloud-account"><span id="cloudStatus" class="cloud-syncing">● SINCRONIZANDO...</span><small id="cloudUser">Aguardando login</small></div>
-        <button id="recHeader" class="rec-header-alert" type="button" aria-label="Abrir recados recebidos" title="Abrir recados recebidos"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span id="recHeaderCount" hidden></span></button>
         <div id="usuarioConectado" class="logged-user topbar-user"><strong>—</strong><small>Usuário conectado</small></div>
         <button id="btnSair" class="logout-button topbar-logout" type="button" title="Encerrar sessão">↪ Sair</button>
       </div>
     </header>
 
     <section id="dashboard" class="page active dashboard-page">
-      <button type="button" id="recDashboardAlert" class="rec-dashboard-alert" hidden><span aria-hidden="true">✉</span><span id="recDashboardText" role="status" aria-live="polite"></span><span aria-hidden="true">›</span></button>
       <div class="metrics">
         <article class="metric metric-blue"><div class="metric-icon">👥</div><div class="metric-content"><span>Efetivo</span><strong id="kpiEfetivo">0</strong><small>colaboradores</small></div><div class="metric-footer">Base atualizada pela planilha de colaboradores <b>ⓘ</b></div></article>
         <article class="metric metric-green"><div class="metric-icon">●</div><div class="metric-content"><span>Disponíveis</span><strong id="kpiDisponiveis">0</strong><small>colaboradores</small></div><div class="metric-footer">Ativos e disponíveis <b>ⓘ</b></div></article>
@@ -624,7 +620,6 @@
       </article>
     </section>
 
-    <section id="recados" class="page"><article class="panel"><h2>Recados</h2><div class="rec-actions"><button type="button" class="primary" id="recNovo">+ Novo recado</button><button class="secondary" id="recRecebidos">Recebidos</button><button class="secondary" id="recEnviados">Enviados</button><button class="secondary" id="recAtualizar">Atualizar</button></div><p id="recStatus" role="status"></p><form id="recForm" hidden><fieldset class="rec-dest-field"><legend>Destinatários</legend><div id="recDestCount" role="status" aria-live="polite">0 selecionados</div><label class="rec-choice rec-all"><input type="checkbox" id="recTodos"> <span>Todos os usuários</span></label><div id="recDest" class="rec-dest-list"></div></fieldset><label>Assunto<input id="recAssunto" maxlength="150" required></label><label>Mensagem<textarea id="recMensagem" maxlength="10000" required></textarea></label><label>Anexo opcional (até 2 MB)<input id="recArquivo" type="file"></label><div class="rec-actions"><button type="submit" class="primary" id="recEnviar" disabled>Enviar recado</button><button type="button" class="secondary" id="recCancelar">Cancelar</button></div></form><div id="recLista"></div></article></section>
     <section id="configuracoes" class="page">
       <article class="panel"><h2>Configurações</h2><p class="section-subtitle">Informações gerais usadas nos cálculos e mensagens.</p>
         <div class="form-grid"><label><span>Nome da turma</span><input id="turma" value="Turma D"></label><label><span>Efetivo total</span><input id="efetivoTotal" type="number" min="0" value="0" readonly title="Atualizado automaticamente pela planilha de colaboradores"><small class="field-help">Atualizado automaticamente pela planilha de colaboradores.</small></label><label><span>Nome do sistema</span><input id="nomeSistema" value="XCMG Control"></label><label><span>Desenvolvedor</span><input id="desenvolvedor" value="Edson de Oliveira Alves"></label><label><span>Símbolos na mensagem do WhatsApp</span><select id="estiloSimbolos"><option value="completo">Emojis completos</option><option value="simples">Símbolos simples</option><option value="nenhum">Sem símbolos</option></select></label></div>
@@ -662,8 +657,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-<script src="js/app.js?v=6.12.70"></script>
-
+<script src="js/app.js?v=6.12.65"></script>
 <script>
 (function(){
  const mobile=()=>window.matchMedia('(max-width: 700px)').matches;
