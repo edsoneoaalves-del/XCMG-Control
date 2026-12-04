@@ -7228,3 +7228,41 @@ body.user-editor-open{overflow:hidden}
 .rec-dashboard-alert>span:first-child{color:#ef4444;font-size:22px}.rec-dashboard-alert>span:last-child{margin-left:auto;font-size:20px}
 @media(prefers-reduced-motion:reduce){#recHeaderCount{animation:none}}
 @media(max-width:720px){.rec-header-alert{flex:0 0 30px;width:30px;height:34px;min-height:34px}.rec-header-alert svg{width:19px;height:19px}.rec-dashboard-alert{font-size:.8rem}}
+
+/* Indicadores 6.12.75 — visual de profundidade, escopo exclusivo */
+#indicadoresAtestados .ia-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:16px 0}
+#indicadoresAtestados .ia-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#indicadoresAtestados .ia-card{min-width:0;padding:20px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(145deg,var(--panel-2),var(--panel));box-shadow:0 7px 0 -3px var(--border),0 15px 24px -14px #0008,inset 0 1px 0 #ffffff20;color:var(--text)}
+#indicadoresAtestados .ia-card h3{margin:0 0 20px;font-size:1.05rem}#indicadoresAtestados .ia-kpi{border-top:3px solid var(--ia-accent);display:grid;gap:12px}#indicadoresAtestados .ia-kpi strong{font-size:2.2rem;line-height:1.1;font-variant-numeric:tabular-nums}#indicadoresAtestados .ia-kpi small{font-size:.85rem;color:var(--muted)}
+#indicadoresAtestados .ia-row{margin:15px 0}#indicadoresAtestados .ia-row>div:first-child{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}#indicadoresAtestados .ia-track{height:14px;margin-top:7px;background:#64748b30;border-radius:4px;box-shadow:inset 0 2px 4px #0003}#indicadoresAtestados .ia-track i,#indicadoresAtestados .ia-column i{display:block;background:linear-gradient(180deg,#ffffff55,transparent 45%),var(--ia-accent,#3b82f6);border-radius:4px;box-shadow:2px 3px 0 #0004,inset 0 -3px 0 #0003;height:100%}
+#indicadoresAtestados .ia-month-scroll{overflow-x:auto}#indicadoresAtestados .ia-columns{display:flex;align-items:end;justify-content:space-around;gap:14px;min-height:170px;padding:8px}#indicadoresAtestados .ia-column{display:grid;gap:8px;text-align:center;min-width:44px;flex:1;max-width:85px}#indicadoresAtestados .ia-column i{width:75%;margin:auto}#indicadoresAtestados .ia-donut{display:flex;align-items:center;gap:20px;flex-wrap:wrap}#indicadoresAtestados .ia-donut svg{width:150px;max-width:100%;filter:drop-shadow(3px 5px 2px #0004)}#indicadoresAtestados .ia-donut p i{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:3px}#indicadoresAtestados .ia-note{color:var(--muted);font-size:.85rem}#indicadoresAtestados .ia-privacy{display:flex;align-items:center;gap:6px}#indicadoresAtestados .ia-privacy input{width:18px;height:18px}
+#indicadoresAtestados:fullscreen{background:var(--bg);color:var(--text);padding:24px;overflow:auto}#indicadoresAtestados:fullscreen .ia-card{font-size:1.05rem}#indicadoresAtestados:fullscreen #iaExcel,#indicadoresAtestados:fullscreen #iaPrint{display:none}
+@media(max-width:850px){#indicadoresAtestados .ia-grid{grid-template-columns:1fr}#indicadoresAtestados .ia-card{padding:15px}}@media(max-width:480px){#indicadoresAtestados .ia-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#indicadoresAtestados .ia-kpi strong{font-size:1.7rem}}
+/* Indicadores 6.12.76 — isolated executive presentation */
+#indicadoresAtestados .ia-kpi{position:relative;gap:8px;min-height:112px}#indicadoresAtestados .ia-kpi strong{color:var(--ia-accent);font-size:2.6rem}#indicadoresAtestados .ia-icon{color:var(--ia-accent);font-size:1.5rem;line-height:1}#indicadoresAtestados .ia-card h3{font-size:1.2rem;margin-bottom:14px}#indicadoresAtestados .ia-column i{position:relative;border-radius:2px;box-shadow:5px -4px 0 color-mix(in srgb,var(--ia-accent),#000 35%)}#indicadoresAtestados .ia-columns{background:repeating-linear-gradient(to top,transparent 0 35px,#64748b30 35px 36px);min-height:205px}#indicadoresAtestados .ia-donut{justify-content:center;min-height:205px;gap:32px}#indicadoresAtestados .ia-donut svg{width:220px;filter:drop-shadow(0 7px 0 #0005) drop-shadow(0 10px 5px #0004)}#indicadoresAtestados .ia-row:hover,#indicadoresAtestados .ia-column:hover{filter:brightness(1.15)}#indicadoresAtestados .ia-summary p{margin:12px 0;line-height:1.4}#indicadoresAtestados .ia-summary details{border-top:1px solid var(--border);padding-top:10px;color:var(--muted)}#indicadoresAtestados .ia-summary summary{cursor:pointer}#indicadoresAtestados:fullscreen .ia-kpis{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}#indicadoresAtestados:fullscreen .ia-card{padding:12px}#indicadoresAtestados:fullscreen .ia-row{margin:8px 0}#indicadoresAtestados:fullscreen .ia-kpi{min-height:0}#indicadoresAtestados:fullscreen .ia-kpi strong{font-size:2.2rem}#indicadoresAtestados:fullscreen .ia-grid{gap:12px}#indicadoresAtestados:fullscreen .ia-donut{min-height:170px}#indicadoresAtestados:fullscreen .ia-donut svg{width:175px}@media(max-width:850px){#indicadoresAtestados:fullscreen .ia-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v6.12.78 — mobile exclusivo dos indicadores */
+@media(max-width:850px){
+ #indicadoresAtestados,#indicadoresAtestados .panel,#indicadoresAtestados #iaConteudo{min-width:0;max-width:100%;box-sizing:border-box}
+ #indicadoresAtestados .ia-toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+ #indicadoresAtestados .ia-toolbar>*{min-width:0!important;max-width:100%;box-sizing:border-box}
+ #indicadoresAtestados .ia-toolbar select,#indicadoresAtestados .ia-toolbar input[type=month]{width:100%!important;min-height:44px;font-size:16px;grid-column:1/-1}
+ #indicadoresAtestados .ia-toolbar button{width:100%;min-height:44px;white-space:normal;font-size:.9rem}
+ #indicadoresAtestados #iaPresent,#indicadoresAtestados .ia-privacy{grid-column:1/-1}
+ #indicadoresAtestados .ia-privacy{min-height:44px}
+ #indicadoresAtestados .ia-kpis,#indicadoresAtestados:fullscreen .ia-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #indicadoresAtestados .ia-grid,#indicadoresAtestados:fullscreen .ia-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ #indicadoresAtestados .ia-card{padding:12px;overflow-wrap:anywhere}
+ #indicadoresAtestados .ia-kpi{min-height:100px;gap:7px}
+ #indicadoresAtestados .ia-kpi strong,#indicadoresAtestados:fullscreen .ia-kpi strong{font-size:clamp(1.6rem,6vw,2.2rem)}
+ #indicadoresAtestados .ia-card h3{font-size:1.05rem;line-height:1.35}
+ #indicadoresAtestados .ia-row>div:first-child>span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+ #indicadoresAtestados .ia-row>div:first-child>strong{flex-shrink:0}
+ #indicadoresAtestados .ia-month-scroll{max-width:100%;overflow-x:auto}
+ #indicadoresAtestados .ia-columns{justify-content:flex-start;gap:10px;min-width:max-content}
+ #indicadoresAtestados .ia-column{flex:1 0 48px;min-width:48px}
+ #indicadoresAtestados .ia-donut{flex-direction:column;align-items:center;gap:12px;min-height:0}
+ #indicadoresAtestados .ia-donut svg{width:min(190px,85%)}
+ #indicadoresAtestados .ia-donut>div{width:100%;min-width:0}
+ #indicadoresAtestados:fullscreen{padding:12px;box-sizing:border-box}
+}

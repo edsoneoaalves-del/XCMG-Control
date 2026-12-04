@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.12.70">
+  <link rel="stylesheet" href="css/style.css?v=6.12.80">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 @media (max-width:767px){
  #mensagem .panel{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow:hidden!important;padding:12px!important}
@@ -78,6 +78,7 @@
       <button class="nav-item" data-page="escala"><span class="nav-icon">📅</span><span data-mobile-label="Escala">Escala</span></button>
       <button class="nav-item" data-page="ocorrencias"><span class="nav-icon">▣</span><span data-mobile-label="Ocorr.">Ocorrências</span></button>
       <button class="nav-item" data-page="registros"><span class="nav-icon">▤</span><span data-mobile-label="Registros">Registros</span></button>
+      <button class="nav-item hidden" data-page="indicadoresAtestados"><span class="nav-icon">▥</span><span>Indicadores de Atestados</span></button>
       <button class="nav-item" data-page="mensagem"><span class="nav-icon">◉</span><span data-mobile-label="WhatsApp">WhatsApp</span></button>
       <button class="nav-item" data-page="recados"><span class="nav-icon">✉</span><span>Recados <b id="recBadge"></b></span></button>
       <button class="nav-item" data-page="configuracoes"><span class="nav-icon">⚙</span><span data-mobile-label="Config.">Configurações</span></button>
@@ -91,6 +92,7 @@
       <button type="button" data-mobile-go="escala"><span>📅</span><strong>Escala</strong></button>
       <button type="button" data-mobile-go="ocorrencias"><span>▣</span><strong>Ocorrências</strong></button>
       <button type="button" data-mobile-go="registros"><span>▤</span><strong>Registros</strong></button>
+      <button type="button" data-mobile-go="indicadoresAtestados" class="hidden"><span>▥</span><strong>Indicadores de Atestados</strong></button>
       <button type="button" data-mobile-go="mensagem"><span>◉</span><strong>WhatsApp</strong></button>
       <button type="button" data-mobile-go="recados"><span>✉</span><strong>Recados <b id="recBadgeMobile"></b></strong></button>
       <button type="button" data-mobile-go="configuracoes"><span>⚙</span><strong>Configurações</strong></button>
@@ -380,6 +382,7 @@
             <button id="btnEscalaProximo" class="secondary schedule-nav-btn" type="button" aria-label="Próximo mês">›</button>
           </div>
           <div class="schedule-toolbar-actions">
+            <button id="btnEscalaPDF" class="secondary" type="button">Exportar PDF</button>
             <button id="btnEscalaHoje" class="secondary" type="button" title="Retornar ao mês atual">Mês atual</button>
           <label class="schedule-filter">
             <span>Visualizar turma</span>
@@ -470,6 +473,10 @@
       <div class="modal-card effective-history-modal"><div class="panel-heading"><div><h3 id="tituloHistoricoEfetivo">Histórico do colaborador</h3><p id="subtituloHistoricoEfetivo"></p></div><button id="btnFecharHistoricoEfetivo" class="secondary" type="button">Fechar</button></div><div id="listaHistoricoEfetivo"></div></div>
     </div>
 
+    <section id="indicadoresAtestados" class="page">
+      <article class="panel"><h2>Indicadores de Atestados Médicos – Turma D</h2><p>Fonte: Registros • vínculo atual no Efetivo</p><div class="ia-toolbar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><select style="width:auto;min-width:150px" id="iaModo" aria-label="Período"><option value="mensal">Mensal</option><option value="todos">Todos</option></select><input style="width:auto;min-width:180px" id="iaMes" type="month" aria-label="Mês e ano"><button type="button" class="success" id="iaExcel">Excel</button><button type="button" class="secondary" id="iaPrint">PDF / Imprimir</button><button type="button" class="primary" id="iaPresent">Modo apresentação</button><label class="ia-privacy"><input type="checkbox" id="iaAnon"> Ocultar nomes</label></div></article>
+      <div id="iaConteudo" aria-live="polite"></div>
+    </section>
     <section id="registros" class="page">
       <article class="panel records-panel"><div class="panel-heading records-toolbar"><div class="records-title"><h2>Registros cadastrados</h2><p>Consulta e manutenção dos registros.</p></div><div class="records-toolbar-actions"><strong id="totalRegistrosExibidos" class="records-count">0 registro(s)</strong><button id="btnExportarExcelRegistros" class="success records-export-visible" type="button">▤ Exportar Excel</button><details class="records-more"><summary title="Mais ações" aria-label="Mais ações">⋮</summary><div class="records-more-menu"><button id="btnModoPrint" class="secondary print-mode-btn" type="button">📷 Modo Print</button><button id="btnGerenciarPeriodos" class="secondary period-manage-btn" type="button">⚙️ Gerenciar períodos</button><button id="btnLimparTudo" class="danger" type="button">Limpar todos os registros</button></div></details></div></div>
         <div class="filters records-filters"><input id="pesquisa" placeholder="Pesquisar colaborador, equipamento ou local..."><select id="filtroTipo"><option value="">Todos os tipos</option><option>Férias</option><option>Atestado</option><option>Falta não justificada</option><option>Desligamento</option><option>Outras justificativas</option><option>Folga compensada</option></select><select id="filtroLocal"><option value="">Todos os locais</option><option>Mina</option><option>Usina</option><option>Base Externa</option></select><select id="filtroPeriodo"><option value="">Todos os períodos</option></select><label class="records-view-compact" title="Ative para mostrar todos os registros; desative para exibir somente os ativos na data do painel."><span class="view-label">Exibição</span><input id="mostrarTodosRegistros" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span><span class="view-state" aria-hidden="true"></span></label></div>
@@ -662,7 +669,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-<script src="js/app.js?v=6.12.70"></script>
+<script src="js/app.js?v=6.12.80"></script>
 
 <script>
 (function(){
