@@ -1771,7 +1771,7 @@ async function baixarAtestadoOriginal(r,sessaoValida){
   return data;
  }finally{clearTimeout(prazo)}
 }
-// v6.12.87 — PDF e legenda preparados em memória, sem envio separado.
+// v6.12.89 — compartilhamento em memória sem download; legenda copiada localmente.
 const NOME_PDF_ATESTADOS='ATESTADOS MÉDICOS.pdf';
 let atestadosParaCompartilhar=null,temporizadorCompartilhamento=null,compartilhamentoAtestadosEmCurso=false;
 function chaveCompartilhamentoAtestados(dados){
@@ -1790,8 +1790,8 @@ function atualizarBotaoCompartilhamentoAtestados(){
  $('waLegendaAviso')?.classList.toggle('hidden',!permitido);
  b.disabled=!permitido||pdfAtestadosEmGeracao||compartilhamentoAtestadosEmCurso;
  if(pdfAtestadosEmGeracao){b.textContent='Preparando PDF...';return}
- if(compartilhamentoAtestadosEmCurso){b.textContent='Preparando legenda...';return}
- b.textContent=atestadosParaCompartilhar?'Baixar PDF + copiar legenda':'PDF com legenda';
+ if(compartilhamentoAtestadosEmCurso){b.textContent='Compartilhando...';return}
+ b.textContent=atestadosParaCompartilhar?'Compartilhar agora':'Compartilhar PDF + legenda';
 }
 function limparCompartilhamentoAtestados(){
  atestadosParaCompartilhar=null;
@@ -1805,7 +1805,7 @@ function baixarArquivoAtestados(blob){
  try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 }
 function copiarMensagemParaCompartilhamento(texto){
- // Tenta a cópia síncrona durante o gesto, antes de outra aba assumir o foco.
+ // Tenta a cópia síncrona durante o gesto do usuário.
  if(copiarMensagemLegadoAtestados(texto))return Promise.resolve(true);
  try{
   if(typeof navigator.clipboard?.writeText==='function'){
@@ -1823,20 +1823,14 @@ function copiarMensagemLegadoAtestados(texto){
  }catch(_){return false}
  finally{ta?.remove();try{foco?.focus({preventScroll:true})}catch(_){}}
 }
-function abrirWhatsAppParaAtestados(){
- // A legenda fica na área de transferência; os dados dos colaboradores não são enviados pela URL.
- try{
-  const aba=window.open('https://web.whatsapp.com/','_blank');
-  if(!aba)return false;
-  try{aba.opener=null}catch(_){}
-  return true;
- }catch(_){return false}
-}
-function navegadorMovelAtestados(){
- return navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function suporteCompartilhamentoAtestados(){
+ return typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function';
 }
 function informarCompartilhamentoPronto(pronto){
- $('statusPdfAtestados').textContent=pronto.resumo+' PDF e legenda prontos. Clique em Baixar PDF + copiar legenda. Anexe como Documento e cole a legenda na prévia do PDF antes de enviar.';
+ $('statusPdfAtestados').textContent=pronto.resumo+' Pronto para compartilhar sem baixar. Clique em Compartilhar agora, escolha WhatsApp e cole a legenda na prévia antes de enviar.';
+}
+function podeCompartilharPdfAtestados(arquivo){
+ try{return suporteCompartilhamentoAtestados()&&navigator.canShare({files:[arquivo]})===true}catch(_){return false}
 }
 async function executarCompartilhamentoAtestados(pronto){
  if(compartilhamentoAtestadosEmCurso)return;
@@ -1846,23 +1840,49 @@ async function executarCompartilhamentoAtestados(pronto){
  }
  const status=$('statusPdfAtestados'),b=$('btnPdfAtestados');
  const mesmaSessao=()=>usuarioAtual===pronto.sessao&&usuarioAtual?.token===pronto.token&&podeGerarPdfAtestados();
+ if(!podeCompartilharPdfAtestados(pronto.arquivo)){
+  limparCompartilhamentoAtestados();
+  status.textContent='Este navegador não oferece compartilhamento direto de PDF. Nenhum download foi iniciado. Se desejar, use Baixar PDF de atestados.';return;
+ }
  compartilhamentoAtestadosEmCurso=true;if(b)b.disabled=true;atualizarBotaoCompartilhamentoAtestados();
  try{
-  // O seletor nativo pode enviar texto e PDF em mensagens independentes. Não o usamos.
-  const copiado=await copiarMensagemParaCompartilhamento(pronto.mensagem);
-  if(atestadosParaCompartilhar!==pronto||!compartilhamentoAtestadosValido(pronto)){
-   if(mesmaSessao())status.textContent='A seleção ou sessão mudou. Prepare os atestados novamente.';
-   if(atestadosParaCompartilhar===pronto)limparCompartilhamentoAtestados();
-   return;
+  // Não repassar o texto ao seletor: alguns destinos o enviam como mensagem independente.
+  // A legenda vai à área de transferência e o PDF é entregue em memória ao sistema.
+  if(!pronto.legendaCopiada){
+   const copiado=await copiarMensagemParaCompartilhamento(pronto.mensagem);
+   if(atestadosParaCompartilhar!==pronto||!compartilhamentoAtestadosValido(pronto)){
+    if(mesmaSessao())status.textContent='A seleção ou sessão mudou. Prepare os atestados novamente.';
+    if(atestadosParaCompartilhar===pronto)limparCompartilhamentoAtestados();
+    return;
+   }
+   if(copiado)pronto.legendaCopiada=true;
+   else if(pronto.legendaManual){
+    if(!confirm('Você já copiou a mensagem manualmente para colar na legenda do PDF?'))return;
+    pronto.legendaCopiada=true;
+   }else{
+    pronto.legendaManual=true;
+    status.textContent='Não foi possível copiar a legenda automaticamente. Copie a mensagem abaixo e clique em Compartilhar agora.';
+    return;
+   }
   }
-  baixarArquivoAtestados(pronto.blob);
-  const abriu=copiado&&!navegadorMovelAtestados()&&abrirWhatsAppParaAtestados();
+  if(atestadosParaCompartilhar!==pronto||!compartilhamentoAtestadosValido(pronto))return;
+  if(navigator.userActivation?.isActive===false){informarCompartilhamentoPronto(pronto);return}
+  status.textContent='Legenda preparada. No compartilhamento, escolha WhatsApp. Se houver prévia do PDF, cole a legenda e confirme uma única vez. Se não houver, cancele. Nenhum download foi iniciado.';
+  await navigator.share({files:[pronto.arquivo]});
   if(mesmaSessao()&&atestadosParaCompartilhar===pronto){
-   status.textContent=pronto.resumo+' Download do PDF solicitado. '+(copiado?'Legenda copiada. ':'Não foi possível copiar automaticamente; selecione e copie a mensagem abaixo. ')+(abriu?'No WhatsApp, selecione o grupo. ':'Abra o WhatsApp manualmente e selecione o grupo. ')+'Anexe ATESTADOS MÉDICOS.pdf como Documento, cole a mensagem no campo de legenda da PRÉVIA DO PDF e só então envie. Não cole no campo normal da conversa.'+(pronto.parcial?' Atenção: o PDF é parcial.':'');
+   status.textContent=pronto.resumo+' PDF oferecido ao compartilhamento, sem download. Confira no WhatsApp a legenda e o destinatário antes de enviar.'+(pronto.parcial?' Atenção: o PDF é parcial.':'');
+   limparCompartilhamentoAtestados();
   }
-  if(atestadosParaCompartilhar===pronto)limparCompartilhamentoAtestados();
- }catch(_){
-  if(mesmaSessao()&&atestadosParaCompartilhar===pronto)status.textContent='Não foi possível preparar o envio. Tente novamente ou utilize Gerar PDF de atestados e Copiar texto.';
+ }catch(erro){
+  if(mesmaSessao()&&atestadosParaCompartilhar===pronto){
+   // Nunca iniciar download nem abrir WhatsApp Web como efeito de uma falha.
+   pronto.legendaCopiada=false;
+   status.textContent=erro?.name==='AbortError'
+    ?'Compartilhamento cancelado ou não disponível. Nenhum download iniciado. Se o WhatsApp não aparecer entre os aplicativos, use Baixar PDF de atestados.'
+    :erro?.name==='NotAllowedError'
+    ?'O navegador não autorizou o compartilhamento. Clique em Compartilhar agora para tentar novamente. Nenhum download iniciado.'
+    :'Não foi possível compartilhar diretamente. Nenhum download iniciado. Tente novamente ou use Baixar PDF de atestados.';
+  }
  }
  finally{
   compartilhamentoAtestadosEmCurso=false;if(b)b.disabled=pdfAtestadosEmGeracao||!podeGerarPdfAtestados();atualizarBotaoCompartilhamentoAtestados();
@@ -1871,6 +1891,9 @@ async function executarCompartilhamentoAtestados(pronto){
 async function compartilharPdfMensagem(){
  if(pdfAtestadosEmGeracao||compartilhamentoAtestadosEmCurso)return;
  if(!podeGerarPdfAtestados()){alert('Você não possui permissão para exportar os atestados médicos.');return}
+ if(!suporteCompartilhamentoAtestados()){
+  $('statusPdfAtestados').textContent='O navegador não oferece compartilhamento direto de arquivos. Nenhum download foi iniciado. Se desejar, use Baixar PDF de atestados.';return;
+ }
  if(atestadosParaCompartilhar){
   if(compartilhamentoAtestadosValido())return executarCompartilhamentoAtestados(atestadosParaCompartilhar);
   limparCompartilhamentoAtestados();
@@ -1880,14 +1903,18 @@ async function compartilharPdfMensagem(){
  if(!compartilhamentoAtestadosValido(pronto)){
   if(podeGerarPdfAtestados())$('statusPdfAtestados').textContent='A seleção mudou durante a geração. Prepare os atestados novamente.';return;
  }
+ // Nome ASCII no seletor nativo para evitar a corrupção de acentos observada no destinatário.
+ try{pronto.arquivo=new File([pronto.blob],'ATESTADOS MEDICOS.pdf',{type:'application/pdf'})}catch(_){}
+ if(!pronto.arquivo||!podeCompartilharPdfAtestados(pronto.arquivo)){
+  $('statusPdfAtestados').textContent='O navegador ou sistema não aceita compartilhar este PDF diretamente. Nenhum download foi iniciado. Se desejar, use Baixar PDF de atestados.';return;
+ }
  atestadosParaCompartilhar=pronto;
  temporizadorCompartilhamento=setTimeout(()=>{
   if(atestadosParaCompartilhar!==pronto)return;
-  limparCompartilhamentoAtestados();if(podeGerarPdfAtestados())$('statusPdfAtestados').textContent='O PDF preparado expirou. Clique em PDF com legenda para gerar novamente.';
+  limparCompartilhamentoAtestados();if(podeGerarPdfAtestados())$('statusPdfAtestados').textContent='O PDF preparado expirou. Clique em Compartilhar PDF + legenda para gerar novamente.';
  },180000);
  atualizarBotaoCompartilhamentoAtestados();
- // A cópia da legenda e a abertura de uma nova aba dependem de gesto do usuário.
- // Se o preparo assíncrono consumiu o gesto, o mesmo botão fica pronto para o segundo toque.
+ // Se o preparo assíncrono consumiu a ativação, é necessário um clique adicional.
  if(navigator.userActivation?.isActive===true)return executarCompartilhamentoAtestados(pronto);
  informarCompartilhamentoPronto(pronto);
 }
@@ -1956,7 +1983,7 @@ async function gerarPdfAtestados(modo){
   status.textContent=resumo;
  }catch(_){if(sessaoValida())status.textContent='Não foi possível gerar o PDF. Tente novamente.'}
  finally{
-  pdfAtestadosEmGeracao=false;botao.disabled=false;botao.textContent='📄 Gerar PDF de atestados';
+  pdfAtestadosEmGeracao=false;botao.disabled=false;botao.textContent='📄 Baixar PDF de atestados';
   filtros.forEach((el,i)=>el.disabled=estados[i]);atualizarResumoPdfAtestados();
  }
 }

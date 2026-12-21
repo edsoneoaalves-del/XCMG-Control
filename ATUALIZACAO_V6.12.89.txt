@@ -1,0 +1,19 @@
+XCMG CONTROL — VERSÃO 6.12.89
+21/12/2026
+
+OPÇÕES SEPARADAS: COMPARTILHAR PDF + LEGENDA E BAIXAR PDF
+- Compartilhar PDF + legenda: monta o PDF em memória, copia a mensagem corporativa e abre o seletor nativo de compartilhamento do aparelho, sem acionar o download pelo navegador, abrir o Adobe ou abrir uma nova sessão do WhatsApp.
+- Escolha WhatsApp no seletor, se disponível. Confira o destinatário e a prévia do PDF; cole a mensagem na legenda da própria prévia e confirme apenas uma vez. Se não tiver campo de legenda, cancele para evitar o envio separado. Não há garantia de que o destinatário esteja disponível ou ofereça essa prévia.
+- O texto não é passado ao seletor junto com o arquivo, pois o WhatsApp pode gerar duas mensagens independentes (comportamento anteriormente observado). A legenda é preparada na área de transferência.
+- Se o processamento consumir o gesto do usuário, clique novamente em Compartilhar agora. O PDF preparado fica somente em memória por tempo limitado e é invalidado por mudança de seleção ou sessão.
+- Caso o navegador não suporte compartilhamento de arquivos, o seletor seja cancelado, ou ocorra falha, não baixa o arquivo automaticamente. Mostra orientação para a alternativa exclusivamente manual.
+- Nome no seletor nativo: ATESTADOS MEDICOS.pdf, sem acentos para evitar a corrupção de codificação anteriormente observada.
+- Baixar PDF de atestados: mantém a exportação convencional e o nome ATESTADOS MÉDICOS.pdf. Somente esse botão solicita download. A política do navegador/Windows/Adobe após o download permanece sob controle do próprio dispositivo.
+- O botão WhatsApp (só texto), a geração da mensagem, os filtros, permissões, validação da sessão, anexos, formatação corporativa e demais módulos permanecem inalterados. Não é necessário executar SQL.
+
+VALIDAÇÃO
+Testes locais com simuladores aprovados: compartilhamento de PDF em memória, conteúdo do arquivo, legenda copiada, ausência de download e de nova aba durante o compartilhamento, clique adicional, cancelamento, bloqueio, falta de suporte, filtro, logout, falha de clipboard e botão de download separado. Oito suítes de regressão existentes aprovadas.
+A disponibilidade do WhatsApp no menu nativo do computador e o fluxo de legenda precisam ser confirmados no próprio aparelho. O sistema não confirma envio ao destinatário.
+
+INSTALAÇÃO
+Publique a versão completa e pressione Ctrl + F5.

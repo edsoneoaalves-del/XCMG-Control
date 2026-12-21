@@ -1,0 +1,15 @@
+XCMG CONTROL — VERSÃO 6.12.88
+21/12/2026
+
+CORREÇÃO: PDF COM LEGENDA SEM ABRIR NOVA SESSÃO DO WHATSAPP
+- Removida a abertura automática do WhatsApp Web no botão PDF com legenda; não há redirecionamento, nova aba, protocolo de aplicativo ou seletor de compartilhamento.
+- O botão prepara e baixa os atestados e copia a mensagem para a área de transferência, com as mesmas permissões, seleção e verificação de sessão.
+- Use o WhatsApp já conectado: alterne para a janela (Alt+Tab no Windows) ou para a aba existente. Anexe o PDF como Documento, cole a mensagem na legenda da prévia e envie uma única vez.
+- O sistema não pode selecionar automaticamente uma janela de outro aplicativo nem preencher sua legenda. A etapa final continua manual.
+- Textos de orientação simplificados. O botão WhatsApp (só texto), que possui propósito independente, continua inalterado.
+- Nenhuma alteração nos outros módulos ou no banco de dados. Não é necessário executar SQL.
+- Testes locais aprovados: zero abertura de abas ou compartilhamento nativo no fluxo PDF com legenda, cópia, download, desktop, dispositivos móveis, falhas, filtros e sessão; oito suítes de regressão existentes aprovadas.
+- Não foi feito envio real pelo WhatsApp; recomenda-se testar no computador utilizado.
+
+INSTALAÇÃO
+Publique a versão completa e pressione Ctrl + F5 no computador.
