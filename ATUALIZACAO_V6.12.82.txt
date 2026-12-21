@@ -1,0 +1,33 @@
+XCMG CONTROL — VERSÃO 6.12.82
+21/12/2026
+
+ALTERAÇÕES
+- Novo botão "Gerar PDF de atestados" no menu WhatsApp.
+- Usa os motivos e o período selecionados, seguindo a ordem da mensagem.
+- Exporta os documentos médicos originais em ATESTADOS MÉDICOS.pdf.
+- Uma página por imagem, sem capa, sem cabeçalho e sem corte. PDFs eventualmente existentes são incorporados com suas páginas.
+- Evita duplicatas pelo caminho e, quando disponível, pelo conteúdo (SHA-256).
+- Informa quando há ocorrências sem anexo e solicita confirmação se a exportação for parcial.
+- Acrescenta automaticamente a assinatura "_Gerado por XCMG Control_" ao final das mensagens desse módulo, inclusive ao copiar e abrir o WhatsApp.
+- Permissões já existentes: gerar WhatsApp, visualizar registros e anexar fotos. O acesso também é revalidado na sessão antes de baixar documentos. O administrador tem acesso.
+- A exportação requer internet para baixar os documentos anexados. Não altera a origem de dados, as tabelas nem o cadastro atual de ocorrências.
+
+COMO USAR
+1. Abra o menu WhatsApp.
+2. Marque Atestado médico e selecione as datas.
+3. Gere a mensagem e clique em Gerar PDF de atestados.
+4. Anexe o PDF baixado no WhatsApp e cole a mensagem como legenda.
+5. Compartilhe exclusivamente com pessoas autorizadas.
+
+ATUALIZAÇÃO
+Substitua os arquivos da aplicação pela nova versão (incluindo a pasta js e service-worker.js).
+Não é necessária migração de banco de dados para esta funcionalidade.
+Após publicar, atualize a página para que o cache da versão anterior seja substituído.
+
+TESTES E LIMITAÇÕES
+- Testes locais de seleção, ordem, PNG/JPEG, PDF de várias páginas, JPEG com EXIF, WEBP e duplicidade, assinatura, sessão, permissões e falhas foram aprovados com arquivos sintéticos. A conversão de imagens dependente do navegador foi simulada no teste local.
+- Os testes de ASO, escala e recados já incluídos no projeto foram executados e passaram.
+- O navegador gráfico não estava disponível; valide o fluxo no computador e celular após publicar.
+- O cadastro original aceita imagens de até 5 MB; a exportação também entende PDFs já existentes, mas não modifica o campo de upload.
+- Imagens HEIC/HEIF ou outros formatos não decodificáveis pelo navegador serão sinalizadas como indisponíveis.
+- O SQL original configura o bucket de anexos como público. A revalidação de acesso desta versão protege o fluxo da interface, mas não altera a política do bucket nem comprova que o armazenamento real esteja privado. Recomenda-se revisar a privacidade e a política de acesso ao armazenamento antes de compartilhar documentos médicos.
