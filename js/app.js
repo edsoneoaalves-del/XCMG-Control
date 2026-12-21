@@ -1771,7 +1771,7 @@ async function baixarAtestadoOriginal(r,sessaoValida){
   return data;
  }finally{clearTimeout(prazo)}
 }
-// v6.12.90 — compartilha o relatório corporativo e atestados em um único PDF, sem download.
+// v6.12.91 — compartilha a mensagem visível e o PDF original em uma operação, sem download.
 const NOME_PDF_ATESTADOS='ATESTADOS MÉDICOS.pdf';
 let atestadosParaCompartilhar=null,temporizadorCompartilhamento=null,compartilhamentoAtestadosEmCurso=false;
 function chaveCompartilhamentoAtestados(dados){
@@ -1791,7 +1791,7 @@ function atualizarBotaoCompartilhamentoAtestados(){
  b.disabled=!permitido||pdfAtestadosEmGeracao||compartilhamentoAtestadosEmCurso;
  if(pdfAtestadosEmGeracao){b.textContent='Preparando PDF...';return}
  if(compartilhamentoAtestadosEmCurso){b.textContent='Compartilhando...';return}
- b.textContent=atestadosParaCompartilhar?'Compartilhar agora':'Compartilhar relatório completo';
+ b.textContent=atestadosParaCompartilhar?'Compartilhar agora':'Compartilhar mensagem + PDF';
 }
 function limparCompartilhamentoAtestados(){
  atestadosParaCompartilhar=null;
@@ -1808,10 +1808,13 @@ function suporteCompartilhamentoAtestados(){
  return typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function';
 }
 function informarCompartilhamentoPronto(pronto){
- $('statusPdfAtestados').textContent=pronto.resumo+' Relatório completo pronto. Clique em Compartilhar agora e escolha WhatsApp. Envie apenas o PDF, sem texto separado.';
+ $('statusPdfAtestados').textContent=pronto.resumo+' Mensagem e PDF prontos. Clique em Compartilhar agora, escolha WhatsApp e confira o texto e o arquivo antes de enviar.';
 }
-function podeCompartilharPdfAtestados(arquivo){
- try{return suporteCompartilhamentoAtestados()&&navigator.canShare({files:[arquivo]})===true}catch(_){return false}
+function dadosCompartilhamentoAtestados(pronto){
+ return {text:pronto.mensagem,files:[pronto.arquivo]};
+}
+function podeCompartilharPdfAtestados(pronto){
+ try{return suporteCompartilhamentoAtestados()&&navigator.canShare(dadosCompartilhamentoAtestados(pronto))===true}catch(_){return false}
 }
 async function executarCompartilhamentoAtestados(pronto){
  if(compartilhamentoAtestadosEmCurso)return;
@@ -1821,20 +1824,20 @@ async function executarCompartilhamentoAtestados(pronto){
  }
  const status=$('statusPdfAtestados'),b=$('btnPdfAtestados');
  const mesmaSessao=()=>usuarioAtual===pronto.sessao&&usuarioAtual?.token===pronto.token&&podeGerarPdfAtestados();
- if(!podeCompartilharPdfAtestados(pronto.arquivo)){
+ if(!podeCompartilharPdfAtestados(pronto)){
   limparCompartilhamentoAtestados();
-  status.textContent='Este navegador não oferece compartilhamento direto de PDF. Nenhum download foi iniciado. Se desejar, use Baixar PDF de atestados.';return;
+  status.textContent='Este navegador não aceita compartilhar mensagem e PDF diretamente. Nenhum download foi iniciado. Use Copiar texto e Baixar PDF de atestados para anexar na conversa.';return;
  }
  compartilhamentoAtestadosEmCurso=true;if(b)b.disabled=true;atualizarBotaoCompartilhamentoAtestados();
  try{
-  // A primeira página (ou páginas de continuação) já contém o relatório.
-  // Entrega ao seletor somente um arquivo; não usa clipboard, texto ou legenda.
+  // O WhatsApp recebe texto e arquivo no mesmo seletor. O destinatário decide a apresentação,
+  // que pode ser em dois blocos consecutivos. Não é possível forçar o campo de legenda.
   if(atestadosParaCompartilhar!==pronto||!compartilhamentoAtestadosValido(pronto))return;
   if(navigator.userActivation?.isActive===false){informarCompartilhamentoPronto(pronto);return}
-  status.textContent='Escolha WhatsApp no seletor, confirme o destinatário e envie apenas o PDF. O relatório e os atestados já estão no mesmo documento. Nenhum download foi iniciado.';
-  await navigator.share({files:[pronto.arquivo]});
+  status.textContent='Escolha WhatsApp no seletor, confira a mensagem e o PDF e confirme uma única vez. O WhatsApp pode apresentar o texto e o arquivo em dois blocos. Nenhum download foi iniciado.';
+  await navigator.share(dadosCompartilhamentoAtestados(pronto));
   if(mesmaSessao()&&atestadosParaCompartilhar===pronto){
-   status.textContent=pronto.resumo+' Relatório completo oferecido ao compartilhamento, sem download. Confira o destinatário e envie somente o PDF.'+(pronto.parcial?' Atenção: o PDF é parcial.':'');
+   status.textContent=pronto.resumo+' Mensagem e PDF oferecidos ao compartilhamento, sem download. Confira o texto, o arquivo e o destinatário antes de enviar.'+(pronto.parcial?' Atenção: o PDF é parcial.':'');
    limparCompartilhamentoAtestados();
   }
  }catch(erro){
@@ -1867,104 +1870,22 @@ async function compartilharPdfMensagem(){
   if(podeGerarPdfAtestados())$('statusPdfAtestados').textContent='A seleção mudou durante a geração. Prepare os atestados novamente.';return;
  }
  // Nome ASCII no seletor nativo para evitar a corrupção de acentos observada no destinatário.
- try{pronto.arquivo=new File([pronto.blob],'RELATORIO DE REGISTROS - ATESTADOS MEDICOS.pdf',{type:'application/pdf'})}catch(_){}
- if(!pronto.arquivo||!podeCompartilharPdfAtestados(pronto.arquivo)){
-  $('statusPdfAtestados').textContent='O navegador ou sistema não aceita compartilhar este PDF diretamente. Nenhum download foi iniciado. Se desejar, use Baixar PDF de atestados.';return;
+ try{
+  const turma=turmaMensagemWhatsApp().normalize('NFD').replace(/\p{Mark}/gu,'').replace(/[^A-Z0-9 -]/gi,'').trim().slice(0,60)||'TURMA D';
+  pronto.arquivo=new File([pronto.blob],'ATESTADOS MEDICOS - '+turma+'.pdf',{type:'application/pdf'});
+ }catch(_){}
+ if(!pronto.arquivo||!podeCompartilharPdfAtestados(pronto)){
+  $('statusPdfAtestados').textContent='O navegador ou sistema não aceita compartilhar a mensagem e o PDF diretamente. Nenhum download foi iniciado. Use Copiar texto e Baixar PDF de atestados para anexar na conversa.';return;
  }
  atestadosParaCompartilhar=pronto;
  temporizadorCompartilhamento=setTimeout(()=>{
   if(atestadosParaCompartilhar!==pronto)return;
-  limparCompartilhamentoAtestados();if(podeGerarPdfAtestados())$('statusPdfAtestados').textContent='O PDF preparado expirou. Clique em Compartilhar relatório completo para gerar novamente.';
+  limparCompartilhamentoAtestados();if(podeGerarPdfAtestados())$('statusPdfAtestados').textContent='O PDF preparado expirou. Clique em Compartilhar mensagem + PDF para gerar novamente.';
  },180000);
  atualizarBotaoCompartilhamentoAtestados();
  // Se o preparo assíncrono consumiu a ativação, é necessário um clique adicional.
  if(navigator.userActivation?.isActive===true)return executarCompartilhamentoAtestados(pronto);
  informarCompartilhamentoPronto(pronto);
-}
-
-// Páginas iniciais do relatório: usa a mesma mensagem corporativa gerada na tela.
-async function inserirRelatorioNoPdfAtestados(pdf,mensagem,anexosInfo){
- const {StandardFonts,rgb}=window.PDFLib;
- const normal=await pdf.embedFont(StandardFonts.Helvetica);
- const negrito=await pdf.embedFont(StandardFonts.HelveticaBold);
- const italico=await pdf.embedFont(StandardFonts.HelveticaOblique);
- const azul=rgb(0.07,0.23,0.36),texto=rgb(0.12,0.17,0.23),cinza=rgb(0.35,0.40,0.45);
- const largura=595.28,altura=841.89,margem=48,limite=76,util=largura-2*margem;
- // As fontes padrão suportam os acentos portugueses. Apenas glifos não disponíveis
- // são substituídos por uma aproximação quando possível, evitando falha do relatório.
- function seguro(valor,fonte){
-  return Array.from(String(valor||'').normalize('NFC')).map(c=>{
-   try{fonte.encodeText(c);return c}catch(_){}
-   const aproximado=c.normalize('NFKD').replace(/\p{Mark}/gu,'');
-   try{fonte.encodeText(aproximado);return aproximado||''}catch(_){return '?'}
-  }).join('');
- }
- function quebrar(valor,fonte,tamanho,larg=util){
-  const linhas=[];let linha='';
-  for(const palavra of seguro(valor,fonte).split(/\s+/).filter(Boolean)){
-   const proposta=linha?linha+' '+palavra:palavra;
-   if(fonte.widthOfTextAtSize(proposta,tamanho)<=larg){linha=proposta;continue}
-   if(linha){linhas.push(linha);linha=''}
-   for(const c of palavra){
-    if(linha&&fonte.widthOfTextAtSize(linha+c,tamanho)>larg){linhas.push(linha);linha=''}
-    linha+=c;
-   }
-  }
-  if(linha)linhas.push(linha);
-  return linhas.length?linhas:[''];
- }
- const semMarcacao=linha=>{
-  if(/^\*.*\*$/.test(linha))return linha.slice(1,-1);
-  if(/^_.*_$/.test(linha))return linha.slice(1,-1);
-  return linha;
- };
- const blocos=String(mensagem).trim().split(/\n\s*\n/);
- const cabecalho=(blocos.shift()||'').split('\n');
- const titulo=semMarcacao(cabecalho[0]||'CONTROLE DE REGISTROS');
- const periodo=semMarcacao(cabecalho[1]||'');
- let pagina,y,quantidade=0;
- function escrever(linha,fonte,tamanho,cor,x=margem){
-  pagina.drawText(linha,{x,y,size:tamanho,font:fonte,color:cor});
- }
- function novaPagina(){
-  pagina=pdf.insertPage(quantidade,[largura,altura]);quantidade++;
-  pagina.drawRectangle({x:margem,y:altura-35,width:util,height:4,color:azul});
-  y=altura-62;
-  for(const linha of quebrar(titulo,negrito,16)){escrever(linha,negrito,16,azul);y-=21}
-  for(const linha of quebrar(periodo,normal,11)){escrever(linha,normal,11,cinza);y-=15}
-  y-=10;
-  pagina.drawLine({start:{x:margem,y:60},end:{x:largura-margem,y:60},thickness:0.6,color:cinza});
-  pagina.drawText('Gerado por XCMG Control',{x:margem,y:40,size:10,font:italico,color:cinza});
-  const rotulo='Relatório | '+quantidade;
-  pagina.drawText(rotulo,{x:largura-margem-normal.widthOfTextAtSize(rotulo,10),y:40,size:10,font:normal,color:cinza});
- }
- function blocoEstilos(linhas,secao=false){
-  return linhas.flatMap((l,i)=>{
-   const forte=/^\*.*\*$/.test(l);
-   const fonte=forte?negrito:normal,tamanho=secao?12:11.5,cor=secao?azul:texto;
-   return quebrar(semMarcacao(l),fonte,tamanho).map(s=>({s,fonte,tamanho,cor,avanco:secao?18:16}));
-  });
- }
- function desenharBloco(linhas,espaco=8,proximo=0){
-  const h=linhas.reduce((n,l)=>n+l.avanco,0);
-  if(y-h-espaco-proximo<limite&&h+espaco+proximo<altura-180)novaPagina();
-  for(const l of linhas){
-   if(y-l.avanco<limite)novaPagina();
-   escrever(l.s,l.fonte,l.tamanho,l.cor);y-=l.avanco;
-  }
-  y-=espaco;
- }
- novaPagina();
- desenharBloco(blocoEstilos([anexosInfo]),14);
- const grupos=blocos.filter(b=>b.trim()&&!/^─+/.test(b)&&!/^_Gerado por XCMG Control_$/.test(b));
- for(let i=0;i<grupos.length;i++){
-  const linhas=grupos[i].split('\n').filter(Boolean);
-  const secao=linhas.length===1&&/^\*(?!\d+\.)[^*]+\(\d+\)\*$/.test(linhas[0]);
-  const estilo=blocoEstilos(linhas,secao);
-  const seguinte=secao&&grupos[i+1]?blocoEstilos(grupos[i+1].split('\n').filter(Boolean)).reduce((n,l)=>n+l.avanco,0):0;
-  desenharBloco(estilo,secao?6:10,seguinte);
- }
- return quantidade;
 }
 
 async function gerarPdfAtestados(modo){
@@ -2022,20 +1943,10 @@ async function gerarPdfAtestados(modo){
    return;
   }
   if(erros.length&&!confirm(`${erros.length} anexo(s) não puderam ser processados. Deseja gerar um PDF parcial com os ${adicionados} documento(s) disponíveis?`)){status.textContent='Exportação cancelada. Verifique os anexos indisponíveis.';return}
-  let paginasRelatorio=0;
-  if(preparar){
-   pdf.setTitle('CONTROLE DE REGISTROS - ATESTADOS MÉDICOS');
-   const info=`Atestados anexados: ${adicionados} documento(s), ${pdf.getPageCount()} página(s).`+
-    (semAnexo.length?' Atenção: '+semAnexo.length+' ocorrência(s) sem anexo.':'')+
-    (erros.length?' Atenção: '+erros.length+' anexo(s) indisponível(is).':'')+
-    (duplicados?' '+duplicados+' duplicado(s) ignorado(s).':'');
-   paginasRelatorio=await inserirRelatorioNoPdfAtestados(pdf,mensagem,info);
-   if(!sessaoValida())return;
-  }
   const bytes=await pdf.save();
   if(!sessaoValida())return;
   const blob=new Blob([bytes],{type:'application/pdf'});
-  const resumo=preparar?`Relatório completo: ${paginasRelatorio} página(s) de relatório e ${adicionados} atestado(s); ${pdf.getPageCount()} página(s) no total.`:`PDF gerado: ${adicionados} documento(s), ${pdf.getPageCount()} página(s).${semAnexo.length?' '+semAnexo.length+' ocorrência(s) sem anexo.':''}${erros.length?' '+erros.length+' anexo(s) indisponível(is).':''}${duplicados?' '+duplicados+' duplicado(s) ignorado(s).':''}`;
+  const resumo=`PDF gerado: ${adicionados} documento(s), ${pdf.getPageCount()} página(s).${semAnexo.length?' '+semAnexo.length+' ocorrência(s) sem anexo.':''}${erros.length?' '+erros.length+' anexo(s) indisponível(is).':''}${duplicados?' '+duplicados+' duplicado(s) ignorado(s).':''}`;
   if(preparar)return {blob,mensagem,chave,sessao,token,resumo,parcial:!!(semAnexo.length||erros.length),expira:Date.now()+180000};
   baixarArquivoAtestados(blob);
   status.textContent=resumo;

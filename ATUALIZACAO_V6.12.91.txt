@@ -1,0 +1,19 @@
+XCMG CONTROL — VERSÃO 6.12.91
+21/12/2026
+
+COMPARTILHAR MENSAGEM + PDF
+- Restaura a mensagem corporativa visível no WhatsApp, sem inserir o conteúdo na primeira página do PDF.
+- O botão Compartilhar mensagem + PDF entrega o texto completo e o PDF dos atestados originais na mesma operação de compartilhamento nativo. Não solicita download, não abre o Adobe nem uma nova sessão do WhatsApp.
+- Nome do arquivo compartilhado: ATESTADOS MEDICOS - TURMA D.pdf, adaptado à turma atual.
+- O PDF compartilhado possui somente as páginas dos atestados e conserva a ordem, a deduplicação e o tratamento dos originais.
+- O destinatário poderá revisar texto e arquivo no seletor. O WhatsApp controla como serão apresentados e pode mostrar dois blocos consecutivos. Com a integração do navegador não é possível obrigar o WhatsApp a usar o campo de legenda.
+- Se preferir tentar legenda vinculada ao documento, use Copiar texto e Baixar PDF de atestados, abra diretamente a conversa existente, anexe como Documento, cole no campo de legenda da prévia (se disponível) e confirme apenas uma vez. Este procedimento exige o arquivo local e independe do seletor de compartilhamento do Windows.
+- Se o compartilhamento combinado não estiver disponível, falhar ou for cancelado, não aciona download automaticamente.
+- Os botões Gerar mensagem, Copiar texto, WhatsApp (só texto) e Baixar PDF de atestados continuam independentes e inalterados. Nenhuma alteração SQL ou nos demais módulos.
+
+VALIDAÇÃO
+Testes locais com simulador: a mensagem completa e um arquivo PDF são entregues em uma única chamada ao seletor, sem download, sem cópia automática ou abertura de nova aba. As três páginas do PDF compartilhado são visualmente idênticas às do PDF baixado. Seleção, sessão, cancelamento, falha de suporte, formato corporativo, função e turma aprovados; oito suítes de regressão existentes aprovadas.
+A apresentação final no WhatsApp precisa ser validada no próprio aparelho. O sistema não confirma o envio ao destinatário nem garante um único bloco na conversa.
+
+INSTALAÇÃO
+Publique a versão completa e pressione Ctrl + F5.
