@@ -1,0 +1,23 @@
+XCMG CONTROL — VERSÃO 6.12.84
+21/12/2026
+
+CORREÇÃO DO GERADOR DE PDF DE ATESTADOS
+- A exportação reutiliza a sessão já aberta e as permissões do XCMG Control, como as demais exportações locais. Retirada a chamada RPC adicional exclusiva do botão PDF, que estava impedindo o uso mesmo com o usuário conectado.
+- Exige sessão com token e as permissões de gerar WhatsApp, visualizar registros e acessar os anexos; administrador mantém o acesso. Confere a sessão e permissões durante a geração e imediatamente antes da entrega.
+- Obtém os arquivos do mesmo bucket e caminho usados nas ocorrências; se o link direto falhar, tenta o cliente Storage existente, sem alterar a configuração do bucket.
+- Preserva filtro, ordem, deduplicação, arquivo ATESTADOS MÉDICOS.pdf e assinatura Gerado por XCMG Control.
+- Mensagens de erro de download mais específicas.
+- Nenhuma alteração no login, outros módulos, banco de dados ou políticas de acesso.
+
+INSTALAÇÃO
+Publique esta versão completa e pressione Ctrl + F5 no computador.
+Não é necessária migração SQL.
+
+TESTES
+- Cenário de três documentos disponíveis com RPC indisponível: 3 documentos, 3 páginas, nenhuma consulta RPC adicional.
+- Recuperação via cliente Storage, registro antigo com URL, acesso negado e encerramento da sessão durante geração: aprovados com dados fictícios.
+- Todos os testes anteriores dos módulos existentes foram aprovados.
+- Não foram acessados os atestados médicos reais ou o ambiente Supabase em produção.
+
+NOTA DE SEGURANÇA
+A revalidação adicional no servidor que existia nas versões 6.12.82/83 foi retirada somente do fluxo de PDF. Continuam as permissões da sessão aberta e as regras atuais do armazenamento; não há uma nova verificação de revogação de sessão em cada exportação. O SQL original prevê bucket público: a proteção real dos documentos exige a revisão das regras de armazenamento e acesso em projeto separado.

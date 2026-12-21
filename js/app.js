@@ -1589,7 +1589,7 @@ function gerarMensagem(){
 
 // v6.12.82 — Exportação de atestados, usando a mesma seleção e ordem do WhatsApp.
 let pdfAtestadosEmGeracao=false;
-function podeGerarPdfAtestados(usuario=usuarioAtual){return Boolean(usuario&&(usuario.administrador||['whatsapp_gerar','registros_ver','ocorrencias_fotos'].every(p=>permissoesEfetivas(usuario).includes(p))))}
+function podeGerarPdfAtestados(usuario=usuarioAtual){return Boolean(usuario&&String(usuario.token||'').trim()&&(usuario.administrador||['whatsapp_gerar','registros_ver','ocorrencias_fotos'].every(p=>permissoesEfetivas(usuario).includes(p))))}
 function chaveAnexoAtestado(r){return String(r.foto_path||r.foto_url||'').trim()}
 function selecionarAtestadosPdf(dados){
  if(dados.erro||!dados.escolhidos.includes('Atestado'))return {registros:[],anexos:[],semAnexo:[]};
@@ -1630,62 +1630,53 @@ function atualizarResumoPdfAtestados(dados){
  const {anexos,semAnexo,registros}=selecionarAtestadosPdf(dados);
  info.textContent=!registros.length?'Nenhum atestado médico no período selecionado.':`${anexos.length} ${anexos.length===1?'atestado anexado disponível':'atestados anexados disponíveis'}${semAnexo.length?' • '+semAnexo.length+' ocorrência(s) sem anexo':''}.`;
 }
-function urlAtestadoOriginal(r){
- // Os anexos da ocorrência atual estão no bucket existente. Não seguir URLs de terceiros.
+function caminhoAtestadoOriginal(r){
  const base=new URL(SUPABASE_URL).origin;
  const prefixo='/storage/v1/object/public/xcmg-ocorrencias/';
- const caminho=String(r.foto_path||'').trim();
- if(caminho){
-  const partes=caminho.split('/');
-  if(partes.some(p=>!p||p==='.'||p==='..'))throw new Error('Caminho inválido.');
-  return base+prefixo+partes.map(encodeURIComponent).join('/');
- }
+ const validar=caminho=>{
+  const partes=String(caminho||'').split('/');
+  if(partes.some(p=>!p||p==='.'||p==='..'||p.includes('\\')||p.includes('\0')))throw new Error('Caminho inválido.');
+  return partes.join('/');
+ };
+ const informado=String(r.foto_path||'').trim();
+ if(informado)return validar(informado);
  const url=new URL(String(r.foto_url||''));
- if(url.origin!==base||url.protocol!=='https:'||!url.pathname.startsWith(prefixo)||!url.pathname.slice(prefixo.length))throw new Error('Anexo fora do armazenamento de ocorrências.');
- return url.href;
+ if(url.origin!==base||url.protocol!=='https:'||!url.pathname.startsWith(prefixo))throw new Error('Anexo fora do armazenamento de ocorrências.');
+ return validar(url.pathname.slice(prefixo.length).split('/').map(decodeURIComponent).join('/'));
 }
-async function baixarAtestadoOriginal(r){
+function urlAtestadoOriginal(r){
+ // Mesmo link de armazenamento já empregado no cadastro e na consulta de ocorrências.
+ const base=new URL(SUPABASE_URL).origin;
+ const prefixo='/storage/v1/object/public/xcmg-ocorrencias/';
+ return base+prefixo+caminhoAtestadoOriginal(r).split('/').map(encodeURIComponent).join('/');
+}
+async function baixarAtestadoOriginal(r,sessaoValida){
  const url=urlAtestadoOriginal(r);
+ const caminho=caminhoAtestadoOriginal(r);
  const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),25000);
+ const timer=setTimeout(()=>controller.abort(),20000);
+ let falha;
  try{
   const resposta=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
-  if(!resposta.ok)throw new Error('Anexo indisponível.');
+  if(!resposta.ok){const erro=new Error('Anexo indisponível.');erro.status=resposta.status;throw erro}
   const blob=await resposta.blob();
   if(!blob.size)throw new Error('Anexo vazio.');
   return blob;
- }finally{clearTimeout(timer)}
-}
-// Validação exclusiva do PDF: reutiliza o cliente Supabase que já atende aos demais módulos.
-// A chave sb_publishable_ não é um JWT. A rota alternativa usa somente o cabeçalho apikey.
-async function validarSessaoPdfAtestados(token){
- if(!token)return null;
- if(db?.rpc){
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),9000);
-  try{
-   const consulta=db.rpc('xcmg_validar_sessao',{p_token:token});
-   const {data,error}=await (typeof consulta.abortSignal==='function'?consulta.abortSignal(controller.signal):consulta);
-   if(!error)return data; // null é uma sessão inválida, não uma falha de transporte.
-  }catch(_){/* A alternativa abaixo confirma a mesma sessão, sem contornar permissões. */}
-  finally{clearTimeout(timer)}
- }
- const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),12000);
+ }catch(erro){falha=erro}
+ finally{clearTimeout(timer)}
+ // Se a recuperação pelo link não funcionar, tenta o mesmo arquivo pelo cliente Storage já utilizado pelo aplicativo.
+ // Não consulta uma nova sessão RPC e não altera as regras de acesso do bucket.
+ if(!sessaoValida()||!db?.storage?.from)throw falha;
+ let prazo;
  try{
-  const headers={'Content-Type':'application/json','apikey':SUPABASE_KEY};
-  // Compatibilidade somente com chaves legadas JWT; chaves publicáveis vão em apikey.
-  if(SUPABASE_KEY.split('.').length===3)headers.Authorization='Bearer '+SUPABASE_KEY;
-  const resposta=await fetch(SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/rpc/xcmg_validar_sessao',{
-   method:'POST',headers,body:JSON.stringify({p_token:token}),signal:controller.signal,
-   cache:'no-store',credentials:'omit'
-  });
-  if(!resposta.ok){
-   const erro=new Error('Falha na validação da sessão.');
-   erro.status=resposta.status;throw erro;
+  const pedido=db.storage.from('xcmg-ocorrencias').download(caminho);
+  const {data,error}=await Promise.race([pedido,new Promise((_,reject)=>{prazo=setTimeout(()=>reject(new Error('Tempo de download excedido.')),20000)})]);
+  if(error||!data?.size){
+   if(error){const e=new Error('O armazenamento não disponibilizou o anexo.');e.status=Number(error.statusCode||error.status)||undefined;throw e}
+   throw falha;
   }
-  return await resposta.json();
- }finally{clearTimeout(timer)}
+  return data;
+ }finally{clearTimeout(prazo)}
 }
 async function gerarPdfAtestados(){
  if(pdfAtestadosEmGeracao)return;
@@ -1702,27 +1693,17 @@ async function gerarPdfAtestados(){
  if(!estaOnline()){status.textContent='Conecte-se à internet para baixar os atestados anexados.';return}
  if(!window.PDFLib?.PDFDocument||!window.XcmgAtestadosPDF){status.textContent='Não foi possível carregar o gerador de PDF. Atualize a página e tente novamente.';return}
  if(semAnexo.length&&!confirm(`${semAnexo.length} ocorrência(s) sem anexo. Deseja gerar o PDF apenas com os atestados disponíveis?`)){status.textContent='Exportação cancelada.';return}
- const sessao=usuarioAtual;
- const sessaoValida=()=>usuarioAtual===sessao&&podeGerarPdfAtestados();
+ const sessao=usuarioAtual,token=sessao.token;
+ const sessaoValida=()=>usuarioAtual===sessao&&usuarioAtual?.token===token&&podeGerarPdfAtestados();
  pdfAtestadosEmGeracao=true;botao.disabled=true;botao.textContent='Gerando PDF...';
  const filtros=[...document.querySelectorAll('#mensagem .wa-filtros input, #mensagem .wa-filtros button')];
  const estados=filtros.map(el=>el.disabled);filtros.forEach(el=>el.disabled=true);
  const erros=[],vistos=new Set();let adicionados=0,duplicados=0;
  try{
-  status.textContent='Validando acesso aos atestados...';
-  let acesso;
-  try{acesso=await validarSessaoPdfAtestados(sessao.token)}
-  catch(erro){
-   if(sessaoValida()){
-    if(erro?.status===401||erro?.status===403)status.textContent='O servidor recusou a validação de acesso. Saia do sistema, entre novamente e tente gerar o PDF.';
-    else if(erro?.status===404)status.textContent='A função de validação da sessão não está disponível no servidor. Informe o administrador.';
-    else if(erro?.name==='AbortError')status.textContent='O servidor demorou para validar o acesso. Tente novamente.';
-    else status.textContent='Não foi possível validar a sessão no servidor. Verifique a conexão e tente novamente.';
-   }
-   return;
-  }
+  // O PDF é uma exportação local de registros já disponíveis ao usuário autenticado.
+  // Reutiliza a mesma sessão e matriz de permissões das outras exportações do sistema.
   if(!sessaoValida())return;
-  if(!acesso?.token||acesso.token!==sessao.token||!podeGerarPdfAtestados(acesso)){status.textContent='Sessão expirada ou sem permissão para exportar os atestados. Entre novamente.';return}
+  status.textContent='Preparando os atestados selecionados...';
   const pdf=await window.PDFLib.PDFDocument.create();
   pdf.setTitle('ATESTADOS MÉDICOS');
   for(let i=0;i<anexos.length;i++){
@@ -1730,7 +1711,7 @@ async function gerarPdfAtestados(){
    status.textContent=`Processando atestado ${i+1} de ${anexos.length}...`;
    const r=anexos[i];
    try{
-    const blob=await baixarAtestadoOriginal(r);
+    const blob=await baixarAtestadoOriginal(r,sessaoValida);
     if(!sessaoValida())return;
     // Mesmo documento com URLs diferentes: deduplica por conteúdo nos navegadores atuais.
     let hash='';
@@ -1739,10 +1720,15 @@ async function gerarPdfAtestados(){
     await window.XcmgAtestadosPDF.adicionarDocumento(pdf,blob);
     if(hash)vistos.add(hash);
     adicionados++;
-   }catch(_){erros.push(r)}
+   }catch(erro){erros.push({registro:r,status:Number(erro?.status)||0})}
   }
   if(!sessaoValida())return;
-  if(!adicionados){status.textContent='Não foi possível abrir os anexos. Verifique os arquivos e a conexão.';return}
+  if(!adicionados){
+   const negados=erros.filter(e=>e.status===401||e.status===403).length;
+   const ausentes=erros.filter(e=>e.status===404).length;
+   status.textContent=negados?'O armazenamento recusou o download dos atestados. Confira se os anexos abrem no menu Registros.':ausentes?'Os arquivos dos atestados não foram encontrados no armazenamento. Confira os anexos no menu Registros.':'Não foi possível baixar ou converter os atestados. Confira se os anexos abrem no menu Registros e se a conexão está disponível.';
+   return;
+  }
   if(erros.length&&!confirm(`${erros.length} anexo(s) não puderam ser processados. Deseja gerar um PDF parcial com os ${adicionados} documento(s) disponíveis?`)){status.textContent='Exportação cancelada. Verifique os anexos indisponíveis.';return}
   const bytes=await pdf.save();
   if(!sessaoValida())return;
