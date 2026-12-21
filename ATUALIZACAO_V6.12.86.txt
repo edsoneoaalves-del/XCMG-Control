@@ -1,0 +1,35 @@
+XCMG CONTROL — VERSÃO 6.12.86
+21/12/2026
+
+PADRÃO CORPORATIVO DA MENSAGEM PARA WHATSAPP
+- Título: CONTROLE DE REGISTROS | TURMA D (ou a turma configurada no sistema), sem repetição de "Turma".
+- Período em uma linha, com datas completas e identificação "Período:".
+- Categorias em negrito, sem emojis, com a contagem anteriormente existente.
+- Cada ocorrência tem nome numerado em negrito, função resumida e área na segunda linha e período/dias na terceira linha. Espaçamento entre colaboradores.
+- Função obtida do Efetivo Geral, com prioridade para identificação por matrícula; na ausência de vínculo seguro, usa o cargo registrado na ocorrência. Homônimos não são associados arbitrariamente. Se não existir função informada, exibe "Função não informada".
+- Abreviações: Op., Mot., Téc., Sup., Coord., Aux., Assist., Enc., Mec., Eletr. e Insp. Conserva detalhes como Guindaste 110T, níveis I/II/III e siglas conhecidas; funções não mapeadas mantêm sua denominação.
+- Ocorrências de falta de mão de obra preservam eventual TAG como equipamento, sem atribuição artificial de colaborador.
+- Assinatura em itálico: Gerado por XCMG Control.
+- O novo padrão serve para gerar, copiar, abrir no WhatsApp e compartilhar PDF + mensagem. Se o Efetivo Geral mudar durante uma preparação de compartilhamento, o texto preparado é invalidado.
+- Preserva as permissões, geração de PDF, armazenamento, seleção por motivos e datas, ordem, contagens, duração das ocorrências e os outros módulos. Nenhum comando SQL adicional.
+
+EXEMPLO ILUSTRATIVO
+*CONTROLE DE REGISTROS | TURMA D*
+Período: 16/12/2026 a 18/12/2026
+
+*ATESTADOS MÉDICOS (1)*
+
+*1. Nome do Colaborador*
+Op. Munck | MINA
+16/12 a 18/12 | 3 dias
+
+─────────────────
+_Gerado por XCMG Control_
+
+INSTALAÇÃO
+Publique esta versão completa e pressione Ctrl + F5 no computador.
+Não há migração SQL.
+
+TESTES
+Aprovados os testes locais de título, turmas, categorias, função resumida, matrícula, homônimos, cargos históricos, siglas, mudança de cargo com PDF preparado e preservação da geração/compartilhamento de PDF. Os testes anteriores de ASO, escala e recados também passaram.
+Não foram acessados dados reais do Efetivo Geral nem o WhatsApp de produção. Confirme o resultado após publicar.

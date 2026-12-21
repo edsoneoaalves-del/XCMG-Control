@@ -1,0 +1,21 @@
+XCMG CONTROL — VERSÃO 6.12.85
+21/12/2026
+
+NOVO BOTÃO NO WHATSAPP: COMPARTILHAR PDF + MENSAGEM
+- Reutiliza o gerador de PDF de atestados validado na versão 6.12.84.
+- Prepara o PDF único ATESTADOS MÉDICOS.pdf e a mensagem com os mesmos filtros, período e ordem, incluindo a assinatura Gerado por XCMG Control.
+- Nos dispositivos que aceitam compartilhamento de arquivos e texto, abre o seletor nativo; escolha WhatsApp, o grupo autorizado e confirme. Alguns aplicativos podem receber o PDF sem a legenda; nesse caso, cole o texto copiado ou use Copiar texto.
+- Quando o navegador exigir um novo gesto após preparar o PDF, o mesmo botão muda para Compartilhar agora. Não é necessário processar os anexos novamente.
+- No WhatsApp Web, ou se o compartilhamento nativo for indisponível/cancelado, o botão oferece Baixar PDF + abrir WhatsApp; baixa o arquivo, tenta copiar a mensagem e abre o WhatsApp Web. Escolha o grupo, anexe o PDF e cole a mensagem como legenda.
+- Se o navegador bloquear a área de transferência ou a nova aba, o sistema orienta como continuar manualmente.
+- Não abre um grupo pré-definido nem envia a mensagem sem a confirmação do usuário. Na alternativa Web, não inclui os dados médicos na URL.
+- O arquivo preparado fica somente em memória por até três minutos; trocar filtros, alterar registros selecionados ou sair do sistema invalida a preparação.
+- Os quatro botões originais permanecem funcionando. Sem alteração de permissões, banco de dados, políticas de armazenamento ou demais módulos.
+
+ATUALIZAÇÃO
+Publique a versão inteira e atualize a página (Ctrl + F5 no computador).
+Não é necessário executar SQL.
+
+TESTES
+Aprovação dos testes locais com documentos sintéticos: PDF + texto pelo compartilhamento nativo simulado, segundo gesto, envio após preparo em um clique, WhatsApp Web, cancelamento, falhas de compartilhamento, clipboard e popup bloqueados, alteração de filtros, sessão sem permissão e logout. Preservação da exportação da v6.12.84 e testes existentes de ASO, escala e recados.
+A interface foi conferida estruturalmente, mas o ambiente não oferece navegador gráfico para verificar o seletor de compartilhamento real. O envio simultâneo de PDF e legenda depende do suporte do navegador, sistema e WhatsApp. Valide no computador e celular após a publicação.
