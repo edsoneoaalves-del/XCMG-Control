@@ -1656,6 +1656,37 @@ async function baixarAtestadoOriginal(r){
   return blob;
  }finally{clearTimeout(timer)}
 }
+// Validação exclusiva do PDF: reutiliza o cliente Supabase que já atende aos demais módulos.
+// A chave sb_publishable_ não é um JWT. A rota alternativa usa somente o cabeçalho apikey.
+async function validarSessaoPdfAtestados(token){
+ if(!token)return null;
+ if(db?.rpc){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),9000);
+  try{
+   const consulta=db.rpc('xcmg_validar_sessao',{p_token:token});
+   const {data,error}=await (typeof consulta.abortSignal==='function'?consulta.abortSignal(controller.signal):consulta);
+   if(!error)return data; // null é uma sessão inválida, não uma falha de transporte.
+  }catch(_){/* A alternativa abaixo confirma a mesma sessão, sem contornar permissões. */}
+  finally{clearTimeout(timer)}
+ }
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),12000);
+ try{
+  const headers={'Content-Type':'application/json','apikey':SUPABASE_KEY};
+  // Compatibilidade somente com chaves legadas JWT; chaves publicáveis vão em apikey.
+  if(SUPABASE_KEY.split('.').length===3)headers.Authorization='Bearer '+SUPABASE_KEY;
+  const resposta=await fetch(SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/rpc/xcmg_validar_sessao',{
+   method:'POST',headers,body:JSON.stringify({p_token:token}),signal:controller.signal,
+   cache:'no-store',credentials:'omit'
+  });
+  if(!resposta.ok){
+   const erro=new Error('Falha na validação da sessão.');
+   erro.status=resposta.status;throw erro;
+  }
+  return await resposta.json();
+ }finally{clearTimeout(timer)}
+}
 async function gerarPdfAtestados(){
  if(pdfAtestadosEmGeracao)return;
  if(!podeGerarPdfAtestados()){alert('Você não possui permissão para exportar os atestados médicos.');return}
@@ -1680,8 +1711,16 @@ async function gerarPdfAtestados(){
  try{
   status.textContent='Validando acesso aos atestados...';
   let acesso;
-  try{acesso=await chamarRpcRapido('xcmg_validar_sessao',{p_token:sessao.token},7000)}
-  catch(_){if(sessaoValida())status.textContent='Não foi possível validar o acesso. Verifique a conexão e tente novamente.';return}
+  try{acesso=await validarSessaoPdfAtestados(sessao.token)}
+  catch(erro){
+   if(sessaoValida()){
+    if(erro?.status===401||erro?.status===403)status.textContent='O servidor recusou a validação de acesso. Saia do sistema, entre novamente e tente gerar o PDF.';
+    else if(erro?.status===404)status.textContent='A função de validação da sessão não está disponível no servidor. Informe o administrador.';
+    else if(erro?.name==='AbortError')status.textContent='O servidor demorou para validar o acesso. Tente novamente.';
+    else status.textContent='Não foi possível validar a sessão no servidor. Verifique a conexão e tente novamente.';
+   }
+   return;
+  }
   if(!sessaoValida())return;
   if(!acesso?.token||acesso.token!==sessao.token||!podeGerarPdfAtestados(acesso)){status.textContent='Sessão expirada ou sem permissão para exportar os atestados. Entre novamente.';return}
   const pdf=await window.PDFLib.PDFDocument.create();

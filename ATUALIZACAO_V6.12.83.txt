@@ -1,0 +1,20 @@
+XCMG CONTROL — VERSÃO 6.12.83
+21/12/2026
+
+CORREÇÃO DO PDF DE ATESTADOS
+- Corrige a validação de acesso usada pelo módulo WhatsApp.
+- Utiliza o cliente Supabase já presente no aplicativo para validar a sessão no servidor.
+- Se a chamada do cliente falhar, tenta a mesma função pela API, enviando a chave publicável apenas no cabeçalho apikey.
+- Mantém a exigência do token válido e das permissões existentes; não exporta quando a sessão é recusada.
+- Em caso de falha, distingue servidor recusando acesso, função indisponível e demora de resposta.
+- Não modifica o login, o armazenamento, as regras de negócio, o banco de dados ou os demais módulos.
+- Mantém o PDF único e a assinatura "Gerado por XCMG Control".
+
+ATUALIZAÇÃO
+Publique os arquivos desta versão e atualize a página (Ctrl + F5 no computador).
+Se a sessão tiver expirado, saia e entre novamente.
+Não há SQL adicional.
+
+VALIDAÇÃO
+Testes locais com dados fictícios aprovaram o cliente Supabase simulado, o caminho alternativo HTTP, bloqueio de sessões inválidas/revogadas, falhas 403/404, PDF com múltiplas páginas e os testes automatizados anteriores.
+A conexão de produção e os anexos médicos reais não foram acessados. Confirme a exportação no ambiente publicado.
