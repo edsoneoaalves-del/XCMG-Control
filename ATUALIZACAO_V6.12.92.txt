@@ -1,0 +1,19 @@
+XCMG CONTROL — VERSÃO 6.12.92
+21/12/2026
+
+NOVO: EXPORTAR ATESTADOS PDF — MENU REGISTROS
+- Botão dedicado ao lado de Exportar Excel, com filtros independentes dos filtros da tabela.
+- Todos os colaboradores ou individual, com busca por nome (inclusive sem acentos) ou matrícula e escolha explícita.
+- Todos os períodos, anual, mensal ou personalizado (datas inicial/final inclusivas). O padrão inicial é o mês da data do painel.
+- O filtro usa a data inicial do atestado exibida em Registros e considera todo o histórico carregado pelo aplicativo, não apenas registros ativos ou a data do painel. Não exporta exames periódicos e outras ocorrências.
+- Preserva registros de homônimos com matrículas diferentes. Registros históricos sem matrícula só são vinculados quando o nome corresponde a uma única matrícula; casos ambíguos são separados.
+- Mostra a quantidade de registros, anexos disponíveis, sem anexo e repetidos antes da geração. Organiza do atestado mais antigo ao mais recente, sem inserir capa ou alterar a aparência das páginas originais. Deduplica pelo caminho e, quando disponível, pelo conteúdo.
+- Nome do arquivo identifica colaborador e/ou período: Atestados - Geral.pdf; Atestados - Nome.pdf; Atestados - 2026.pdf; Atestados - Dezembro 2026.pdf; Atestados - 01.12.2026 a 21.12.2026.pdf.
+- Reutiliza as permissões Registros (ver/exportar) e Ocorrências (fotos), ou administrador, e a rotina de leitura de anexos já existente. Exige sessão válida e conexão, verifica a sessão durante o processamento, permite cancelar e informa/documenta falhas antes de exportar parcialmente.
+- Sem alteração de banco de dados ou SQL. Menu WhatsApp, geração/cópia de mensagem, compartilhamento e demais módulos permanecem inalterados.
+
+VALIDAÇÃO
+Testes locais com dados sintéticos: todos, nome/matrícula, homônimos, associação histórica, ano, mês e bissexto, intervalo inclusivo, data inicial, ordenação, nomeação, PDFs existentes/imagens, deduplicação por caminho/conteúdo, falta de anexo, falha de acesso, cancelamento, logout, permissões. Testes de regressão do WhatsApp e oito suítes existentes aprovados. IDs da interface e preservação exata do HTML e funções WhatsApp verificados. A versão precisa ser conferida no navegador real com a sessão do usuário.
+
+INSTALAÇÃO
+Publique a versão completa e pressione Ctrl + F5.

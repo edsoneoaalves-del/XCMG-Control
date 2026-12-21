@@ -1957,6 +1957,221 @@ async function gerarPdfAtestados(modo){
  }
 }
 
+// v6.12.92 — exportação exclusiva dos atestados no menu Registros.
+const MESES_PDF_REGISTROS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+let trabalhoPdfRegistros=null;
+function podeExportarAtestadosRegistros(usuario=usuarioAtual){
+ return Boolean(usuario&&String(usuario.token||'').trim()&&(usuario.administrador||['registros_ver','registros_exportar','ocorrencias_fotos'].every(p=>permissoesEfetivas(usuario).includes(p))));
+}
+function dataAtestadoRegistros(r){
+ return dataValidaPdfRegistros(dataISOFlex(r.inicio)||dataISOFlex(r.data));
+}
+function dataValidaPdfRegistros(valor){
+ const s=String(valor||'');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return '';
+ const d=new Date(s+'T00:00:00Z');
+ return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===s?s:'';
+}
+function nomeChavePdfRegistros(r){
+ return normalizarTexto(r.nome_completo||r.nome||'').replace(/\s+/g,' ').trim();
+}
+function baseAtestadosRegistros(regs=registrosManuais()){
+ // Usa todo o histórico carregado em Registros, sem depender da data do painel,
+ // do estado Ativos/Todos, dos filtros da tabela ou do menu WhatsApp.
+ const linhas=regs.filter(r=>!r.origem_programacao&&!r.origem_homem_frota&&ehAtestadoMedicoWhatsApp(r));
+ const matriculasPorNome=new Map();
+ for(const r of linhas){
+  const nome=nomeChavePdfRegistros(r),mat=String(r.matricula||'').trim();
+  if(nome&&mat){
+   if(!matriculasPorNome.has(nome))matriculasPorNome.set(nome,new Set());
+   matriculasPorNome.get(nome).add(mat);
+  }
+ }
+ const pessoas=new Map(),registros=[];
+ for(const r of linhas){
+  const nome=nomeChavePdfRegistros(r);
+  const vinculadas=matriculasPorNome.get(nome);
+  // Registros antigos sem matrícula só se juntam a um cadastro quando a
+  // associação pelo nome completo é inequívoca; homônimos permanecem separados.
+  const mat=String(r.matricula||'').trim()||(vinculadas?.size===1?[...vinculadas][0]:'');
+  const chave=mat?'m:'+mat:nome?'n:'+nome:'';
+  if(chave&&!pessoas.has(chave)){
+   pessoas.set(chave,{chave,nome:organizarNome(r.nome_completo||r.nome||'Colaborador não informado'),mat});
+  }else if(chave&&pessoas.get(chave).nome==='Colaborador não informado'&&nome){
+   pessoas.get(chave).nome=organizarNome(r.nome_completo||r.nome);
+  }
+  registros.push({r,chave,data:dataAtestadoRegistros(r)});
+ }
+ const listaPessoas=[...pessoas.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')||a.mat.localeCompare(b.mat,'pt-BR',{numeric:true}));
+ return {registros,pessoas:listaPessoas};
+}
+function selecionarPdfRegistros(filtros,base=baseAtestadosRegistros()){
+ const {pessoa,modo,ano,mes,inicio,fim}=filtros;
+ if(!['todos','anual','mensal','personalizado'].includes(modo))return {erro:'Escolha um período.'};
+ const individuo=pessoa==='todos'?null:base.pessoas.find(p=>p.chave===pessoa);
+ if(pessoa!=='todos'&&!individuo)return {erro:'Selecione o colaborador pelo nome ou matrícula.'};
+ let de='',ate='',sufixo='';
+ if(modo==='anual'||modo==='mensal'){
+  const a=Number(ano);
+  if(!Number.isInteger(a)||a<1900||a>2200)return {erro:'Informe um ano válido.'};
+  if(modo==='anual'){de=a+'-01-01';ate=a+'-12-31';sufixo=String(a)}
+  else{
+   const m=Number(mes);
+   if(!Number.isInteger(m)||m<1||m>12)return {erro:'Selecione o mês.'};
+   const prefixo=a+'-'+String(m).padStart(2,'0');
+   de=prefixo+'-01';ate=prefixo+'-'+String(new Date(Date.UTC(a,m,0)).getUTCDate()).padStart(2,'0');
+   sufixo=MESES_PDF_REGISTROS[m-1]+' '+a;
+  }
+ }else if(modo==='personalizado'){
+  de=dataValidaPdfRegistros(inicio);ate=dataValidaPdfRegistros(fim);
+  if(!de||!ate||ate<de)return {erro:'Informe as datas inicial e final corretamente.'};
+  sufixo=dataBR(de).replace(/\//g,'.')+' a '+dataBR(ate).replace(/\//g,'.');
+ }
+ const linhas=base.registros.filter(x=>(!individuo||x.chave===individuo.chave)&&(!de||(x.data&&x.data>=de&&x.data<=ate)))
+  .sort((a,b)=>(a.data||'9999-99-99').localeCompare(b.data||'9999-99-99')||nomeChavePdfRegistros(a.r).localeCompare(nomeChavePdfRegistros(b.r),'pt-BR')||String(a.r.matricula||'').localeCompare(String(b.r.matricula||''),'pt-BR')||String(a.r.id||'').localeCompare(String(b.r.id||'')));
+ const anexos=[],vistos=new Set();let semAnexo=0,duplicados=0;
+ for(const linha of linhas){
+  const r=linha.r,bruto=chaveAnexoAtestado(r);
+  if(!bruto){semAnexo++;continue}
+  let caminho=bruto;
+  try{caminho=caminhoAtestadoOriginal(r)}catch(_){/* erro será informado na geração */}
+  if(vistos.has(caminho)){duplicados++;continue}
+  vistos.add(caminho);anexos.push(r);
+ }
+ let nomePessoa=individuo?.nome||'';
+ if(individuo&&base.pessoas.filter(p=>normalizarTexto(p.nome)===normalizarTexto(nomePessoa)).length>1)nomePessoa+=' - '+(individuo.mat?'Mat '+individuo.mat:'Sem matricula');
+ const parte=[nomePessoa,sufixo].filter(Boolean).join(' - ')||'Geral';
+ const arquivo=('Atestados - '+parte).replace(/[<>:"/\\|?*\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,170).replace(/[. ]+$/,'')+'.pdf';
+ return {linhas,anexos,semAnexo,duplicados,arquivo,de,ate};
+}
+function lerFiltrosPdfRegistros(){
+ return {pessoa:$('regPdfPessoaModo').value==='todos'?'todos':$('regPdfPessoa').value,modo:$('regPdfPeriodo').value,ano:$('regPdfAno').value,mes:$('regPdfMes').value,inicio:$('regPdfInicio').value,fim:$('regPdfFim').value};
+}
+function atualizarPessoasPdfRegistros(base=baseAtestadosRegistros()){
+ const select=$('regPdfPessoa'),busca=normalizarTexto($('regPdfBusca').value),anterior=select.value;
+ const lista=base.pessoas.filter(p=>!busca||normalizarTexto(p.nome+' '+p.mat).includes(busca));
+ select.replaceChildren();
+ const inicial=document.createElement('option');inicial.value='';inicial.textContent=lista.length?'Selecione o colaborador':'Nenhum colaborador encontrado';select.appendChild(inicial);
+ for(const p of lista){
+  const op=document.createElement('option');op.value=p.chave;op.textContent=p.nome+(p.mat?' • Mat. '+p.mat:' • Sem matrícula');select.appendChild(op);
+ }
+ select.value=lista.some(p=>p.chave===anterior)?anterior:'';
+}
+function atualizarResumoPdfRegistros(limparStatus=true){
+ const dlg=$('regPdfDialog');if(!dlg?.open||!podeExportarAtestadosRegistros())return;
+ const pessoaTodos=$('regPdfPessoaModo').value==='todos',modo=$('regPdfPeriodo').value;
+ $('regPdfPessoaCampos').classList.toggle('hidden',pessoaTodos);
+ $('regPdfAnoCampo').classList.toggle('hidden',!['anual','mensal'].includes(modo));
+ $('regPdfMesCampo').classList.toggle('hidden',modo!=='mensal');
+ $('regPdfDatas').classList.toggle('hidden',modo!=='personalizado');
+ const r=selecionarPdfRegistros(lerFiltrosPdfRegistros());
+ $('regPdfResumo').textContent=r.erro||`${r.linhas.length} registro(s) de atestado • ${r.anexos.length} anexo(s) disponível(is)${r.semAnexo?' • '+r.semAnexo+' registro(s) sem anexo':''}${r.duplicados?' • '+r.duplicados+' anexo(s) repetido(s)':''}.`;
+ $('regPdfNomeArquivo').textContent=r.erro||!r.anexos?.length?'':r.arquivo;
+ $('regPdfGerar').disabled=Boolean(trabalhoPdfRegistros||r.erro||!r.anexos?.length);
+ if(limparStatus&&!trabalhoPdfRegistros)$('regPdfStatus').textContent='';
+}
+function abrirPdfRegistros(){
+ if(!podeExportarAtestadosRegistros()){alert('Você não possui permissão para exportar atestados no menu Registros.');return}
+ const dlg=$('regPdfDialog');if(!dlg||dlg.open)return;
+ const base=baseAtestadosRegistros(),ref=dataValidaPdfRegistros(dataISOFlex($('dataPainel')?.value))||hoje();
+ const anos=[...new Set([ref.slice(0,4),...base.registros.map(x=>x.data.slice(0,4)).filter(y=>/^\d{4}$/.test(y))])].sort((a,b)=>b.localeCompare(a));
+ const ano=$('regPdfAno');ano.replaceChildren();
+ for(const a of anos){const op=document.createElement('option');op.value=a;op.textContent=a;ano.appendChild(op)}
+ $('regPdfPessoaModo').value='todos';$('regPdfBusca').value='';$('regPdfPessoa').value='';
+ $('regPdfPeriodo').value='mensal';ano.value=ref.slice(0,4);$('regPdfMes').value=String(Number(ref.slice(5,7)));
+ $('regPdfInicio').value=ref.slice(0,7)+'-01';$('regPdfFim').value=ref;
+ $('regPdfStatus').textContent='';atualizarPessoasPdfRegistros(base);
+ dlg.showModal();atualizarResumoPdfRegistros();
+}
+function fecharPdfRegistros(){
+ const dlg=$('regPdfDialog');
+ // Invalida a tarefa, inclusive quando um download de anexo ainda está em curso.
+ trabalhoPdfRegistros=null;
+ if(dlg?.open)dlg.close();
+ if($('regPdfPessoa'))$('regPdfPessoa').replaceChildren();
+ if($('regPdfBusca'))$('regPdfBusca').value='';
+ if($('regPdfResumo'))$('regPdfResumo').textContent='';
+ if($('regPdfNomeArquivo'))$('regPdfNomeArquivo').textContent='';
+ if($('regPdfStatus'))$('regPdfStatus').textContent='';
+ document.querySelectorAll('#regPdfDialog .reg-pdf-input').forEach(el=>el.disabled=false);
+ if($('regPdfGerar'))$('regPdfGerar').textContent='Gerar PDF';
+ if($('regPdfCancelar'))$('regPdfCancelar').textContent='Fechar';
+}
+function atualizarPermissaoPdfRegistros(){
+ const permitido=podeExportarAtestadosRegistros();
+ $('btnExportarAtestadosRegistros')?.classList.toggle('hidden',!permitido);
+ if(!permitido&&$('regPdfDialog')?.open)fecharPdfRegistros();
+ if(permitido&&$('regPdfDialog')?.open&&!trabalhoPdfRegistros){
+  atualizarPessoasPdfRegistros();atualizarResumoPdfRegistros(false);
+ }
+}
+async function gerarPdfRegistros(){
+ if(trabalhoPdfRegistros)return;
+ if(!podeExportarAtestadosRegistros()){alert('Você não possui permissão para exportar atestados no menu Registros.');return}
+ if(!$('regPdfDialog')?.open)return;
+ const status=$('regPdfStatus'),selecao=selecionarPdfRegistros(lerFiltrosPdfRegistros());
+ if(selecao.erro||!selecao.anexos?.length){status.textContent=selecao.erro||'Nenhum atestado com anexo no filtro selecionado.';return}
+ if(!estaOnline()){status.textContent='Conecte-se à internet para recuperar os atestados anexados.';return}
+ if(!window.PDFLib?.PDFDocument||!window.XcmgAtestadosPDF){status.textContent='Gerador de PDF indisponível. Atualize a página e tente novamente.';return}
+ if(selecao.semAnexo&&!confirm(`Há ${selecao.semAnexo} registro(s) sem anexo. Gerar o PDF somente com os documentos disponíveis?`)){status.textContent='Exportação cancelada.';return}
+ const job={sessao:usuarioAtual,token:usuarioAtual.token};
+ const valido=()=>trabalhoPdfRegistros===job&&usuarioAtual===job.sessao&&usuarioAtual?.token===job.token&&podeExportarAtestadosRegistros()&&$('regPdfDialog')?.open;
+ trabalhoPdfRegistros=job;
+ document.querySelectorAll('#regPdfDialog .reg-pdf-input').forEach(el=>el.disabled=true);
+ $('regPdfGerar').disabled=true;$('regPdfGerar').textContent='Gerando PDF...';$('regPdfCancelar').textContent='Cancelar';
+ const erros=[],hashes=new Set();let incluidos=0,duplicados=selecao.duplicados;
+ try{
+  const pdf=await window.PDFLib.PDFDocument.create();pdf.setTitle(selecao.arquivo.replace(/\.pdf$/i,''));
+  for(const [i,r] of selecao.anexos.entries()){
+   if(!valido())return;
+   status.textContent=`Processando atestado ${i+1} de ${selecao.anexos.length}...`;
+   try{
+    const blob=await baixarAtestadoOriginal(r,valido);
+    if(!valido())return;
+    let hash='';
+    if(window.crypto?.subtle){
+     const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+     hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+    }
+    if(!valido())return;
+    if(hash&&hashes.has(hash)){duplicados++;continue}
+    await window.XcmgAtestadosPDF.adicionarDocumento(pdf,blob);
+    if(hash)hashes.add(hash);
+    incluidos++;
+   }catch(e){erros.push(Number(e?.status)||0)}
+  }
+  if(!valido())return;
+  if(!incluidos){
+   status.textContent=erros.some(e=>e===401||e===403)?'O armazenamento recusou o acesso aos atestados. Verifique as permissões.':'Não foi possível recuperar nenhum atestado. Verifique os anexos e a conexão.';
+   return;
+  }
+  if(erros.length&&!confirm(`${erros.length} anexo(s) indisponível(is). Deseja gerar o PDF parcial com ${incluidos} documento(s)?`)){status.textContent='Exportação cancelada. Verifique os anexos indisponíveis.';return}
+  const bytes=await pdf.save();if(!valido())return;
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+  const a=document.createElement('a');a.href=url;a.download=selecao.arquivo;document.body.appendChild(a);
+  try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+  status.textContent=`PDF gerado: ${incluidos} documento(s), ${pdf.getPageCount()} página(s).${selecao.semAnexo?' '+selecao.semAnexo+' registro(s) sem anexo.':''}${erros.length?' '+erros.length+' anexo(s) indisponível(is).':''}${duplicados?' '+duplicados+' duplicado(s) ignorado(s).':''}`;
+ }catch(_){if(valido())status.textContent='Não foi possível gerar o PDF. Tente novamente.'}
+ finally{
+  if(trabalhoPdfRegistros===job){
+   trabalhoPdfRegistros=null;
+   document.querySelectorAll('#regPdfDialog .reg-pdf-input').forEach(el=>el.disabled=false);
+   $('regPdfGerar').textContent='Gerar PDF';$('regPdfCancelar').textContent='Fechar';atualizarResumoPdfRegistros(false);
+  }
+ }
+}
+function configurarPdfRegistros(){
+ const dlg=$('regPdfDialog');if(!dlg)return;
+ $('btnExportarAtestadosRegistros').addEventListener('click',abrirPdfRegistros);
+ $('regPdfCancelar').addEventListener('click',fecharPdfRegistros);
+ $('regPdfFechar').addEventListener('click',fecharPdfRegistros);
+ dlg.addEventListener('cancel',e=>{e.preventDefault();fecharPdfRegistros()});
+ dlg.addEventListener('close',()=>{if(!dlg.open)fecharPdfRegistros()});
+ $('regPdfBusca').addEventListener('input',()=>{atualizarPessoasPdfRegistros();atualizarResumoPdfRegistros()});
+ for(const id of ['regPdfPessoaModo','regPdfPessoa','regPdfPeriodo','regPdfAno','regPdfMes','regPdfInicio','regPdfFim'])$(id).addEventListener('change',()=>atualizarResumoPdfRegistros());
+ $('regPdfGerar').addEventListener('click',gerarPdfRegistros);
+}
+
 function diasPeriodo(inicio,fim){if(!inicio)return'';const a=new Date(`${inicio}T00:00:00`),b=new Date(`${(fim||inicio)}T00:00:00`);return Math.max(1,Math.round((b-a)/86400000)+1)}
 function gerarPlanilhaExcel(){if(!exigirPermissao('registros_exportar'))return;
   if(!window.XLSX){alert('A biblioteca de planilha não foi carregada. Verifique a internet.');return}
@@ -2249,6 +2464,7 @@ function aplicarPermissoes(){
   const mapa={btnCadastrarAtivo:'ativos_cadastrar',btnAbrirImportacaoAtivos:'ativos_importar',btnImportarAtivos:'ativos_importar',btnExportarAtivos:'ativos_exportar',btnSalvar:'ocorrencias_cadastrar',foto:'ocorrencias_fotos',btnRemoverFoto:'ocorrencias_fotos',btnNovoColaboradorEfetivo:'colaboradores_cadastrar',btnAdicionarColaborador:'colaboradores_cadastrar',btnAbrirImportacaoEfetivo:'colaboradores_importar',btnImportarColaboradores:'colaboradores_importar',planilhaColaboradores:'colaboradores_importar',btnExportarEfetivo:'colaboradores_exportar',btnCopiarEfetivo:'colaboradores_exportar',btnSalvarFerias:'ferias_cadastrar',btnNovaProgramacaoFerias:'ferias_cadastrar',btnImportarFerias:'ferias_importar',planilhaFerias:'ferias_importar',btnExportarExcel:'registros_exportar',btnExportarExcelRegistros:'registros_exportar',btnExportarFeriasExcel:'ferias_exportar',btnLimparTudo:'registros_limpar',btnGerar:'whatsapp_gerar',btnCopiar:'whatsapp_gerar',btnWhatsApp:'whatsapp_gerar',btnSalvarConfig:'configuracoes_alterar',btnGerenciarPeriodos:'configuracoes_alterar',btnExportar:'backup_gerenciar',btnExportarRapido:'backup_gerenciar',arquivoBackup:'backup_gerenciar',btnNovaPosicaoHF:'homem_frota_adicionar'};
   Object.entries(mapa).forEach(([id,p])=>{const el=$(id);if(el)el.classList.toggle('hidden',!temPermissao(p))});
   atualizarResumoPdfAtestados();
+  atualizarPermissaoPdfRegistros();
   if(!temPermissao('colaboradores_importar'))painelEfetivo('importacao',false);
   if(!temPermissao('colaboradores_cadastrar')&&!editandoEfetivoId)painelEfetivo('cadastro',false);
   const podeImportarHF=temPermissao('homem_frota_importar');
@@ -2329,6 +2545,7 @@ async function sair(){
   const botao=$('btnSair');
   if(botao){botao.disabled=true;botao.textContent='Saindo...'}
   usuarioAtual=null;
+  fecharPdfRegistros();
   limparCompartilhamentoAtestados();
   window.recadosAtualizar?.();
   asoData=[];asoReady=false;asoEfetivo=null;asoSnapshot=null;asoRenderedSnapshot=null;asoFerias=[]; $('asoRows').innerHTML=''; $('asoDialog').close();
@@ -2500,7 +2717,7 @@ $('btnEscalaAnterior')?.addEventListener('click',()=>moverMesEscala(-1));$('btnE
 const cardFaltaMaoObra=$('cardFaltaMaoObra');if(cardFaltaMaoObra){const abrirFaltaMaoObra=()=>{abrirPagina('homemfrota');if($('hfFiltroStatus'))$('hfFiltroStatus').value='PENDENTE';renderizarHomemFrota();};cardFaltaMaoObra.addEventListener('click',abrirFaltaMaoObra);cardFaltaMaoObra.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirFaltaMaoObra();}});}
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{abrirPagina(b.dataset.page);requestAnimationFrame(()=>{atualizarStickyMobileDashboard();atualizarMobileDashboardSummary()})}));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{abrirPagina(b.dataset.go);requestAnimationFrame(()=>{atualizarStickyMobileDashboard();atualizarMobileDashboardSummary()})}));
 $('nome').addEventListener('change',preencherDadosColaborador);$('foto').addEventListener('change',()=>{const f=$('foto').files[0];removerFotoAtual=false;if(!f){mostrarFoto(fotoAtual.url);return}if(!f.type.startsWith('image/')||f.size>5*1024*1024){alert('Selecione uma imagem de até 5 MB.');$('foto').value='';mostrarFoto(fotoAtual.url);return}mostrarFoto(URL.createObjectURL(f))});$('btnRemoverFoto').addEventListener('click',()=>{removerFotoAtual=true;$('foto').value='';mostrarFoto('')});
-carregarCategoriasLocais();atualizarSelectCategorias();$('categoriaMotivo').addEventListener('change',()=>{$('motivo').value='';atualizarListaMotivos();sincronizarTipoComMotivo();atualizarFormularioOcorrenciaEspecial()});$('motivo').addEventListener('input',sincronizarTipoComMotivo);$('motivo').addEventListener('change',()=>{sincronizarTipoComMotivo();salvarMotivoPersonalizado($('motivo').value)});$('btnAdicionarColaborador').addEventListener('click',adicionarColaborador);$('novoColaboradorNome').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();adicionarColaborador()}});$('btnImportarColaboradores').addEventListener('click',importarColaboradores);$('btnImportarFerias')?.addEventListener('click',importarFerias);$('btnExportarFeriasExcel')?.addEventListener('click',exportarFeriasExcel);$('planilhaFerias')?.addEventListener('change',e=>{const st=$('statusImportacaoFerias');if(st)st.textContent=e.target.files?.[0]?`Arquivo selecionado: ${e.target.files[0].name}. Clique em Importar férias.`:''});$('pesquisaProgramacaoFerias')?.addEventListener('input',renderizarProgramacaoFerias);$('filtroStatusFerias')?.addEventListener('change',renderizarProgramacaoFerias);$('marcarTodasFuncoesFerias')?.addEventListener('click',()=>{document.querySelectorAll('#opcoesFuncaoFerias input').forEach(c=>funcoesSelecionadasFerias.add(c.value));renderizarProgramacaoFerias()});$('limparFuncoesFerias')?.addEventListener('click',()=>{funcoesSelecionadasFerias.clear();renderizarProgramacaoFerias()});$('pesquisaColaborador').addEventListener('input',renderizarColaboradores);$('listaColaboradores').addEventListener('click',e=>{const id=e.target.dataset.deleteColaborador;if(id&&exigirPermissao('colaboradores_excluir'))excluirColaborador(id)});$('btnVerTodos').addEventListener('click',()=>abrirPagina('registros'));$('btnExportarRapido').addEventListener('click',exportar);$('inicio').addEventListener('change',()=>{if($('dias').value)atualizarPeriodoPorDias();else if($('fim').value)atualizarDiasPorPeriodo()});$('dias').addEventListener('input',()=>{const v=Number.parseInt($('dias').value,10);if($('dias').value&&(!Number.isInteger(v)||v<1)){$('dias').value='';return}atualizarPeriodoPorDias()});$('fim').addEventListener('change',atualizarDiasPorPeriodo);$('btnSalvar').addEventListener('click',salvarRegistro);$('btnCancelar').addEventListener('click',limparForm);$('btnSalvarConfig').addEventListener('click',salvarConfig);$('btnGerenciarPeriodos').addEventListener('click',abrirGestaoPeriodos);$('btnFecharPeriodos').addEventListener('click',fecharGestaoPeriodos);$('btnSalvarPeriodo').addEventListener('click',salvarPeriodoFechamento);$('btnCancelarPeriodo').addEventListener('click',cancelarEdicaoPeriodo);$('listaPeriodos').addEventListener('click',e=>{const ed=e.target.dataset.editPeriodo,del=e.target.dataset.deletePeriodo;if(ed)editarPeriodoFechamento(ed);if(del)excluirPeriodoFechamento(del)});$('modalPeriodos').addEventListener('click',e=>{if(e.target===$('modalPeriodos'))fecharGestaoPeriodos()});configurarFiltrosWhatsApp();$('btnPdfAtestados').addEventListener('click',gerarPdfAtestados);$('btnCompartilharAtestados').addEventListener('click',compartilharPdfMensagem);$('btnGerar').addEventListener('click',gerarMensagem);$('btnCopiar').addEventListener('click',async()=>{const t=gerarMensagem();if(!t)return;try{await navigator.clipboard.writeText(t)}catch{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}$('statusMensagem').textContent='Mensagem copiada com sucesso.';setTimeout(()=>$('statusMensagem').textContent='',2500)});$('btnWhatsApp').addEventListener('click',()=>{const t=gerarMensagem();if(t)window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')});$('btnExportarExcel')?.addEventListener('click',gerarPlanilhaExcel);$('btnModoPrint').addEventListener('click',()=>{document.body.classList.toggle('records-print-mode');$('btnModoPrint').textContent=document.body.classList.contains('records-print-mode')?'✕ Sair do Print':'📷 Modo Print'});$('btnExportarExcelRegistros').addEventListener('click',gerarPlanilhaExcel);$('btnLimparTudo').addEventListener('click',async()=>{if(!exigirPermissao('registros_limpar'))return;if(confirm('Deseja apagar todos os registros?')){const {error}=await db.from('xcmg_registros').delete().neq('id',0);if(error)alert('Não foi possível apagar os registros.');else await carregarNuvem(true)}});document.querySelectorAll('[data-occurrence-view]').forEach(btn=>btn.addEventListener('click',()=>selecionarVisualizacaoOcorrencias(btn.dataset.occurrenceView||'dia')));$('dataPainel').addEventListener('change',()=>{atualizarTudo();agendarMobileDashboardSummary()});$('mostrarTodosRegistros').checked=localStorage.getItem(VIEW_KEY)!=='0';$('mostrarTodosRegistros').addEventListener('change',()=>{localStorage.setItem(VIEW_KEY,$('mostrarTodosRegistros').checked?'1':'0');renderizarRegistros()});$('pesquisa').addEventListener('input',renderizarRegistros);$('filtroTipo').addEventListener('change',renderizarRegistros);$('filtroLocal').addEventListener('change',renderizarRegistros);$('filtroPeriodo').addEventListener('change',renderizarRegistros);$('listaRegistros').addEventListener('click',e=>{const ed=e.target.dataset.edit,del=e.target.dataset.delete;if(ed&&exigirPermissao('registros_editar'))editar(ed);if(del&&exigirPermissao('registros_excluir'))excluir(del)});$('btnExportar').addEventListener('click',exportar);$('arquivoBackup').addEventListener('change',e=>{if(e.target.files[0])importar(e.target.files[0]);e.target.value=''});
+carregarCategoriasLocais();atualizarSelectCategorias();$('categoriaMotivo').addEventListener('change',()=>{$('motivo').value='';atualizarListaMotivos();sincronizarTipoComMotivo();atualizarFormularioOcorrenciaEspecial()});$('motivo').addEventListener('input',sincronizarTipoComMotivo);$('motivo').addEventListener('change',()=>{sincronizarTipoComMotivo();salvarMotivoPersonalizado($('motivo').value)});$('btnAdicionarColaborador').addEventListener('click',adicionarColaborador);$('novoColaboradorNome').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();adicionarColaborador()}});$('btnImportarColaboradores').addEventListener('click',importarColaboradores);$('btnImportarFerias')?.addEventListener('click',importarFerias);$('btnExportarFeriasExcel')?.addEventListener('click',exportarFeriasExcel);$('planilhaFerias')?.addEventListener('change',e=>{const st=$('statusImportacaoFerias');if(st)st.textContent=e.target.files?.[0]?`Arquivo selecionado: ${e.target.files[0].name}. Clique em Importar férias.`:''});$('pesquisaProgramacaoFerias')?.addEventListener('input',renderizarProgramacaoFerias);$('filtroStatusFerias')?.addEventListener('change',renderizarProgramacaoFerias);$('marcarTodasFuncoesFerias')?.addEventListener('click',()=>{document.querySelectorAll('#opcoesFuncaoFerias input').forEach(c=>funcoesSelecionadasFerias.add(c.value));renderizarProgramacaoFerias()});$('limparFuncoesFerias')?.addEventListener('click',()=>{funcoesSelecionadasFerias.clear();renderizarProgramacaoFerias()});$('pesquisaColaborador').addEventListener('input',renderizarColaboradores);$('listaColaboradores').addEventListener('click',e=>{const id=e.target.dataset.deleteColaborador;if(id&&exigirPermissao('colaboradores_excluir'))excluirColaborador(id)});$('btnVerTodos').addEventListener('click',()=>abrirPagina('registros'));$('btnExportarRapido').addEventListener('click',exportar);$('inicio').addEventListener('change',()=>{if($('dias').value)atualizarPeriodoPorDias();else if($('fim').value)atualizarDiasPorPeriodo()});$('dias').addEventListener('input',()=>{const v=Number.parseInt($('dias').value,10);if($('dias').value&&(!Number.isInteger(v)||v<1)){$('dias').value='';return}atualizarPeriodoPorDias()});$('fim').addEventListener('change',atualizarDiasPorPeriodo);$('btnSalvar').addEventListener('click',salvarRegistro);$('btnCancelar').addEventListener('click',limparForm);$('btnSalvarConfig').addEventListener('click',salvarConfig);$('btnGerenciarPeriodos').addEventListener('click',abrirGestaoPeriodos);$('btnFecharPeriodos').addEventListener('click',fecharGestaoPeriodos);$('btnSalvarPeriodo').addEventListener('click',salvarPeriodoFechamento);$('btnCancelarPeriodo').addEventListener('click',cancelarEdicaoPeriodo);$('listaPeriodos').addEventListener('click',e=>{const ed=e.target.dataset.editPeriodo,del=e.target.dataset.deletePeriodo;if(ed)editarPeriodoFechamento(ed);if(del)excluirPeriodoFechamento(del)});$('modalPeriodos').addEventListener('click',e=>{if(e.target===$('modalPeriodos'))fecharGestaoPeriodos()});configurarFiltrosWhatsApp();$('btnPdfAtestados').addEventListener('click',gerarPdfAtestados);$('btnCompartilharAtestados').addEventListener('click',compartilharPdfMensagem);$('btnGerar').addEventListener('click',gerarMensagem);$('btnCopiar').addEventListener('click',async()=>{const t=gerarMensagem();if(!t)return;try{await navigator.clipboard.writeText(t)}catch{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}$('statusMensagem').textContent='Mensagem copiada com sucesso.';setTimeout(()=>$('statusMensagem').textContent='',2500)});$('btnWhatsApp').addEventListener('click',()=>{const t=gerarMensagem();if(t)window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')});$('btnExportarExcel')?.addEventListener('click',gerarPlanilhaExcel);$('btnModoPrint').addEventListener('click',()=>{document.body.classList.toggle('records-print-mode');$('btnModoPrint').textContent=document.body.classList.contains('records-print-mode')?'✕ Sair do Print':'📷 Modo Print'});$('btnExportarExcelRegistros').addEventListener('click',gerarPlanilhaExcel);configurarPdfRegistros();$('btnLimparTudo').addEventListener('click',async()=>{if(!exigirPermissao('registros_limpar'))return;if(confirm('Deseja apagar todos os registros?')){const {error}=await db.from('xcmg_registros').delete().neq('id',0);if(error)alert('Não foi possível apagar os registros.');else await carregarNuvem(true)}});document.querySelectorAll('[data-occurrence-view]').forEach(btn=>btn.addEventListener('click',()=>selecionarVisualizacaoOcorrencias(btn.dataset.occurrenceView||'dia')));$('dataPainel').addEventListener('change',()=>{atualizarTudo();agendarMobileDashboardSummary()});$('mostrarTodosRegistros').checked=localStorage.getItem(VIEW_KEY)!=='0';$('mostrarTodosRegistros').addEventListener('change',()=>{localStorage.setItem(VIEW_KEY,$('mostrarTodosRegistros').checked?'1':'0');renderizarRegistros()});$('pesquisa').addEventListener('input',renderizarRegistros);$('filtroTipo').addEventListener('change',renderizarRegistros);$('filtroLocal').addEventListener('change',renderizarRegistros);$('filtroPeriodo').addEventListener('change',renderizarRegistros);$('listaRegistros').addEventListener('click',e=>{const ed=e.target.dataset.edit,del=e.target.dataset.delete;if(ed&&exigirPermissao('registros_editar'))editar(ed);if(del&&exigirPermissao('registros_excluir'))excluir(del)});$('btnExportar').addEventListener('click',exportar);$('arquivoBackup').addEventListener('change',e=>{if(e.target.files[0])importar(e.target.files[0]);e.target.value=''});
 $('btnNovoColaboradorEfetivo')?.addEventListener('click',()=>{if(editandoEfetivoId)limparFormEfetivo();alternarPainelEfetivo('cadastro');});
 $('btnAbrirImportacaoEfetivo')?.addEventListener('click',()=>{if(!exigirPermissao('colaboradores_importar'))return;alternarPainelEfetivo('importacao')});
 $('btnCancelarEdicaoEfetivo')?.addEventListener('click',()=>{limparFormEfetivo();painelEfetivo('cadastro',false)});

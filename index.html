@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.12.91">
+  <link rel="stylesheet" href="css/style.css?v=6.12.92">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -106,7 +106,7 @@
     </div>
 
     <button id="btnInstalar" class="install-button hidden">Instalar aplicativo</button>
-    <div class="version"><strong>Versão 6.12.91</strong><span>Homem × Frota</span></div>
+    <div class="version"><strong>Versão 6.12.92</strong><span>Homem × Frota</span></div>
   </aside>
 
   <main>
@@ -479,11 +479,30 @@
       <div id="iaConteudo" aria-live="polite"></div>
     </section>
     <section id="registros" class="page">
-      <article class="panel records-panel"><div class="panel-heading records-toolbar"><div class="records-title"><h2>Registros cadastrados</h2><p>Consulta e manutenção dos registros.</p></div><div class="records-toolbar-actions"><strong id="totalRegistrosExibidos" class="records-count">0 registro(s)</strong><button id="btnExportarExcelRegistros" class="success records-export-visible" type="button">▤ Exportar Excel</button><details class="records-more"><summary title="Mais ações" aria-label="Mais ações">⋮</summary><div class="records-more-menu"><button id="btnModoPrint" class="secondary print-mode-btn" type="button">📷 Modo Print</button><button id="btnGerenciarPeriodos" class="secondary period-manage-btn" type="button">⚙️ Gerenciar períodos</button><button id="btnLimparTudo" class="danger" type="button">Limpar todos os registros</button></div></details></div></div>
+      <article class="panel records-panel"><div class="panel-heading records-toolbar"><div class="records-title"><h2>Registros cadastrados</h2><p>Consulta e manutenção dos registros.</p></div><div class="records-toolbar-actions"><strong id="totalRegistrosExibidos" class="records-count">0 registro(s)</strong><button id="btnExportarAtestadosRegistros" class="primary hidden" type="button" title="Exportar atestados PDF" aria-label="Exportar atestados PDF"><span class="reg-pdf-desktop">📄 Exportar atestados PDF</span><span class="reg-pdf-mobile" aria-hidden="true">PDF</span></button><button id="btnExportarExcelRegistros" class="success records-export-visible" type="button">▤ Exportar Excel</button><details class="records-more"><summary title="Mais ações" aria-label="Mais ações">⋮</summary><div class="records-more-menu"><button id="btnModoPrint" class="secondary print-mode-btn" type="button">📷 Modo Print</button><button id="btnGerenciarPeriodos" class="secondary period-manage-btn" type="button">⚙️ Gerenciar períodos</button><button id="btnLimparTudo" class="danger" type="button">Limpar todos os registros</button></div></details></div></div>
         <div class="filters records-filters"><input id="pesquisa" placeholder="Pesquisar colaborador, equipamento ou local..."><select id="filtroTipo"><option value="">Todos os tipos</option><option>Férias</option><option>Atestado</option><option>Falta não justificada</option><option>Desligamento</option><option>Outras justificativas</option><option>Folga compensada</option></select><select id="filtroLocal"><option value="">Todos os locais</option><option>Mina</option><option>Usina</option><option>Base Externa</option></select><select id="filtroPeriodo"><option value="">Todos os períodos</option></select><label class="records-view-compact" title="Ative para mostrar todos os registros; desative para exibir somente os ativos na data do painel."><span class="view-label">Exibição</span><input id="mostrarTodosRegistros" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span><span class="view-state" aria-hidden="true"></span></label></div>
         <div id="listaRegistros" class="records"></div>
       </article>
     </section>
+
+    <dialog id="regPdfDialog" aria-labelledby="regPdfTitulo">
+      <div class="modal-header"><div><h2 id="regPdfTitulo">Exportar atestados médicos</h2><p>Selecione os colaboradores e o período dos registros.</p></div><button type="button" id="regPdfFechar" class="icon-button" aria-label="Fechar">✕</button></div>
+      <div class="reg-pdf-grid">
+        <label class="reg-pdf-full">Colaborador<select id="regPdfPessoaModo" class="reg-pdf-input"><option value="todos">Todos os colaboradores</option><option value="individual">Individual</option></select></label>
+        <div id="regPdfPessoaCampos" class="reg-pdf-full reg-pdf-grid hidden">
+          <label class="reg-pdf-full">Pesquisar<input type="search" id="regPdfBusca" class="reg-pdf-input" placeholder="Nome ou matrícula" autocomplete="off"></label>
+          <label class="reg-pdf-full">Selecionar colaborador<select id="regPdfPessoa" class="reg-pdf-input"><option value="">Selecione o colaborador</option></select></label>
+        </div>
+        <label class="reg-pdf-full">Período<select id="regPdfPeriodo" class="reg-pdf-input"><option value="todos">Todos os períodos</option><option value="anual">Anual</option><option value="mensal">Mensal</option><option value="personalizado">Personalizado</option></select></label>
+        <label id="regPdfAnoCampo">Ano<select id="regPdfAno" class="reg-pdf-input"></select></label>
+        <label id="regPdfMesCampo">Mês<select id="regPdfMes" class="reg-pdf-input"><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></label>
+        <div id="regPdfDatas" class="reg-pdf-full reg-pdf-grid hidden"><label>Data inicial<input type="date" id="regPdfInicio" class="reg-pdf-input"></label><label>Data final<input type="date" id="regPdfFim" class="reg-pdf-input"></label></div>
+      </div>
+      <p class="reg-pdf-note">Filtro pela data do atestado exibida em Registros. Considera todo o histórico carregado, independentemente dos filtros da tabela.</p>
+      <div class="reg-pdf-summary"><div id="regPdfResumo" role="status" aria-live="polite"></div><small id="regPdfNomeArquivo"></small></div>
+      <div id="regPdfStatus" class="status" role="status" aria-live="polite"></div>
+      <div class="reg-pdf-actions"><button type="button" class="secondary" id="regPdfCancelar">Fechar</button><button type="button" class="primary" id="regPdfGerar" disabled>Gerar PDF</button></div>
+    </dialog>
 
     <section id="mensagem" class="page">
       <article class="panel"><h2>Mensagem para WhatsApp</h2><p class="section-subtitle">Selecione os motivos e o período do relatório.</p><div class="wa-filtros"><details class="wa-motivos"><summary id="waMotivosResumo">Motivos: todos selecionados</summary><div id="waMotivosLista" class="wa-motivos-lista"></div><div class="wa-motivos-acoes"><button type="button" id="waMarcarTodos">Marcar todos</button><button type="button" id="waLimparMotivos">Limpar</button></div></details><div class="wa-datas"><label>Data inicial<input type="date" id="waDataInicio"></label><label>Data final<input type="date" id="waDataFim"></label></div></div><div class="actions"><button id="btnGerar" class="primary">Gerar mensagem</button><button id="btnCopiar" class="success">Copiar texto</button><button id="btnWhatsApp" class="success" title="Abrir apenas a mensagem de texto">WhatsApp (só texto)</button><button type="button" id="btnPdfAtestados" class="danger hidden">📄 Baixar PDF de atestados</button><button type="button" id="btnCompartilharAtestados" class="success hidden" title="Compartilhar mensagem visível e PDF, sem baixar">Compartilhar mensagem + PDF</button></div><div id="waAtestadosInfo" class="status hidden" aria-live="polite"></div><small id="waLegendaAviso" class="field-help hidden">Compartilhar: mensagem e PDF no WhatsApp, sem download (podem aparecer em dois blocos). Para legenda no mesmo documento: copie o texto, baixe o PDF e anexe diretamente na conversa; cole na legenda, se disponível.</small><div id="statusPdfAtestados" class="status hidden" role="status" aria-live="polite"></div><pre id="mensagemGerada" class="message-box"></pre><div id="statusMensagem" class="status"></div></article>
@@ -672,7 +691,7 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="js/pdf-lib.bundle.js"></script>
 <script src="js/atestados-pdf.js"></script>
-<script src="js/app.js?v=6.12.91"></script>
+<script src="js/app.js?v=6.12.92"></script>
 
 <script>
 (function(){
