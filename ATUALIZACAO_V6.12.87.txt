@@ -1,0 +1,20 @@
+XCMG CONTROL — VERSÃO 6.12.87
+21/12/2026
+
+PDF COM LEGENDA NO WHATSAPP
+- O botão PDF com legenda substitui o antigo Compartilhar PDF + mensagem.
+- O antigo seletor de compartilhamento pode gerar dois envios: uma mensagem de texto e um documento. O novo botão não usa esse seletor.
+- O sistema prepara o PDF com os anexos do período selecionado e copia a mensagem corporativa para a área de transferência. No computador, tenta abrir o WhatsApp Web sem preencher a conversa. No celular, abre-se o WhatsApp manualmente.
+- Se a preparação assíncrona consumir a ativação do botão, é necessário clicar em Baixar PDF + copiar legenda para concluir.
+- No WhatsApp, selecione o grupo autorizado; anexe ATESTADOS MÉDICOS.pdf como Documento; cole a mensagem no campo de legenda da prévia do PDF (não no campo de texto normal da conversa); envie uma única vez.
+- Esta etapa final depende do WhatsApp e não é automatizada pelo navegador. A disponibilidade do campo de legenda depende do aplicativo e do aparelho.
+- Em caso de bloqueio de clipboard ou abertura de aba, apresenta instruções para copiar e abrir manualmente.
+- O botão WhatsApp (só texto) mantém a função anterior para quem deseja encaminhar somente o texto.
+- A seleção, permissões, sessão, armazenamento, geração do PDF, assinatura, formatação corporativa e demais módulos foram preservados. Nenhuma alteração SQL.
+
+VALIDAÇÃO
+Testes locais com simuladores de navegador: geração de PDF, seleção, sessão, 3 páginas/3 anexos, recuperação de anexos, bloqueios, desktop e celular, cópia de legenda, não invocação de compartilhamento nativo, invalidação por filtro e cargo, padrão corporativo. Oito suites de regressão dos módulos existentes aprovadas.
+O envio real no WhatsApp não foi realizado; confirme no aparelho utilizado.
+
+INSTALAÇÃO
+Publique a versão completa e pressione Ctrl + F5 no computador.
