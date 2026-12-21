@@ -1,0 +1,19 @@
+XCMG CONTROL — VERSÃO 6.12.90
+21/12/2026
+
+COMPARTILHAR RELATÓRIO COMPLETO
+- Somente o botão de compartilhamento direto passa a montar um único PDF: relatório corporativo nas páginas iniciais, seguido dos atestados médicos originais.
+- O relatório reproduz a seleção de motivos e datas, turma, categorias, contagens, nomes, funções, áreas, períodos de afastamento e a assinatura Gerado por XCMG Control. Se necessário, a paginação acrescenta páginas de continuação antes dos anexos.
+- Registra a quantidade de documentos anexados, as ocorrências sem anexo, os arquivos indisponíveis e duplicados ignorados, quando aplicável.
+- Nome do arquivo no compartilhamento: RELATORIO DE REGISTROS - ATESTADOS MEDICOS.pdf.
+- O seletor recebe exclusivamente o PDF em memória. Não envia texto separado, não copia a mensagem para a área de transferência, não abre nova sessão do WhatsApp e não inicia download. Se o WhatsApp estiver no seletor, escolha o destinatário, deixe o campo de texto vazio e envie o PDF.
+- Caso o seletor não seja disponibilizado ou seja cancelado, não baixa o arquivo automaticamente. Ainda depende do suporte nativo do navegador e do WhatsApp instalado.
+- Baixar PDF de atestados: continua gerando exclusivamente os atestados, sem as páginas do relatório, com o nome original ATESTADOS MÉDICOS.pdf.
+- As funções Gerar mensagem, Copiar texto e WhatsApp (só texto) continuam inalteradas. Nenhuma alteração SQL ou nos outros módulos.
+
+VALIDAÇÃO
+Testes locais: um relatório com três atestados resultou em quatro páginas; os três anexos ficaram com dimensões e renderização idênticas ao PDF baixado separadamente. Paginação de 75 colaboradores, texto, acentos, assinatura, avisos de anexos parciais, seleção e sessão, cancelamento, falta de suporte, ausência de envio de texto e ausência de download no compartilhamento aprovados. Oito suítes de regressão existentes aprovadas.
+O teste de envio real pelo WhatsApp no dispositivo do usuário continua necessário. O sistema entrega apenas um arquivo ao seletor e não confirma o envio final.
+
+INSTALAÇÃO
+Publique a versão completa e pressione Ctrl + F5.
