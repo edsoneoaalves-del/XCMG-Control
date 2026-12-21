@@ -2047,15 +2047,42 @@ function selecionarPdfRegistros(filtros,base=baseAtestadosRegistros()){
 function lerFiltrosPdfRegistros(){
  return {pessoa:$('regPdfPessoaModo').value==='todos'?'todos':$('regPdfPessoa').value,modo:$('regPdfPeriodo').value,ano:$('regPdfAno').value,mes:$('regPdfMes').value,inicio:$('regPdfInicio').value,fim:$('regPdfFim').value};
 }
-function atualizarPessoasPdfRegistros(base=baseAtestadosRegistros()){
- const select=$('regPdfPessoa'),busca=normalizarTexto($('regPdfBusca').value),anterior=select.value;
- const lista=base.pessoas.filter(p=>!busca||normalizarTexto(p.nome+' '+p.mat).includes(busca));
- select.replaceChildren();
- const inicial=document.createElement('option');inicial.value='';inicial.textContent=lista.length?'Selecione o colaborador':'Nenhum colaborador encontrado';select.appendChild(inicial);
+// v6.12.93 — busca direta, sem precisar abrir um segundo seletor.
+function buscarPessoasPdfRegistros(pessoas,consulta){
+ const termos=normalizarTexto(consulta).split(/\s+/).filter(Boolean);
+ return pessoas.filter(p=>{
+  const texto=normalizarTexto(p.nome+' '+p.mat);
+  return termos.every(termo=>texto.includes(termo));
+ });
+}
+function atualizarSelecaoPessoaPdfRegistros(lista){
+ const chave=$('regPdfPessoa').value,pessoa=lista.find(p=>p.chave===chave);
+ const resultados=$('regPdfResultados');
+ resultados.querySelectorAll('button[data-chave-pessoa]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.chavePessoa===chave)));
+ $('regPdfBuscaStatus').textContent=pessoa?'Selecionado: '+pessoa.nome+(pessoa.mat?' • Mat. '+pessoa.mat:' • Sem matrícula'):lista.length?lista.length+' colaborador(es) encontrado(s). Selecione um nome abaixo.':'Nenhum colaborador com registro de atestado encontrado.';
+}
+function atualizarPessoasPdfRegistros(base=baseAtestadosRegistros(),novaPesquisa=false){
+ const campo=$('regPdfPessoa'),consulta=$('regPdfBusca').value,anterior=novaPesquisa?'':campo.value;
+ const lista=buscarPessoasPdfRegistros(base.pessoas,consulta);
+ const resultados=$('regPdfResultados');
+ // Ao digitar uma nova consulta, descarta a seleção anterior. Uma correspondência
+ // única é selecionada automaticamente; homônimos continuam exigindo escolha.
+ campo.value=lista.some(p=>p.chave===anterior)?anterior:(normalizarTexto(consulta)&&lista.length===1?lista[0].chave:'');
+ resultados.replaceChildren();
  for(const p of lista){
-  const op=document.createElement('option');op.value=p.chave;op.textContent=p.nome+(p.mat?' • Mat. '+p.mat:' • Sem matrícula');select.appendChild(op);
+  const b=document.createElement('button');b.type='button';b.className='reg-pdf-person reg-pdf-input';
+  b.dataset.chavePessoa=p.chave;b.setAttribute('aria-pressed',String(p.chave===campo.value));
+  const nome=document.createElement('strong');nome.textContent=p.nome;
+  const mat=document.createElement('small');mat.textContent=p.mat?'Matrícula '+p.mat:'Sem matrícula';
+  b.append(nome,mat);
+  b.addEventListener('click',()=>{
+   if(trabalhoPdfRegistros||!podeExportarAtestadosRegistros()||!$('regPdfDialog')?.open)return;
+   campo.value=p.chave;atualizarSelecaoPessoaPdfRegistros(lista);atualizarResumoPdfRegistros();
+  });
+  resultados.appendChild(b);
  }
- select.value=lista.some(p=>p.chave===anterior)?anterior:'';
+ resultados.classList.toggle('hidden',!lista.length);
+ atualizarSelecaoPessoaPdfRegistros(lista);
 }
 function atualizarResumoPdfRegistros(limparStatus=true){
  const dlg=$('regPdfDialog');if(!dlg?.open||!podeExportarAtestadosRegistros())return;
@@ -2088,7 +2115,9 @@ function fecharPdfRegistros(){
  // Invalida a tarefa, inclusive quando um download de anexo ainda está em curso.
  trabalhoPdfRegistros=null;
  if(dlg?.open)dlg.close();
- if($('regPdfPessoa'))$('regPdfPessoa').replaceChildren();
+ if($('regPdfPessoa'))$('regPdfPessoa').value='';
+ if($('regPdfResultados'))$('regPdfResultados').replaceChildren();
+ if($('regPdfBuscaStatus'))$('regPdfBuscaStatus').textContent='';
  if($('regPdfBusca'))$('regPdfBusca').value='';
  if($('regPdfResumo'))$('regPdfResumo').textContent='';
  if($('regPdfNomeArquivo'))$('regPdfNomeArquivo').textContent='';
@@ -2167,7 +2196,7 @@ function configurarPdfRegistros(){
  $('regPdfFechar').addEventListener('click',fecharPdfRegistros);
  dlg.addEventListener('cancel',e=>{e.preventDefault();fecharPdfRegistros()});
  dlg.addEventListener('close',()=>{if(!dlg.open)fecharPdfRegistros()});
- $('regPdfBusca').addEventListener('input',()=>{atualizarPessoasPdfRegistros();atualizarResumoPdfRegistros()});
+ $('regPdfBusca').addEventListener('input',()=>{if(trabalhoPdfRegistros)return;atualizarPessoasPdfRegistros(baseAtestadosRegistros(),true);atualizarResumoPdfRegistros()});
  for(const id of ['regPdfPessoaModo','regPdfPessoa','regPdfPeriodo','regPdfAno','regPdfMes','regPdfInicio','regPdfFim'])$(id).addEventListener('change',()=>atualizarResumoPdfRegistros());
  $('regPdfGerar').addEventListener('click',gerarPdfRegistros);
 }

@@ -1,0 +1,16 @@
+XCMG CONTROL — VERSÃO 6.12.93
+21/12/2026
+
+REGISTROS — CORREÇÃO DA PESQUISA DE COLABORADORES NO PDF DE ATESTADOS
+- Ao escolher Individual, a pesquisa mostra os colaboradores encontrados diretamente abaixo do campo de digitação; removida a necessidade de abrir um segundo menu de seleção.
+- Digite qualquer parte do nome ou matrícula. A pesquisa não diferencia maiúsculas e minúsculas nem acentos e aceita múltiplos termos em qualquer ordem.
+- Uma correspondência única é selecionada automaticamente. Quando houver mais de uma, clique no nome/matrícula desejado. A escolha fica destacada e indicada pelo nome completo e matrícula.
+- Uma nova pesquisa descarta a seleção anterior; sem resultados ou sem escolha, a exportação é bloqueada. A geração também exige anexos no período.
+- Mantém os filtros de todos os colaboradores, ano, mês e período personalizado, as permissões de acesso e o PDF original. A lista considera quem tem registro de atestado no histórico carregado.
+- Nenhuma alteração nos demais módulos, WhatsApp, banco de dados ou SQL.
+
+VALIDAÇÃO
+Testes sintéticos com o termo ELISSON, resultado único, busca por matrícula, termos fora de ordem, acentos, homônimos, seleção explícita, limpeza, nenhum resultado e exportação individual aprovados; testes anteriores de Registros e WhatsApp e oito suítes de regressão aprovados. A confirmação visual e o teste com os registros reais devem ser feitos no navegador do usuário.
+
+INSTALAÇÃO
+Publique a versão completa e pressione Ctrl + F5.

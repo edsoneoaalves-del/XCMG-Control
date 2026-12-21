@@ -7301,3 +7301,15 @@ body.user-editor-open{overflow:hidden}
  #regPdfDialog .reg-pdf-actions button{flex:1}
 }
 @media print{#regPdfDialog,#btnExportarAtestadosRegistros{display:none!important}}
+
+/* v6.12.93 — busca direta de colaboradores no exportador de atestados */
+#regPdfDialog .reg-pdf-choices{min-width:0}
+#regPdfDialog .reg-pdf-search-status{font-size:.8rem;line-height:1.4;color:var(--muted);margin:0 0 6px;overflow-wrap:anywhere}
+#regPdfDialog .reg-pdf-results{display:grid;gap:5px;max-height:min(188px,27dvh);overflow-y:auto;padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--panel-2,var(--panel));overscroll-behavior:contain}
+#regPdfDialog .reg-pdf-person{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;min-height:44px;width:100%;padding:8px 30px 8px 10px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text);white-space:normal;overflow-wrap:anywhere;box-shadow:none}
+#regPdfDialog .reg-pdf-person strong{font-size:.86rem;font-weight:650}
+#regPdfDialog .reg-pdf-person small{font-size:.73rem;color:var(--muted);font-weight:400}
+#regPdfDialog .reg-pdf-person:hover:not(:disabled){background:rgba(37,99,235,.09);border-color:var(--border)}
+#regPdfDialog .reg-pdf-person[aria-pressed="true"]{border-color:#3985d9;background:rgba(37,99,235,.13)}
+#regPdfDialog .reg-pdf-person[aria-pressed="true"]::after{content:"✓";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#3985d9;font-size:1.15rem;font-weight:800}
+#regPdfDialog .reg-pdf-person:focus-visible{outline:2px solid #3985d9;outline-offset:-2px}
