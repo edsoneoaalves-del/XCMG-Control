@@ -1,0 +1,10 @@
+XCMG CONTROL — v6.13.21
+Dashboard: Próximas férias
+- Exibe apenas períodos futuros de colaboradores ativos cuja situação seja PROGRAMADO e cuja aprovação definitiva do RH esteja confirmada (APROVADO, PROGRAMADO ou APROVADO PELO RH).
+- Pré-programações, programação parcial (AGUARDANDO APROVAÇÃO RH), pendências, cancelamentos e períodos em andamento ou realizados não entram na lista nem na contagem adicional.
+- Mantém a consolidação por colaborador e período, a ordenação cronológica, o limite de cinco cartões e o resumo dos demais períodos confirmados.
+- O painel é atualizado pelos mecanismos existentes de alteração de status, mudança de data e sincronização.
+- Preserva o layout e as listas do planejamento. Não altera registros do banco de dados e não requer nova migração SQL.
+- Identificador da versão e cache PWA atualizados para 6.13.21.
+- Testes automatizados: sintaxe JS; filtro e renderização do painel com dados fictícios; regressões de férias e WhatsApp (v6.13.19 e v6.13.20).
+- Não foi acessado o banco de produção nem executado teste visual em aparelho real.
