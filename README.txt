@@ -563,3 +563,5 @@ v6.12.04: No módulo Ativos, removidas da tabela principal as colunas Data de Mo
 
 
 v6.12.06: Adicionado filtro Regime no módulo Ativos, entre Área e Status. O filtro é combinado com pesquisa, Área e Status e também é respeitado na exportação Excel. Demais menus, estrutura e módulos preservados.
+
+VERSÃO 6.12.94 — Férias: leia ATUALIZACAO_V6.12.94.txt e execute supabase_migracao_v6.12.94_ferias.sql antes da publicação.

@@ -1,0 +1,47 @@
+XCMG CONTROL — VERSÃO 6.12.94
+Controle de férias: faltas injustificadas por período aquisitivo.
+
+INSTALAÇÃO (OBRIGATÓRIA)
+1. Faça backup dos dados e mantenha a versão anterior para consulta.
+2. Abra o SQL Editor do Supabase do projeto e execute o arquivo
+   supabase_migracao_v6.12.94_ferias.sql na íntegra. A migração é aditiva.
+3. Publique a pasta desta versão substituindo a distribuição anterior.
+4. Atualize TODOS os dispositivos para v6.12.94 (recarregar a página/PWA).
+   Não use versões antigas em paralelo: elas podem sobrescrever parcelas ou
+   tentar excluir linhas do mesmo ciclo.
+5. Confirme em ambiente de teste a sincronização entre dois dispositivos antes
+   de usar em produção. Não foi realizado acesso ao Supabase real.
+
+COMO USAR — EXEMPLO VENILSON
+- Férias > Relação > Ações > Ajustar faltas (para férias em andamento/realizadas).
+- Confira o período aquisitivo, informe 6 faltas injustificadas e clique em
+  Salvar somente faltas. Informe o motivo conforme conferência com o RH.
+- Para 24 dias já programados e nenhum abono, o saldo passa a zero.
+- O registro original, suas datas e aprovação permanecem preservados.
+- Para nova programação, selecione o colaborador e período, informe faltas,
+  dias e abono. Confirme a concordância se houver fracionamento.
+- A opção Salvar somente faltas também permite registrar direito zero, sem
+  criar uma programação de férias fictícia. Selecione o período na lista.
+- Programação futura pode ser editada sem criar um novo registro.
+- O histórico de ajustes fica em xcmg_ferias_direitos_historico e o histórico
+  de programação em xcmg_ferias_historico.
+- Registros antigos são considerados com 0 faltas até conferência individual;
+  24 dias por si só não prova que houve 6 faltas.
+
+REGRAS
+Art. 130 CLT: 0–5 = 30; 6–14 = 24; 15–23 = 18; 24–32 = 12; 33+ = 0.
+Art. 143: abono de 1/3 do direito efetivo (10/8/6/4 dias).
+Art. 134: com concordância, até três parcelas, uma de pelo menos 14 dias
+e as demais de pelo menos 5 dias. Gozo integral reduzido não é fracionamento.
+Mantida a regra operacional de escala e justificativas da versão anterior.
+Faltas devem ser confirmadas pelo RH; não há contagem automática de ocorrências.
+A migração mantém o modelo anterior de permissões do aplicativo; não substitui
+a revisão de segurança/RLS do projeto.
+
+TESTES LOCAIS
+- Sintaxe JS validada (node --check).
+- testes/ferias-v94.cjs: limites CLT, 24 dias e saldo zero, edição sem duplicar,
+  abono proporcional, períodos distintos, saldo zero sem gozo e fracionamento.
+- Não foi possível executar o navegador Chromium local (binário indisponível)
+  nem executar a migração no Supabase real. A conferência de telas e do SQL
+  no ambiente de homologação é necessária antes de publicar em produção.
