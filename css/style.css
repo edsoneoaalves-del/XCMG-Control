@@ -7313,3 +7313,394 @@ body.user-editor-open{overflow:hidden}
 #regPdfDialog .reg-pdf-person[aria-pressed="true"]{border-color:#3985d9;background:rgba(37,99,235,.13)}
 #regPdfDialog .reg-pdf-person[aria-pressed="true"]::after{content:"✓";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#3985d9;font-size:1.15rem;font-weight:800}
 #regPdfDialog .reg-pdf-person:focus-visible{outline:2px solid #3985d9;outline-offset:-2px}
+
+/* v6.12.95 — central de planejamento de férias, responsiva e integrada ao tema */
+#ferias .vp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 12px;border-bottom:1px solid #37516a;padding-bottom:8px}
+#ferias .vp-tab{background:transparent;color:inherit;border:1px solid #37516a;border-radius:7px;padding:9px 14px;font-weight:650;white-space:nowrap;font-size:13px}
+#ferias .vp-tab.active{background:#2263ba;color:white;border-color:#3883dd}
+#ferias .vp-panel{padding:14px;margin-bottom:14px}
+#ferias .vp-panel.hidden,#ferias #vpProgramacoes.hidden,#ferias #vpPendencias.hidden,#ferias .vp-preview.hidden{display:none!important}
+#ferias .vp-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#ferias .vp-head h3{margin:0;font-size:16px}
+#ferias .vp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#ferias .vp-actions label{display:flex;align-items:center;gap:6px;font-size:12px}
+#ferias #vpAno{width:92px} #ferias #vpMes,#ferias #vpGrupo{width:auto;max-width:100%}
+#ferias .vp-summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#ferias .vp-kpi{border:1px solid #37516a;border-radius:8px;padding:10px 14px;min-width:125px;flex:1}
+#ferias .vp-kpi small{display:block;font-size:11px;opacity:.85} #ferias .vp-kpi strong{display:block;font-size:22px;margin-top:3px}
+#ferias .vp-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;margin:12px 0;opacity:.95}
+#ferias .vp-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:middle}
+#ferias .vp-scroll{overflow-x:auto;max-width:100%;border:1px solid #37516a;border-radius:8px}
+#ferias .vp-table{border-collapse:collapse;width:100%;font-size:12px;text-align:left}
+#ferias .vp-table th{background:#27bd55;color:#092719;font-weight:700;white-space:nowrap;padding:8px}
+#ferias .vp-table td{padding:8px;border-bottom:1px solid #37516a;vertical-align:middle}
+#ferias .vp-table tr:last-child td{border-bottom:0}
+#ferias .vp-matrix{min-width:820px;text-align:center}
+#ferias .vp-matrix td:first-child,#ferias .vp-matrix th:first-child{text-align:left;white-space:nowrap;min-width:155px}
+#ferias .vp-matrix td{padding:4px}
+#ferias .vp-cell{display:block;width:100%;padding:7px 3px;min-width:38px;border:1px solid transparent;border-radius:5px;cursor:pointer;font-size:12px;font-weight:700}
+#ferias .vp-cell.selected{outline:2px solid #4aa3f9}
+#ferias .vp-ok{background:#195d43;color:#d6ffe7} #ferias .vp-exception{background:#815715;color:#fff0c2} #ferias .vp-empty{background:#243b50;color:#c6d4df}
+#ferias .vp-detail-head{margin-top:18px}
+#ferias .vp-table .vp-name{min-width:180px} #ferias .vp-table .vp-name small{display:block;font-size:10px;opacity:.9;margin-top:3px}
+#ferias .vp-preview{margin-top:22px;border-top:1px solid #37516a;padding-top:15px}
+#ferias .vp-preview input[type=date]{min-width:128px} #ferias .vp-preview input[type=number]{width:65px;min-width:65px}
+#ferias .vp-preview input[type=checkbox],#ferias .vp-check input{width:18px;min-width:18px;height:18px}
+#ferias .vp-rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 16px;margin:12px 0}
+#ferias .vp-rule-grid label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600}
+#ferias .vp-rule-grid .vp-check{flex-direction:row;align-items:center;grid-column:1/-1}
+#ferias .vp-note{font-size:12px;opacity:.85;margin-top:12px}
+#ferias .vp-error{color:#f87171;font-weight:600} #ferias .vp-warning{color:#fbbf24;font-weight:600} #ferias .vp-valid{color:#4ade80}
+html[data-theme=light] #ferias .vp-kpi,html[data-theme=light] #ferias .vp-scroll,html[data-theme=light] #ferias .vp-tab,html[data-theme=light] #ferias .vp-table td{border-color:#c9d6e1}
+html[data-theme=light] #ferias .vp-empty{background:#e7eef5;color:#526778}
+html[data-theme=light] #ferias .vp-warning{color:#946000} html[data-theme=light] #ferias .vp-error{color:#b91c1c} html[data-theme=light] #ferias .vp-valid{color:#166534}
+@media(max-width:720px){#ferias .vp-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}#ferias .vp-tab{font-size:11px;padding:8px 10px}#ferias .vp-panel{padding:9px}#ferias .vp-head{gap:8px}#ferias .vp-actions{width:100%}#ferias .vp-kpi{min-width:100px;padding:8px}#ferias .vp-kpi strong{font-size:18px}#ferias .vp-rule-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#ferias .vp-table{font-size:11px}#ferias .vp-actions button{max-width:100%;white-space:normal}}
+
+/* v6.12.96 — operação diária primeiro; planejamento em área separada */
+#ferias .vp-plan-tab{margin-left:auto;border-color:#3883dd}
+#ferias .vp-summary{display:block;font-size:12px;color:var(--muted);margin:4px 0 12px}
+#ferias .vp-distribuicao{margin-top:15px;border:1px solid var(--border);border-radius:8px;padding:11px 12px}
+#ferias .vp-distribuicao summary{font-weight:650;cursor:pointer;font-size:13px}
+#ferias .vp-preview{margin-top:12px;padding:12px;border:1px solid #37516a;border-radius:8px}
+#ferias .vp-filters input{width:240px;max-width:100%}
+#ferias .vp-history-filter{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12px}
+#ferias .vp-history-filter input{width:16px;height:16px;min-width:16px}
+#ferias .vp-history-filter.hidden{display:none!important}
+@media(max-width:720px){#ferias .vp-tabs{flex-wrap:wrap;overflow:visible}#ferias .vp-plan-tab{margin-left:0}#ferias .vp-filters input{width:100%}#ferias .vp-filters select{flex:1}#ferias .vp-preview{padding:8px}}
+
+/* v6.12.98: filtros de conclusão e consulta separada de cancelamentos */
+#ferias .vp-list-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#ferias .vp-realizadas-filtros{display:flex;gap:10px;flex-wrap:wrap;margin:9px 0}
+#ferias .vp-realizadas-filtros label{display:flex;align-items:center;gap:6px;font-size:12px}
+#ferias .vp-realizadas-filtros select{width:auto;min-width:125px}
+#ferias .vp-realizadas-filtros.hidden{display:none!important}
+@media(max-width:720px){#ferias .vp-list-actions{justify-content:flex-start}#ferias .vp-realizadas-filtros label{flex:1;min-width:140px;align-items:flex-start;flex-direction:column}#ferias .vp-realizadas-filtros select{width:100%}}
+
+/* v6.13.1 — planejamento em aba, com a mesma largura das demais. */
+#ferias #vpJanela{box-sizing:border-box;position:static;width:100%;max-width:none;max-height:none;margin:0;padding:0;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;min-width:0}
+#ferias #vpJanela.hidden{display:none!important}
+#ferias .vp-dialog-header{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);flex-shrink:0}
+#ferias .vp-dialog-header h3{font-size:18px;margin:0 0 3px}
+#ferias .vp-dialog-header p{font-size:12px;color:var(--muted);margin:0}
+#ferias .vp-dialog-actions,#ferias .vp-dialog-footer>div,#ferias .vp-selection{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#ferias .vp-dialog-body{padding:12px 14px;overflow:visible;min-height:0}
+#ferias .vp-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#ferias .vp-toolbar label{display:flex;align-items:center;gap:6px;font-size:12px}
+#ferias #vpJanela button{min-height:30px;padding:6px 10px;font-size:12px;line-height:1.35;border-radius:6px}
+#ferias #vpJanela input:not([type=checkbox]),#ferias #vpJanela select{box-sizing:border-box;min-height:32px;height:32px;padding:5px 8px;font-size:12px}
+#ferias #vpJanela .vp-summary{margin:10px 0;color:var(--muted);font-size:12px}
+#ferias #vpJanela .vp-preview{margin:0;padding:0;border:0}
+#ferias .vp-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:5px 0 8px}
+#ferias .vp-preview-heading h4{margin:0;font-size:14px}
+#ferias .vp-dialog-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--border);flex-shrink:0;background:var(--panel)}
+#ferias .vp-dialog-footer>span{font-size:12px;color:var(--muted)}
+#ferias .vp-dialog-footer.hidden,#ferias .vp-dialog-section.hidden,#ferias .vp-expanded.hidden{display:none!important}
+#ferias .vp-compact-table{min-width:680px}
+#ferias .vp-compact-table th{background:var(--panel-2);color:var(--text);padding:8px 10px;border-bottom:1px solid var(--border);font-size:11px}
+#ferias .vp-compact-table td{padding:7px 10px;border-bottom:1px solid var(--border)}
+#ferias .vp-compact-table .vp-name{min-width:170px}
+#ferias .vp-compact-table .vp-name small{line-height:1.25;font-size:10px;color:var(--muted)}
+#ferias .vp-compact-table th:first-child,#ferias .vp-compact-table td:first-child{text-align:center;width:50px}
+#ferias .vp-compact-table .vp-expanded>td{text-align:left;width:auto;padding:0}
+#ferias .vp-compact-table input[type=number]{width:65px;min-width:65px}
+#ferias .vp-compact-table input[type=date]{width:132px;min-width:132px}
+#ferias .vp-status-pill{display:inline-block;border:1px solid currentColor;white-space:nowrap;padding:3px 7px;border-radius:12px;font-size:11px}
+#ferias .vp-person-detail{background:var(--panel-2);padding:12px 14px}
+#ferias .vp-detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#ferias .vp-detail-facts span{display:block;font-size:10px;color:var(--muted);margin-bottom:3px}
+#ferias .vp-detail-facts strong{font-size:12px;font-weight:600}
+#ferias .vp-detail-controls{display:flex;flex-wrap:wrap;align-items:center;gap:15px;margin-top:10px}
+#ferias .vp-detail-controls label{display:flex;align-items:center;gap:7px}
+#ferias .vp-message-list{margin:10px 0 0;padding-left:18px;font-size:12px;line-height:1.5}
+#ferias #vpJanela .vp-distribuicao{margin-top:12px;padding:10px 12px}
+@media(max-width:720px){
+ #ferias .vp-dialog-header,#ferias .vp-dialog-body,#ferias .vp-dialog-footer{padding:10px}
+ #ferias .vp-dialog-header h3{font-size:15px}
+ #ferias .vp-dialog-footer{flex-wrap:wrap}
+ #ferias .vp-dialog-footer>div{margin-left:auto}
+ #ferias .vp-compact-table{min-width:0;display:block}
+ #ferias .vp-compact-table thead{display:none}
+ #ferias .vp-compact-table tbody{display:block}
+ #ferias .vp-compact-table .vp-compact-row{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(65px,90px);align-items:center;gap:7px;padding:10px;border-bottom:1px solid var(--border)}
+ #ferias .vp-compact-table .vp-compact-row td{display:block;padding:0;border:0;min-width:0;width:auto;text-align:left}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(1){grid-column:1;grid-row:1}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(2){grid-column:2;grid-row:1}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(5){grid-column:3;grid-row:1;justify-self:end}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(3){grid-column:1/3;grid-row:2}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(4){grid-column:3;grid-row:2}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(6){grid-column:1/4;grid-row:3;justify-self:end}
+ #ferias .vp-compact-table .vp-compact-row input[type=date]{width:100%;min-width:0}
+ #ferias .vp-compact-table .vp-compact-row input[type=number]{width:100%;min-width:0}
+ #ferias .vp-compact-table .vp-expanded{display:block}
+ #ferias .vp-compact-table .vp-expanded>td{display:block}
+ #ferias .vp-detail-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px){
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(3)::before,#ferias .vp-compact-table .vp-compact-row td:nth-child(4)::before{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(3)::before{content:"Início"}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(4)::before{content:"Dias"}
+}
+
+/* v6.13.0 — calendário de férias, ligado à escala 3×3 */
+#ferias input[data-vp-field="inicio"][hidden],#ferias #feriasInicio[hidden]{display:none!important}
+#ferias .vp-cal-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:132px;width:100%;height:32px;padding:5px 8px;border:1px solid var(--border);background:var(--panel-2);font-size:12px;text-align:left;white-space:nowrap}
+#ferias .vp-cal-trigger:disabled{opacity:.55;cursor:not-allowed}
+#ferias .vp-cal-icon{width:13px;height:12px;border:1px solid currentColor;border-radius:2px;position:relative;flex:none;opacity:.85}
+#ferias .vp-cal-icon::before{content:"";position:absolute;top:3px;left:0;right:0;border-top:1px solid currentColor}
+#ferias .vp-cal-icon::after{content:"";position:absolute;top:5px;left:3px;width:2px;height:2px;background:currentColor;box-shadow:4px 0 currentColor,0 3px currentColor,4px 3px currentColor}
+#ferias .vp-manual-date .vp-cal-trigger{height:36px;margin-top:3px}
+#ferias #vpCalendario{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(390px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-height:calc(100dvh - 16px);padding:0;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:0 18px 55px #0009;overflow:auto}
+#ferias #vpCalendario:not([open]){display:none!important}
+#ferias #vpCalendario[open]{display:block}
+#ferias #vpCalendario::backdrop{background:#030b1670}
+#ferias .vp-cal-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 15px;border-bottom:1px solid var(--border)}
+#ferias .vp-cal-header h3{margin:0 0 4px;font-size:15px}
+#ferias .vp-cal-header p{margin:0;font-size:11px;color:var(--muted);line-height:1.3}
+#ferias .vp-cal-header button{font-size:13px;padding:6px 9px}
+#ferias .vp-cal-body{padding:12px 15px 14px}
+#ferias .vp-cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+#ferias .vp-cal-nav strong{font-size:14px}
+#ferias .vp-cal-nav button{font-size:21px;line-height:1;padding:4px 12px;min-height:30px}
+#ferias .vp-cal-week,#ferias .vp-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#ferias .vp-cal-week{margin-bottom:5px;color:var(--muted);text-align:center;font-size:10px}
+#ferias .vp-cal-day,#ferias .vp-cal-blank{box-sizing:border-box;min-width:0;width:100%;height:40px}
+#ferias .vp-cal-day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px;border:1px solid transparent;border-radius:6px;text-align:center;line-height:1}
+#ferias .vp-cal-day b{font-size:13px;font-weight:700}
+#ferias .vp-cal-day small{font-size:9px;font-weight:600}
+#ferias .vp-cal-first{background:#145f42;color:#d9ffe8;border-color:#2a9462}
+#ferias .vp-cal-work{background:#20476a;color:#dcecff;border-color:#335e85}
+#ferias .vp-cal-off{background:#3c2c34;color:#f1a6ad;border-color:#68424c}
+#ferias .vp-cal-day:disabled{cursor:not-allowed;box-shadow:none}
+#ferias .vp-cal-day.vp-cal-fora{opacity:.35}
+#ferias .vp-cal-day.vp-cal-selected{outline:2px solid #d5e7ff;outline-offset:0;border-color:#d5e7ff}
+#ferias .vp-cal-day:not(:disabled):hover,#ferias .vp-cal-day:not(:disabled):focus-visible{outline:2px solid var(--blue);outline-offset:0}
+#ferias .vp-cal-flag{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#fbbf24}
+#ferias .vp-cal-legend{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:12px;font-size:10px;color:var(--muted)}
+#ferias .vp-cal-legend span{display:flex;align-items:center;gap:5px}
+#ferias .vp-cal-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;border:1px solid var(--border)}
+#ferias .vp-cal-legend .vp-cal-holiday{background:#fbbf24;border-radius:50%}
+#ferias .vp-cal-note{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.4}
+html[data-theme=light] #ferias .vp-cal-first{background:#d7f4e3;color:#15643c;border-color:#8ad6a8}
+html[data-theme=light] #ferias .vp-cal-work{background:#dceaf9;color:#214f80;border-color:#abc9eb}
+html[data-theme=light] #ferias .vp-cal-off{background:#f9e4e7;color:#9a3b48;border-color:#e6b1b8}
+html[data-theme=light] #ferias .vp-cal-day.vp-cal-selected{outline-color:#245f9b;border-color:#245f9b}
+@media(max-width:720px){#ferias .vp-cal-trigger{min-width:0;width:100%}#ferias .vp-cal-day,#ferias .vp-cal-blank{height:37px}#ferias .vp-cal-body{padding:9px 12px}}
+
+/* v6.13.6 — uma única prévia editável. */
+#ferias #vpResumo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+#ferias .vp-stat{display:flex;flex-direction:column;gap:4px;padding:9px 12px;border:1px solid var(--border);border-radius:7px;background:var(--panel-2);min-width:0}
+#ferias .vp-stat span{font-size:11px;color:var(--muted)}
+#ferias .vp-stat strong{font-size:20px;color:var(--text);line-height:1.2}
+#ferias .vp-preview-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+#ferias #vpJanela .vp-preview-filters input{flex:1;min-width:180px}
+#ferias #vpJanela .vp-preview-filters select{width:auto;min-width:110px}
+#ferias .vp-muted{font-size:11px;font-weight:400;color:var(--muted);margin-left:5px}
+@media(max-width:720px){#ferias #vpResumo{gap:5px}#ferias .vp-stat{padding:7px}#ferias .vp-stat span{font-size:10px}#ferias .vp-stat strong{font-size:17px}#ferias #vpJanela .vp-preview-filters input{flex:1 1 100%;min-width:0}#ferias #vpJanela .vp-preview-filters select{flex:1;min-width:0}}
+
+/* v6.13.7 — pendências e sugestões na mesma prévia */
+#ferias .vp-review-row .vp-cal-trigger{width:100%}
+#ferias .vp-review-row input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
+#ferias .vp-review-row .vp-muted{margin-left:0}
+#ferias .vp-person-detail>.vp-detail-facts{margin-top:8px}
+
+/* v6.13.8 — uma tabela de planejamento, com pré-programações persistidas. */
+#ferias .vp-saved-status{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#ferias .vp-saved-status .vp-status-pill{white-space:normal;max-width:100%;text-align:left}
+#ferias .vp-saved-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#ferias .vp-inline-alert{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.3}
+#ferias .vp-saved-row .vp-name{font-weight:inherit}
+@media(max-width:700px){#ferias .vp-saved-row .vp-saved-status{max-width:100%;overflow-wrap:anywhere}#ferias .vp-saved-actions{justify-content:flex-end}}
+#ferias #vpResumo{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:720px){
+ #ferias #vpResumo{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ferias .vp-compact-table .vp-saved-row td:nth-child(5){grid-column:1/4;grid-row:3;justify-self:start}
+ #ferias .vp-compact-table .vp-saved-row td:nth-child(6){grid-column:1/4;grid-row:4;justify-self:stretch}
+ #ferias .vp-compact-table .vp-compact-row:not(.vp-saved-row) td:nth-child(5){grid-column:1/4;grid-row:3;justify-self:start}
+ #ferias .vp-compact-table .vp-compact-row:not(.vp-saved-row) td:nth-child(6){grid-row:4}
+}
+#ferias .vacation-pending-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:700px){#ferias .vacation-pending-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+
+/* v6.13.14 — aprovação interna, visualmente distinta da aprovação do RH. */
+#ferias button.vp-partial-button{background:#fbbf24;color:#3b2600;border:1px solid #d97706;font-weight:700}
+#ferias button.vp-partial-button:hover:not(:disabled){background:#f59e0b;color:#3b2600}
+#ferias button.vp-partial-button:focus-visible{outline:2px solid #d97706;outline-offset:2px}
+#ferias .vp-partial-status{color:#92400e;background:#fef3c7;border-color:#d97706}
+html[data-theme="dark"] #ferias .vp-partial-status{color:#fcd34d;background:#3c2b13;border-color:#d97706}
+
+/* v6.13.18 — alerta de sobreposição com férias confirmadas sem impedir seleção. */
+#ferias .vp-cal-day.vp-cal-conflict{border:2px solid #f59e0b}
+#ferias .vp-cal-conflict-mark{position:absolute;left:4px;top:2px;font-size:11px;line-height:1;font-weight:800;color:#fbbf24}
+html[data-theme=light] #ferias .vp-cal-conflict-mark{color:#92400e}
+
+/* v6.13.19 — painel de férias compacto e responsivo. Todos os seletores são locais ao módulo. */
+#ferias .vacation-manager-layout{container:ferias-layout / inline-size;min-width:0;max-width:100%;box-sizing:border-box;padding:12px 14px!important}
+#ferias .vacation-main-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin:0 0 11px!important}
+#ferias .vacation-main-heading h2{font-size:1.12rem!important;margin:0!important;line-height:1.25!important}
+#ferias .vacation-heading-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important}
+#ferias .vacation-heading-actions button{width:auto!important;min-width:0!important;min-height:36px!important;padding:7px 13px!important;line-height:1.2!important;font-size:.8rem!important;white-space:nowrap!important;border-radius:7px!important}
+#ferias .vp-tabs{display:flex;align-items:stretch;gap:5px;margin:0 0 12px;padding:4px;background:var(--panel-2);border:1px solid var(--border);border-radius:9px;overflow:visible;flex-wrap:wrap}
+#ferias .vp-tab{min-height:36px;min-width:0;padding:7px 16px;border:1px solid transparent;border-radius:6px;color:var(--text);font-size:12px;font-weight:650;text-align:center}
+#ferias .vp-tab.active{color:#fff;background:#2263ba;border-color:#4383d0;box-shadow:0 1px 4px #0002}
+#ferias .vp-tab:not(.active):hover{background:var(--panel);border-color:var(--border)}
+#ferias .vp-tab:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+/* Visão geral em Programações; Períodos e Realizadas usam seus próprios totais. */
+#ferias:not([data-ferias-view="programacoes"]) .vacation-kpis{display:none!important}
+#ferias .vacation-kpis,#ferias #vpResumo{display:grid;gap:7px!important;margin:0 0 12px!important;min-width:0}
+#ferias .vacation-kpis{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#ferias #vpResumo{grid-template-columns:repeat(5,minmax(0,1fr))}
+#ferias .vacation-kpis>div,#ferias .vp-stat{display:flex;flex-direction:column;align-items:flex-start!important;text-align:left!important;justify-content:center;gap:4px!important;min-width:0!important;min-height:54px!important;padding:8px 11px!important;border:1px solid var(--border);border-radius:8px!important;background:var(--panel-2);box-sizing:border-box}
+#ferias .vacation-kpis span,#ferias .vp-stat span{display:block;font-size:.70rem!important;line-height:1.2!important;font-weight:500!important;text-transform:none!important;color:var(--muted);order:0!important;white-space:normal!important;overflow-wrap:break-word}
+#ferias .vacation-kpis strong,#ferias .vp-stat strong{font-size:1.38rem!important;line-height:1.05!important;font-weight:750;margin:0!important;order:1!important;font-variant-numeric:tabular-nums;color:var(--vp-tone,var(--text))!important}
+#ferias [data-vp-tone="pre"]{--vp-tone:#a7bed4}
+#ferias [data-vp-tone="rh"]{--vp-tone:#fbbf24}
+#ferias [data-vp-tone="programado"]{--vp-tone:#4ade80}
+#ferias [data-vp-tone="em-ferias"]{--vp-tone:#60a5fa}
+#ferias [data-vp-tone="realizado"]{--vp-tone:#34d399}
+#ferias [data-vp-tone="urgente"]{--vp-tone:#f87171}
+html[data-theme="light"] #ferias [data-vp-tone="pre"]{--vp-tone:#475569}
+html[data-theme="light"] #ferias [data-vp-tone="rh"]{--vp-tone:#a16207}
+html[data-theme="light"] #ferias [data-vp-tone="programado"]{--vp-tone:#15803d}
+html[data-theme="light"] #ferias [data-vp-tone="em-ferias"]{--vp-tone:#1d4ed8}
+html[data-theme="light"] #ferias [data-vp-tone="realizado"]{--vp-tone:#047857}
+html[data-theme="light"] #ferias [data-vp-tone="urgente"]{--vp-tone:#b91c1c}
+/* Uma caixa principal, sem borda e margens redundantes. */
+#ferias #vpJanela,#ferias #vpProgramacoes,#ferias #vpPendencias{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none;min-width:0;max-width:100%;background:transparent}
+#ferias .vp-dialog-header{padding:0 0 10px;margin:0;gap:10px;border:0;align-items:center}
+#ferias .vp-dialog-header h3{font-size:15px;font-weight:700;margin:0;line-height:1.3}
+#ferias .vp-dialog-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#ferias .vp-year-control{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--muted);margin:0;min-width:0}
+#ferias .vp-year-control.hidden{display:none!important}
+#ferias #vpJanela #vpAno{width:91px;min-width:0;max-width:100%;margin:0;font-size:14px;font-weight:700;text-align:center}
+#ferias #vpJanelaCorpo{padding:0}
+#ferias .vp-preview-heading{margin:0 0 7px;gap:6px}
+#ferias .vp-preview-heading h4{font-size:13px;font-weight:700;margin:0}
+#ferias .vp-preview-heading .vp-muted{font-size:11px;margin-left:6px}
+#ferias #vpJanela .vp-preview-filters{display:grid;grid-template-columns:minmax(140px,1fr) minmax(115px,auto) minmax(140px,auto) auto;gap:7px;margin:0 0 9px;align-items:stretch}
+#ferias #vpJanela .vp-preview-filters input,#ferias #vpJanela .vp-preview-filters select{min-width:0;width:100%;max-width:100%;margin:0}
+#ferias #vpJanela input:not([type=checkbox]):not([type=hidden]),#ferias #vpJanela select{min-height:36px;height:36px;box-sizing:border-box}
+#ferias #vpJanela button{min-height:36px;font-size:12px;padding:7px 10px;margin:0}
+#ferias #vpJanela .vp-preview-filters button{white-space:nowrap}
+#ferias .vp-scroll{max-width:100%;min-width:0}
+#ferias .vp-compact-table{table-layout:fixed;width:100%;min-width:0;border-collapse:collapse}
+#ferias .vp-compact-table th,#ferias .vp-compact-table td{padding:8px;overflow-wrap:anywhere}
+#ferias .vp-compact-table th:nth-child(1){width:6%}
+#ferias .vp-compact-table th:nth-child(2){width:25%}
+#ferias .vp-compact-table th:nth-child(3){width:13%}
+#ferias .vp-compact-table th:nth-child(4){width:7%}
+#ferias .vp-compact-table th:nth-child(5){width:22%}
+#ferias .vp-compact-table th:nth-child(6){width:27%}
+#ferias .vp-compact-table .vp-name{min-width:0;line-height:1.3}
+#ferias .vp-compact-table .vp-name b{font-size:12px;overflow-wrap:anywhere}
+#ferias .vp-compact-table .vp-name small{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+#ferias .vp-compact-table input[type=number]{width:100%;min-width:0;max-width:70px}
+#ferias .vp-compact-table .vp-cal-trigger{min-width:0;max-width:100%;white-space:normal;height:auto;gap:4px}
+#ferias .vp-compact-table .vp-status-pill{white-space:normal;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+#ferias .vp-compact-table .vp-inline-alert{font-size:11px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+#ferias .vp-saved-actions{gap:5px;justify-content:flex-start}
+#ferias .vp-saved-actions button{white-space:normal}
+#ferias .vp-dialog-footer{padding:10px 0;margin-top:10px;background:transparent}
+#ferias #vpJanela .vp-distribuicao{margin:10px 0 0;padding:9px 10px}
+#ferias #vpProgramacoes .vacation-program-title,#ferias #vpPendencias .vacation-program-title{margin:0 0 8px!important;gap:8px!important}
+#ferias #vpProgramacoes .vacation-program-title h3,#ferias #vpPendencias .vacation-program-title h3{font-size:15px!important;line-height:1.3!important}
+#ferias .vacation-program-filters,#ferias .vacation-pending-filters{gap:7px!important;min-width:0}
+#ferias .vacation-program-filters input,#ferias .vacation-program-filters select,#ferias .vacation-pending-filters input,#ferias .vacation-pending-filters select{min-width:0!important;max-width:100%!important}
+#ferias .vacation-pending-kpis>div{min-width:0;min-height:54px!important;padding:8px 10px!important}
+#ferias .vacation-pending-kpis strong{font-variant-numeric:tabular-nums}
+#ferias .vp-realizadas-filtros label{min-width:0}
+#ferias .vp-realizadas-filtros select{max-width:100%;min-width:0}
+/* O espaço disponível dentro do painel (inclusive com a barra lateral) determina o modo cartão. */
+@container ferias-layout (max-width: 860px){
+ #ferias .vacation-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #ferias #vpResumo{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #ferias #vpResumo .vp-stat{grid-column:span 2}
+ #ferias #vpResumo .vp-stat:nth-child(n+4){grid-column:span 3}
+ #ferias .vp-compact-table{min-width:0;display:block}
+ #ferias .vp-compact-table thead{display:none}
+ #ferias .vp-compact-table tbody{display:block}
+ #ferias #vpPreview{border:0;background:transparent}
+ #ferias .vp-compact-table .vp-compact-row{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(70px,95px);align-items:start;gap:9px 10px;padding:11px 12px;margin:0 0 7px;background:var(--panel-2);border:1px solid var(--border);border-radius:9px}
+ #ferias .vp-compact-table .vp-compact-row td{display:block;width:auto;min-width:0;border:0;padding:0;text-align:left}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(1){grid-column:1;grid-row:1;align-self:center;text-align:center}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(2){grid-column:2/4;grid-row:1;align-self:center}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(3){grid-column:1/3;grid-row:2;min-width:0}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(4){grid-column:3;grid-row:2}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(3)::before,#ferias .vp-compact-table .vp-compact-row td:nth-child(4)::before{display:block;color:var(--muted);font-size:11px;margin-bottom:4px;font-weight:500}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(3)::before{content:"Início"}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(4)::before{content:"Dias"}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(5){grid-column:1/4;grid-row:3;justify-self:stretch}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(6){grid-column:1/4;grid-row:4;justify-self:stretch}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(1) .vp-muted{margin:0}
+ #ferias .vp-compact-table .vp-name b{font-size:13px;line-height:1.3}
+ #ferias .vp-compact-table .vp-name small{font-size:11px;line-height:1.3}
+ #ferias .vp-compact-table .vp-saved-status{flex-direction:row;flex-wrap:wrap;align-items:center;gap:5px}
+ #ferias .vp-compact-table .vp-saved-status small{flex:1 1 auto}
+ #ferias .vp-compact-table .vp-status-pill{white-space:normal;font-size:11px}
+ #ferias .vp-compact-table .vp-saved-status .vp-warning,#ferias .vp-compact-table .vp-saved-status .vp-error{flex-basis:100%;border-radius:5px}
+ #ferias .vp-saved-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch}
+ #ferias .vp-saved-actions button{width:100%;min-height:40px!important}
+ #ferias .vp-saved-actions button:last-child:nth-child(odd){grid-column:1/-1}
+ #ferias .vp-compact-table .vp-compact-row td:nth-child(6)>.vp-detail-button{width:100%;min-height:40px}
+ #ferias .vp-compact-table input[type=number]{max-width:100%}
+ #ferias .vp-compact-table .vp-cal-trigger{width:100%;min-height:40px;justify-content:space-between}
+ #ferias .vp-compact-table .vp-expanded{display:block;margin:-4px 0 8px;border:1px solid var(--border);border-radius:0 0 8px 8px}
+ #ferias .vp-compact-table .vp-expanded.hidden{display:none!important}
+ #ferias .vp-compact-table .vp-expanded>td{display:block;width:100%;min-width:0}
+ #ferias .vp-person-detail{padding:10px}
+ #ferias .vp-detail-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #ferias .vp-detail-facts strong{overflow-wrap:anywhere}
+}
+@container ferias-layout (max-width: 560px){
+ #ferias .vacation-main-heading{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important}
+ #ferias .vacation-heading-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important;width:100%}
+ #ferias .vacation-heading-actions button{grid-row:auto!important;grid-column:auto!important;width:100%!important;min-height:40px!important;font-size:.77rem!important;padding:8px 5px!important;white-space:normal!important}
+ #ferias .vacation-heading-actions button:not(.hidden):only-child{grid-column:1/-1!important}
+ #ferias .vp-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:10px;padding:4px}
+ #ferias .vp-tab{min-height:38px;font-size:12px;padding:7px 5px}
+ #ferias .vp-dialog-header{flex-wrap:wrap;gap:8px;padding-bottom:9px}
+ #ferias .vp-dialog-header h3{flex:1 1 auto;font-size:14px}
+ #ferias .vp-dialog-actions{gap:6px}
+ #ferias .vp-year-control{gap:5px}
+ #ferias #vpJanela #vpAno{width:72px;font-size:13px;padding:5px}
+ #ferias #vpJanela #vpAbrirRegras{padding:7px!important;font-size:11px;min-height:36px}
+ #ferias .vacation-kpis>div,#ferias .vp-stat{padding:7px 8px!important;min-height:55px!important;gap:4px!important}
+ #ferias .vacation-kpis span,#ferias .vp-stat span{font-size:10px!important}
+ #ferias .vacation-kpis strong,#ferias .vp-stat strong{font-size:1.23rem!important}
+ #ferias #vpJanela .vp-preview-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #ferias #vpJanela .vp-preview-filters input{grid-column:1/-1}
+ #ferias #vpJanela .vp-preview-filters button{grid-column:1/-1;min-height:36px}
+ #ferias #vpJanela .vp-preview-filters input,#ferias #vpJanela .vp-preview-filters select{height:40px;font-size:12px}
+ #ferias #vpJanela .vp-dialog-footer{flex-direction:column;align-items:stretch}
+ #ferias .vp-dialog-footer>div{display:grid;grid-template-columns:1fr;width:100%;margin:0}
+ #ferias .vp-dialog-footer button{width:100%;min-height:40px}
+ #ferias .vacation-program-title,#ferias .vacation-pending-box .vacation-program-title{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important}
+ #ferias .vp-list-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%}
+ #ferias .vp-list-actions button{white-space:normal!important}
+ #ferias .vacation-pending-kpis>div{min-height:53px!important;padding:6px 5px!important}
+ #ferias .vacation-pending-kpis span{white-space:normal;line-height:1.2}
+ #ferias .vp-realizadas-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #ferias .vp-realizadas-filtros select{width:100%!important}
+}
+@media(max-width:700px){
+ #ferias .vacation-manager-layout{padding:10px!important}
+ #ferias .vacation-heading-actions button.hidden{display:none!important}
+ #ferias .vacation-heading-actions:has(>button.hidden)>button:not(.hidden){grid-column:1/-1!important}
+}
+/* Compatibilidade com navegadores mais antigos sem consultas de contêiner. */
+@supports not (container-type: inline-size){
+ @media(max-width:720px){
+  #ferias .vacation-main-heading{flex-direction:column;align-items:stretch!important;gap:8px!important}
+  #ferias .vacation-heading-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #ferias .vacation-heading-actions button{width:100%!important;white-space:normal!important;min-height:40px!important}
+  #ferias .vp-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #ferias #vpResumo{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ferias .vacation-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #ferias .vp-dialog-header{flex-wrap:wrap}
+  #ferias #vpJanela .vp-preview-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ferias #vpJanela .vp-preview-filters input,#ferias #vpJanela .vp-preview-filters button{grid-column:1/-1}
+  #ferias .vp-compact-table .vp-compact-row td:nth-child(2){grid-column:2/4}
+  #ferias .vp-compact-table .vp-compact-row td:nth-child(6){justify-self:stretch}
+  #ferias .vp-saved-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #ferias .vp-saved-actions button{width:100%;min-height:40px!important}
+ }
+}

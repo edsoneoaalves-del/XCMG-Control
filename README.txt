@@ -1,3 +1,57 @@
+XCMG Control v6.13.9
+
+- Planejamento: botão de geração removido. A prévia é carregada automaticamente ao abrir a aba e ao escolher o ano.
+- Preserva alterações não salvas durante a edição; pede confirmação somente quando a troca de ano ou restauração descartará mudanças.
+- Sem gravação ou confirmação automática. Nenhuma nova migração SQL.
+
+XCMG Control v6.13.8
+
+- Planejar férias: pré-programações salvas permanecem na mesma tabela de sugestões e revisões, com alertas, edição e confirmação manual.
+- Programações: somente PROGRAMADO e EM FÉRIAS. Realizadas: somente férias confirmadas cujo período terminou.
+- Pendências: períodos sem cobertura integral, saldos e próximas aberturas.
+- Férias existentes preservadas. Confirmação mantém data e dias e atualiza o registro existente no Supabase; não requer nova migração SQL.
+
+XCMG Control v6.13.7
+
+- Sugestões, sem vaga e revisões aparecem na mesma tabela com status, detalhes e opção de programação manual quando possível.
+- Sem seção paralela. Linhas sem data permanecem visíveis em qualquer mês, respeitando pesquisa e função.
+- Não são selecionadas nem gravadas no lote automático. Sem nova migração SQL.
+
+XCMG Control v6.13.6
+
+- Planejar férias: uma prévia editável, filtros de mês/função/pesquisa e distribuição mensal recolhida.
+- Seleção visível e alerta de selecionadas fora do filtro; programação existente preservada.
+- Sem nova migração SQL.
+
+XCMG Control v6.13.5
+
+- Geração automática: preserva férias existentes por colaborador e ano de início, inclusive realizadas e pré-programadas.
+- Não gera novo período automaticamente no mesmo ano; saldos parciais e prazos no ano ficam para revisão.
+- Nova migração SQL protege a gravação automática simultânea em dispositivos distintos. Cadastro manual permanece independente.
+
+XCMG Control v6.13.4
+
+- Planejamento: consulta, contagem e exportação do ano exibem exclusivamente férias com início no ano selecionado. O filtro mensal usa o mês de início.
+- Férias anteriores permanecem nas abas operacionais/histórico e continuam sendo consideradas no cálculo de ocupação e conflitos.
+- Nenhuma alteração no banco de dados.
+
+XCMG Control v6.13.3
+
+- Corrige a seleção de abono: o valor SIM permanece fixo quando o rótulo exibe o número de dias.
+- O resumo e a gravação usam o mesmo valor. Em férias realizadas ou em andamento, o botão de reprogramação fica oculto.
+- Nenhuma nova migração. A migração v6.13.2 continua necessária.
+
+XCMG Control v6.13.2
+
+- Ajuste documental de abono em férias em andamento ou realizadas, mantendo datas e aprovação.
+- Leia ATUALIZACAO_V6.13.2.txt e execute a nova migração SQL antes de utilizar a correção.
+
+XCMG Control v6.13.1
+
+- Planejar férias agora é a quarta aba, junto de Programações, Pendências e Realizadas.
+- Planejamento na própria página, sem janela modal; calendário de início integrado à escala preservado.
+- Dados, regras e confirmação manual mantidos. Não exige nova migração SQL.
+
 XCMG Control v6.10.95
 
 - Corrigido o controle de permissão de importação do Efetivo.
@@ -565,3 +619,15 @@ v6.12.04: No módulo Ativos, removidas da tabela principal as colunas Data de Mo
 v6.12.06: Adicionado filtro Regime no módulo Ativos, entre Área e Status. O filtro é combinado com pesquisa, Área e Status e também é respeitado na exportação Excel. Demais menus, estrutura e módulos preservados.
 
 VERSÃO 6.12.94 — Férias: leia ATUALIZACAO_V6.12.94.txt e execute supabase_migracao_v6.12.94_ferias.sql antes da publicação.
+
+VERSÃO 6.12.95 — Planejamento inteligente de férias: leia ATUALIZACAO_V6.12.95.txt e execute supabase_migracao_v6.12.95_planejamento_ferias.sql antes de publicar.
+
+VERSÃO 6.12.96 — Correção de filtro do efetivo ativo e simplificação do menu Férias. Leia ATUALIZACAO_V6.12.96.txt. Nenhuma nova migração se a v6.12.95 já estiver instalada.
+
+VERSÃO 6.12.97 — Confirmação manual para férias futuras e em andamento, com registro tardio justificado e manutenção de datas. Leia ATUALIZACAO_V6.12.97.txt.
+
+VERSÃO 6.12.98 — Programações operacionais separadas das realizadas; filtros de conclusão, consulta de canceladas/não aprovadas e exportação específica. Leia ATUALIZACAO_V6.12.98.txt.
+
+VERSÃO 6.12.99 — Planejamento em janela independente, três abas operacionais, tabela compacta com detalhes expansíveis e regras internas. Leia ATUALIZACAO_V6.12.99.txt.
+
+VERSÃO 6.13.0 — Calendário próprio de férias com indicação da escala 3×3, primeiro dia preferencial, dias de trabalho e folgas bloqueadas. Leia ATUALIZACAO_V6.13.0.txt.

@@ -1,0 +1,9 @@
+XCMG CONTROL — v6.13.19
+- Módulo Férias reorganizado e compactado, mantendo tema, rotinas, banco e dados.
+- Programações mostra indicadores gerais; Períodos e Realizadas mantêm seus próprios totais. Planejamento possui apenas indicadores anuais exclusivos com o ano claramente identificado: pré-programados, fluxo RH, programados, em férias, realizados. Não soma em férias/realizados ao cartão de programados.
+- Cabeçalho do Planejamento inclui ano e regras; sem painel/bordas duplicadas. Pesquisa, mês, função e limpeza de filtros alinhados.
+- Um botão Exportar Excel no cabeçalho: quando em Planejamento, seu nome muda para Exportar ano e utiliza a exportação anual já existente.
+- Layout adaptativo à largura disponível no painel: desktop com tabela, telas menores com cartões e ações bem distribuídas; telas muito pequenas com abas em duas colunas, filtros e botões ajustados. Cores por situação e suporte a temas claro/escuro, com fallback responsivo.
+- Mantidos os alertas de férias confirmadas da v6.13.18, as permissões, os fluxos de RH e as regras de planejamento anual. Sem alterações no motor ou SQL.
+- Teste v1319: validação em DOM simulado da alteração de abas, anos e totais exclusivos, controles, exportação e contratos CSS. Regressões de férias relevantes aprovadas. Teste de navegador real incluso como opcional, mas não executado porque Chromium não está instalado neste ambiente; conferir visualmente em desktop/celular após implantação.
+- Sem acesso ao Supabase de produção. Nenhuma migração nova.

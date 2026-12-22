@@ -17,6 +17,8 @@ const ICONES_CATEGORIA={'Férias':'📅','Saúde':'🏥','Ausências':'⚠️','
 let categoriasRH=[];
 const PADRAO={turma:'Turma D',efetivoTotal:0,nomeSistema:'XCMG Control',desenvolvedor:'Edson de Oliveira Alves',estiloSimbolos:'completo',periodosFechamento:[]};
 let registros=[],colaboradores=[],homemFrota=lerLocal(HF_KEY,[]),programacaoFerias=[],ajustesCiclosFerias=lerLocal(FERIAS_CICLOS_KEY,{}),feriasNuvemDisponivel=false,config={...PADRAO},editando=null,editandoEfetivoId=null,editandoFeriasId=null,cicloProgramacaoSelecionado=null,promptInstalacao=null,canalRealtime=null,carregando=false,importandoColaboradores=false,fotoAtual={url:'',path:''},removerFotoAtual=false,editandoPeriodoId=null,editandoHFId=null,hfVinculoId=null,hfNuvemDisponivel=false;
+const VP_CANCEL_KEY='xcmg_ferias_canceladas_v98';let vpCanceladas=lerLocal(VP_CANCEL_KEY,[]);if(!Array.isArray(vpCanceladas))vpCanceladas=[];
+const VP=window.XCMGFeriasPlanejamento, VP_CFG_KEY='xcmg_ferias_planejamento_v95';let vpConfig=VP.regras(lerLocal(VP_CFG_KEY,{})),vpConfigOnline=false,vpTab='programacoes',vpSugestoes=[],vpSemVaga=[],vpAnoPrevia=null,vpGravando=false,vpPreviaEditada=false;let vpModoJanela='planejamento',vpDetalheAberto=null;
 let conexaoReal=navigator.onLine!==false,verificandoConexao=false;
 const AUTH_KEY='xcmg_auth_v5',LAST_LOGIN_KEY='xcmg_ultimo_login_v5',OFFLINE_CRED_KEY='xcmg_credencial_offline_v1';let usuarioAtual=null,editandoUsuarioId=null;
 
@@ -162,16 +164,16 @@ function contarPessoasUnicas(lista){
   return chaves.size;
 }
 // v6.10.21 — a Relação de Férias é exclusiva do Efetivo ATIVO. Registros de ex-colaboradores permanecem no banco/histórico, mas não entram na relação nem nos indicadores atuais.
-function programacaoPertenceEfetivoAtivo(r){
-  const mat=String(r?.matricula||'').replace(/\D/g,'');
-  const nome=normalizarTexto(r?.nome_completo||r?.nome||'').replace(/\s+/g,' ').trim();
-  return (Array.isArray(colaboradores)?colaboradores:[]).some(c=>{
-    if(!colaboradorAtivo(c))return false;
-    const cm=String(c?.matricula||'').replace(/\D/g,'');
-    const cn=normalizarTexto(c?.nome_completo||c?.nome_exibicao||'').replace(/\s+/g,' ').trim();
-    return (mat&&cm&&mat===cm)||(!mat&&nome&&cn===nome);
-  });
+function feriasColaboradorAtivo(c){return !!c&&normalizarTexto(c.status||'')==='ativo'}
+function resolverColaboradorFerias(r){
+  const lista=Array.isArray(colaboradores)?colaboradores:[],id=String(r?.colaborador_id??'').trim(),mat=String(r?.matricula||'').trim(),nome=normalizarTexto(r?.nome_completo||r?.nome||'').replace(/\s+/g,' ').trim();
+  if(id){const porId=lista.filter(c=>String(c.id??'').trim()===id);if(porId.length)return porId.length===1?porId[0]:null}
+  if(mat){const porMat=lista.filter(c=>String(c.matricula||'').trim()===mat);return porMat.length===1&&(!id||!nome||normalizarTexto(porMat[0].nome_completo||porMat[0].nome_exibicao||'').replace(/\s+/g,' ').trim()===nome)?porMat[0]:null}
+  if(id||!nome)return null;
+  const porNome=lista.filter(c=>normalizarTexto(c.nome_completo||c.nome_exibicao||'').replace(/\s+/g,' ').trim()===nome);
+  return porNome.length===1?porNome[0]:null;
 }
+function programacaoPertenceEfetivoAtivo(r){return feriasColaboradorAtivo(resolverColaboradorFerias(r))}
 function programacoesFeriasEfetivoAtivo(){return consolidarProgramacaoFeriasCanonica(programacaoFerias).filter(programacaoPertenceEfetivoAtivo)}
 function programacoesAtivasNaData(data){
   const ref=dataISOFlex(data);if(!ref)return[];
@@ -248,7 +250,7 @@ function statusNuvem(texto,erro=false){
   el.classList.add('cloud-online');
   el.title=t || 'Conectado';
 }
-function abrirPagina(nome){const nav=document.querySelector('.nav-item[data-page="'+nome+'"]');if(!usuarioAtual||!nav||nav.classList.contains('hidden'))return; document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===nome));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===nome));const tit={indicadoresAtestados:'Indicadores de Atestados',recados:'Recados',aso:'Exame Periódico',dashboard:'Dashboard',ocorrencias:editando?'Editar ocorrência':'Ocorrências',colaboradores:'Efetivo',ativos:'Ativos',homemfrota:'Homem × Frota',escala:'Escala',ferias:'Férias',registros:'Registros',mensagem:'WhatsApp',configuracoes:'Configurações',usuarios:'Usuários'};const sub={recados:'Comunicação interna',dashboard:`Controle de ausências, férias e disponibilidade da ${config.turma||'Turma D'}.`,ocorrencias:'Cadastro e atualização de ocorrências.',colaboradores:'Cadastro e importação da lista de colaboradores.',ativos:'Cadastro mestre dos equipamentos da frota.',homemfrota:'Cobertura automática das posições operacionais por área, função e equipamento.',escala:'Calendário automático do regime 3×3 das Turmas A, B, C e D.',ferias:'Planejamento anual, aprovação do RH e acompanhamento dos prazos.',registros:'Consulta e manutenção dos registros.',mensagem:'Geração de relatório para WhatsApp.',configuracoes:'Preferências e backup do aplicativo.',usuarios:'Cadastro de usuários e permissões individuais.'};$('pageTitle').textContent=tit[nome]||'XCMG Control';$('pageSubtitle').textContent=sub[nome]||'';window.scrollTo({top:0,behavior:'smooth'});setTimeout(atualizarStickyMobileDashboard,80);if(nome==='indicadoresAtestados')iaRenderSeguro();if(nome==='aso')asoLoad();if(nome==='recados')window.recadosAtualizar?.()}
+function abrirPagina(nome){const nav=document.querySelector('.nav-item[data-page="'+nome+'"]');if(!usuarioAtual||!nav||nav.classList.contains('hidden'))return; document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===nome));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===nome));const tit={indicadoresAtestados:'Indicadores de Atestados',recados:'Recados',aso:'Exame Periódico',dashboard:'Dashboard',ocorrencias:editando?'Editar ocorrência':'Ocorrências',colaboradores:'Efetivo',ativos:'Ativos',homemfrota:'Homem × Frota',escala:'Escala',ferias:'Férias',registros:'Registros',mensagem:'WhatsApp',configuracoes:'Configurações',usuarios:'Usuários'};const sub={recados:'Comunicação interna',dashboard:`Controle de ausências, férias e disponibilidade da ${config.turma||'Turma D'}.`,ocorrencias:'Cadastro e atualização de ocorrências.',colaboradores:'Cadastro e importação da lista de colaboradores.',ativos:'Cadastro mestre dos equipamentos da frota.',homemfrota:'Cobertura automática das posições operacionais por área, função e equipamento.',escala:'Calendário automático do regime 3×3 das Turmas A, B, C e D.',ferias:'Planejamento anual, aprovação do RH e acompanhamento dos prazos.',registros:'Consulta e manutenção dos registros.',mensagem:'Geração de relatório para WhatsApp.',configuracoes:'Preferências e backup do aplicativo.',usuarios:'Cadastro de usuários e permissões individuais.'};$('pageTitle').textContent=tit[nome]||'XCMG Control';$('pageSubtitle').textContent=sub[nome]||'';window.scrollTo({top:0,behavior:'smooth'});setTimeout(atualizarStickyMobileDashboard,80);if(nome==='indicadoresAtestados')iaRenderSeguro();if(nome==='aso')asoLoad();if(nome==='recados')window.recadosAtualizar?.();if(nome==='ferias'){if(vpTab==='planejamento'&&!vpGravando&&!vpPreviaEditada)vpAnoPrevia=null;vpRender()}}
 function contar(lista,tipo){return lista.filter(x=>x.tipo===tipo).length}
 function diferencaDiasISO(inicio,fim){if(!inicio||!fim)return null;const a=new Date(`${inicio}T12:00:00`),b=new Date(`${fim}T12:00:00`);if(Number.isNaN(a.getTime())||Number.isNaN(b.getTime()))return null;return Math.round((b-a)/86400000)}
 function diasInclusivosISO(inicio,fim){const d=diferencaDiasISO(inicio,fim);return d===null||d<0?'':d+1}
@@ -261,12 +263,7 @@ function normalizarProgramacaoFerias(r){if(!r)return null;const inicio=dataISOFl
 function dadosEfetivoFerias(r){
   // v6.10.6 — normaliza a programação e recompõe dados do Efetivo sem depender da planilha.
   const item=normalizarProgramacaoFerias(r);if(!item)return null;
-  const id=String(item.colaborador_id||'').trim(),mat=String(item.matricula||'').replace(/\D/g,''),nome=normalizarTexto(item.nome_completo||item.nome||'').replace(/\s+/g,' ').trim();
-  const c=(Array.isArray(colaboradores)?colaboradores:[]).find(x=>{
-    if(id&&String(x.id||'').trim()===id)return true;
-    if(mat&&String(x.matricula||'').replace(/\D/g,'')===mat)return true;
-    return nome&&normalizarTexto(x.nome_completo||x.nome_exibicao||x.nome||'').replace(/\s+/g,' ').trim()===nome;
-  })||null;
+  const c=resolverColaboradorFerias(item);
   if(!c)return item;
   const nomeEfetivo=String(c.nome_completo||c.nome_exibicao||item.nome_completo||item.nome||'').trim().toUpperCase();
   return{...item,colaborador_id:item.colaborador_id||c.id||null,nome_completo:nomeEfetivo,nome:nomeEfetivo,matricula:String(c.matricula||item.matricula||'').trim(),funcao:String(c.funcao||item.funcao_colaborador||item.funcao||'').trim().toUpperCase(),funcao_colaborador:String(c.funcao||item.funcao_colaborador||item.funcao||'').trim().toUpperCase(),area:String(c.area||item.area||item.local||'').trim().toUpperCase(),local:String(c.area||item.area||item.local||'').trim().toUpperCase(),data_admissao:dataISOFlex(c.data_admissao||item.data_admissao)};
@@ -363,17 +360,9 @@ async function carregarProgramacaoFeriasNuvem(){
     // uma programação ativa por colaborador + período aquisitivo. Se versões anteriores
     // criaram duas linhas com datas diferentes no mesmo ciclo, mantém a mais recentemente
     // atualizada e remove a duplicata real do Supabase (não apenas da tela).
+    vpCanceladas=canceladas.map(r=>normalizarProgramacaoFerias(dadosEfetivoFerias({...r,nome:r.nome_completo,funcao_colaborador:r.funcao||'',local:r.area||''}))).filter(Boolean);gravarLocal(VP_CANCEL_KEY,vpCanceladas);
     let dadosAtivos=(data||[]).filter(r=>normalizarTexto(r?.status_aprovacao)!=='cancelado');
-    // Só remove a linha antiga da nuvem quando a programação correta já existe.
-    const antigoMarley=dadosAtivos.filter(feriasMarleyRegistroAntigo);
-    if(antigoMarley.length&&dadosAtivos.some(feriasMarleyRegistroCorreto)){
-      const ids=antigoMarley.map(r=>r.id).filter(Boolean);
-      if(ids.length){
-        const {error:erroMarley}=await db.from(FERIAS_TABLE).delete().in('id',ids);
-        if(erroMarley)console.warn('Férias Marley: limpeza da linha antiga pendente.',erroMarley);
-        else dadosAtivos=dadosAtivos.filter(r=>!feriasMarleyRegistroAntigo(r));
-      }
-    }
+    // v6.12.95: a sincronização é somente leitura das programações existentes.
     // v6.12.94: parcelas distintas do mesmo ciclo são preservadas; nunca apagar por ciclo.
     await carregarDireitosFerias();
     const nuvem=dadosAtivos.map(r=>normalizarProgramacaoFerias(dadosEfetivoFerias({...r,nome:r.nome_completo,funcao_colaborador:r.funcao||'',local:r.area||''}))).filter(Boolean);
@@ -391,7 +380,7 @@ async function carregarProgramacaoFeriasNuvem(){
     return false;
   }
 }
-function atualizarStatusFonteFerias(erro){const el=$('statusFonteFerias');if(!el)return;if(feriasNuvemDisponivel){el.textContent=direitosFeriasOnline?'Fonte: Supabase • programação e direitos sincronizados':'Programações sincronizadas • execute a migração v6.12.94 para habilitar faltas e saldo';el.classList.remove('cloud-error')}else{el.textContent='Fonte local ativa. Para sincronizar entre dispositivos, execute supabase_migracao_v6.4.0_ferias.sql no Supabase.';el.classList.add('cloud-error');if(erro)el.title=erro.message||String(erro)}}
+function atualizarStatusFonteFerias(erro){const el=$('statusFonteFerias');if(!el)return;if(feriasNuvemDisponivel){el.textContent=direitosFeriasOnline?(vpConfigOnline?'Fonte: Supabase • programação, direitos e planejamento sincronizados':'Programações e direitos sincronizados • execute migração v6.12.95'):'Programações sincronizadas • execute a migração v6.12.94 para habilitar faltas e saldo';el.classList.remove('cloud-error')}else{el.textContent='Fonte local ativa. Para sincronizar entre dispositivos, execute supabase_migracao_v6.4.0_ferias.sql no Supabase.';el.classList.add('cloud-error');if(erro)el.title=erro.message||String(erro)}}
 function projetoSupabaseAtual(){try{return new URL(SUPABASE_URL).hostname.split('.')[0]}catch{return SUPABASE_URL}}
 async function salvarProgramacaoFeriasNuvem(lista){
   const bruto=(Array.isArray(lista)?lista:[]).map(payloadProgramacaoFerias).filter(x=>x&&x.nome_chave&&x.inicio&&x.fim);
@@ -595,7 +584,7 @@ function recuperarColaboradoresLocais(){
   (Array.isArray(registros)?registros:[]).forEach(r=>adicionar({matricula:r.matricula,nome_completo:r.nome_completo||r.nome,funcao:r.funcao_colaborador,area:r.area,data_admissao:r.data_admissao,status:'Ativo'}));
   return [...mapa.values()];
 }
-async function carregarColaboradores(){const cache=recuperarColaboradoresLocais();if(!estaOnline()){colaboradores=cache;preencherSelectColaboradores();renderizarColaboradores();atualizarDashboard();return}const {data,error}=await db.from('xcmg_colaboradores').select('*').order('nome_exibicao',{ascending:true});if(error)throw error;const nuvem=Array.isArray(data)?data:[];colaboradores=nuvem.length?nuvem:cache;if(colaboradores.length)gravarLocal(COL_KEY,colaboradores);preencherSelectColaboradores();renderizarColaboradores();atualizarDashboard()}
+async function carregarColaboradores(){const cache=lerLocal(COL_KEY,[]);if(!estaOnline()){colaboradores=cache;preencherSelectColaboradores();preencherSelectFerias();renderizarColaboradores();renderizarProgramacaoFerias();atualizarDashboard();return}const {data,error}=await db.from('xcmg_colaboradores').select('*').order('nome_exibicao',{ascending:true});if(error)throw error;const nuvem=Array.isArray(data)?data:[];colaboradores=nuvem;gravarLocal(COL_KEY,colaboradores);preencherSelectColaboradores();preencherSelectFerias();renderizarColaboradores();renderizarProgramacaoFerias();atualizarDashboard()}
 function limparFormEfetivo(){editandoEfetivoId=null;['novoColaboradorMatricula','novoColaboradorNome','novoColaboradorFuncao','novoColaboradorArea','novoColaboradorAdmissao','novoColaboradorNascimento','novoColaboradorCpf','novoColaboradorTurma','novoColaboradorMotivo'].forEach(id=>{if($(id))$(id).value=''});$('novoColaboradorStatus').value='Ativo';$('tituloFormEfetivo').textContent='Cadastrar colaborador';$('btnAdicionarColaborador').textContent='Salvar colaborador';$('btnCancelarEdicaoEfetivo').classList.add('hidden');$('effectiveCadastroBox')?.classList.remove('effective-edit-drawer');document.body.classList.remove('effective-drawer-open')}
 function dadosFormEfetivo(){const nomeCompleto=String($('novoColaboradorNome').value||'').replace(/\s+/g,' ').trim().toUpperCase();return{matricula:$('novoColaboradorMatricula').value.trim(),nome_completo:nomeCompleto,nome_exibicao:nomeExibicao(nomeCompleto),funcao:$('novoColaboradorFuncao').value.trim().toUpperCase(),area:$('novoColaboradorArea').value.trim().toUpperCase(),data_admissao:$('novoColaboradorAdmissao').value||null,data_nascimento:$('novoColaboradorNascimento').value||null,cpf:$('novoColaboradorCpf').value.trim(),turma:$('novoColaboradorTurma').value.trim().toUpperCase(),status:$('novoColaboradorStatus').value||'Ativo'} }
 function painelEfetivo(tipo, abrir=true){
@@ -776,6 +765,7 @@ function statusPlanilhaParaApp(valor){
   if(n.includes('realizado')||n.includes('concluido'))return'REALIZADO';
   if(n.includes('lancado no gl')||n.includes('enviar ao rh')||n.includes('aviso'))return'ALERTA PARA ENVIAR AO RH';
   if((n.includes('aguardando')||n.includes('pendente'))&&n.includes('rh'))return'AGUARDANDO APROVAÇÃO RH';
+  if(n.includes('pre programado')||n.includes('a programar')||n.includes('em dia'))return'PRÉ-PROGRAMADO';
   if(n.includes('programado')||n.includes('aprovado pelo rh')||n==='aprovado')return'PROGRAMADO';
   if(n.includes('ferias')||n.includes('em gozo'))return'PROGRAMADO';
   if(n.includes('pre-programado')||n.includes('pre programado')||n.includes('a programar')||n.includes('em dia'))return'PRÉ-PROGRAMADO';
@@ -810,23 +800,23 @@ async function importarFerias(){
   }catch(e){console.error('IMPORTAÇÃO FÉRIAS 6.10.14:',e);status.classList.add('cloud-error');status.textContent=`❌ ERRO NA IMPORTAÇÃO: ${e.message||String(e)}`;alert(`Falha na importação de férias:\n\n${e.message||e}`)}finally{btn.disabled=false;if(estaOnline())statusNuvem('Sincronizado')}
 }
 
-function preencherSelectFerias(){const el=$('feriasColaborador');if(!el)return;const atual=el.value;el.innerHTML='<option value="">Selecione o colaborador</option>'+colaboradores.filter(colaboradorAtivo).sort((a,b)=>String(a.nome_completo).localeCompare(String(b.nome_completo),'pt-BR')).map(c=>`<option value="${c.id}">${escapar(String(c.nome_completo||'').toUpperCase())}</option>`).join('');el.value=atual}
-function colaboradorFeriasSelecionado(){return colaboradores.find(c=>String(c.id)===String($('feriasColaborador')?.value))||null}
+function preencherSelectFerias(){const el=$('feriasColaborador');if(!el)return;const atual=el.value;el.innerHTML='<option value="">Selecione o colaborador</option>'+colaboradores.filter(feriasColaboradorAtivo).sort((a,b)=>String(a.nome_completo).localeCompare(String(b.nome_completo),'pt-BR')).map(c=>`<option value="${c.id}">${escapar(String(c.nome_completo||'').toUpperCase())}</option>`).join('');el.value=atual}
+function colaboradorFeriasSelecionado(){return colaboradores.find(c=>feriasColaboradorAtivo(c)&&String(c.id)===String($('feriasColaborador')?.value))||null}
 function preencherDadosFerias(){const c=colaboradorFeriasSelecionado();$('feriasMatricula').value=c?.matricula||'';$('feriasArea').value=String(c?.area||'').toUpperCase();$('feriasFuncao').value=String(c?.funcao||'').toUpperCase();$('feriasAdmissao').value=c?.data_admissao||'';validarCadastroFerias()}
 function calcularDatasFerias(){const inicio=$('feriasInicio')?.value||'',dias=Number($('feriasDias')?.value||30),fim=somarDiasInclusivosISO(inicio,dias);$('feriasFim').value=fim;if(fim){const d=new Date(`${fim}T12:00:00`);d.setDate(d.getDate()+1);$('feriasRetorno').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}else $('feriasRetorno').value='';validarCadastroFerias()}
-function conflitoFeriasAtual(){const c=colaboradorFeriasSelecionado(),inicio=$('feriasInicio')?.value||'',fim=$('feriasFim')?.value||'';if(!c||!inicio||!fim)return[];const funcao=normalizarTexto(c.funcao);return programacaoFerias.filter(r=>normalizarTexto(r.funcao_colaborador||r.funcao)===funcao&&String(r.matricula||'')!==String(c.matricula||'')&&r.inicio<=fim&&r.fim>=inicio&&statusFeriasControle(r)!=='REALIZADO')}
+function conflitoFeriasAtual(){const c=colaboradorFeriasSelecionado(),inicio=$('feriasInicio')?.value||'',fim=$('feriasFim')?.value||'';if(!c||!inicio||!fim)return[];return VP.alertasProgramados({pessoa:vpPessoa(c),id:editandoFeriasId,funcao:c.funcao,inicio,fim},vpExistentes())}
 function antecedenciaFerias(inicio){return diferencaDiasISO(hoje(),inicio)}
 function statusFeriasControleLegacy(r){const base=String(r.status_aprovacao||'A PROGRAMAR').toUpperCase();if(base==='APROVADO'){if(hoje()>r.fim)return'REALIZADO';if(hoje()>=r.inicio&&hoje()<=r.fim)return'EM FÉRIAS'}return base}
-function validarCadastroFerias(){const el=$('alertaCadastroFerias');if(!el)return[];const inicio=$('feriasInicio')?.value||'',avisos=[],ant=antecedenciaFerias(inicio),conflitos=conflitoFeriasAtual(),c=colaboradorFeriasSelecionado();if(inicio&&ant<60)avisos.push(`ANTECEDÊNCIA: ${ant} dia(s). O recomendado é programar com no mínimo 60 dias.`);if(conflitos.length)avisos.push(`CONFLITO DE FUNÇÃO: ${conflitos.map(x=>`${x.nome_completo} (${dataBR(x.inicio)} a ${dataBR(x.fim)})`).join('; ')}`);if(inicio&&c){const regra=validarInicioFeriasNaEscala(c,inicio);if(!regra.valido)avisos.push(regra.mensagem)}el.innerHTML=avisos.map(x=>`<div>⚠ ${escapar(x)}</div>`).join('');el.classList.toggle('hidden',!avisos.length);return avisos}
+function validarCadastroFerias(){const el=$('alertaCadastroFerias');if(!el)return[];const inicio=$('feriasInicio')?.value||'',avisos=[],ant=antecedenciaFerias(inicio),conflitos=conflitoFeriasAtual(),c=colaboradorFeriasSelecionado();if(inicio&&ant<60)avisos.push(`ANTECEDÊNCIA: ${ant} dia(s). O recomendado é programar com no mínimo 60 dias.`);avisos.push(...conflitos);if(inicio&&c){const regra=validarInicioFeriasNaEscala(c,inicio);if(!regra.valido)avisos.push(regra.mensagem)}el.innerHTML=avisos.map(x=>`<div>${x.startsWith('⚠')?'':'⚠ '}${escapar(x)}</div>`).join('');el.classList.toggle('hidden',!avisos.length);return avisos}
 function limparFormFerias(){['feriasColaborador','feriasMatricula','feriasArea','feriasFuncao','feriasAdmissao','feriasInicio','feriasFim','feriasRetorno','feriasObservacao'].forEach(id=>{if($(id))$(id).value=''});$('feriasDias').value='30';$('feriasAbono').value='NÃO';$('feriasDecimo').value='NÃO';$('alertaCadastroFerias').classList.add('hidden')}
 async function salvarFeriasManual(){if(!exigirPermissao('ferias_cadastrar'))return;const c=colaboradorFeriasSelecionado(),inicio=$('feriasInicio').value,fim=$('feriasFim').value,retorno=$('feriasRetorno').value;if(!c||!inicio||!fim){alert('Selecione o colaborador e informe a data de início.');return}const avisos=validarCadastroFerias();let justificativa='';if(avisos.length){if(!confirm(`${avisos.join('\n\n')}\n\nDeseja continuar mesmo assim?`))return;justificativa=prompt('Informe a justificativa para continuar com o alerta:')?.trim()||'';if(!justificativa){alert('A justificativa é obrigatória.');return}}const payload=payloadProgramacaoFerias({colaborador_id:c.id,nome_completo:c.nome_completo,matricula:c.matricula,funcao:c.funcao,area:c.area,data_admissao:c.data_admissao,inicio,fim,retorno,dias:$('feriasDias').value,abono:$('feriasAbono').value,decimo_terceiro:$('feriasDecimo').value,status_aprovacao:'PRÉ-PROGRAMADO',observacao:$('feriasObservacao').value.trim(),justificativa_conflito:justificativa,origem:'aplicativo'});const {data,error}=await db.from(FERIAS_TABLE).upsert(payload,{onConflict:'nome_chave,inicio,fim'}).select('*').single();if(error){alert(`Não foi possível salvar as férias. ${error.message||''}`);return}await db.from('xcmg_ferias_historico').insert({programacao_id:data.id,acao:'CADASTRO',status_novo:'PRÉ-PROGRAMADO',usuario:usuarioAtual?.nome||usuarioAtual?.login||'Usuário'});$('statusCadastroFerias').textContent='Programação salva como PRÉ-PROGRAMADO. Aguardando aprovação do RH.';limparFormFerias();await carregarProgramacaoFeriasNuvem()}
 async function acaoProgramacaoFerias(id,acao){const r=programacaoFerias.find(x=>String(x.id)===String(id));if(!r)return;if(acao==='aprovar'&&!exigirPermissao('ferias_aprovar'))return;if(acao==='reprogramar'&&!exigirPermissao('ferias_editar'))return;const novo=acao==='aprovar'?'APROVADO':'REPROGRAMAR';if(acao==='aprovar'){const conflitos=programacaoFerias.filter(x=>String(x.id)!==String(id)&&normalizarTexto(x.funcao_colaborador||x.funcao)===normalizarTexto(r.funcao_colaborador||r.funcao)&&x.inicio<=r.fim&&x.fim>=r.inicio&&statusFeriasControle(x)!=='REALIZADO');if(conflitos.length&&!confirm(`ATENÇÃO: existe conflito com ${conflitos.map(x=>x.nome_completo).join(', ')}. Deseja aprovar mesmo assim?`))return}const motivo=acao==='reprogramar'?(prompt('Informe o motivo da reprogramação:')||'').trim():'';if(acao==='reprogramar'&&!motivo)return;const dados={status_aprovacao:novo,aprovado_por:acao==='aprovar'?(usuarioAtual?.nome||usuarioAtual?.login||'RH'):'',aprovado_em:acao==='aprovar'?new Date().toISOString():null,atualizado_em:new Date().toISOString()};const {error}=await db.from(FERIAS_TABLE).update(dados).eq('id',id);if(error){alert('Não foi possível atualizar a programação.');return}await db.from('xcmg_ferias_historico').insert({programacao_id:id,acao:novo,status_anterior:r.status_aprovacao||'A PROGRAMAR',status_novo:novo,usuario:usuarioAtual?.nome||usuarioAtual?.login||'Usuário',observacao:motivo});await carregarProgramacaoFeriasNuvem()}
 function renderizarProgramacaoFeriasLegacyB(){const el=$('listaProgramacaoFerias'),total=$('totalProgramacaoFerias');if(!el)return;const q=normalizarTexto($('pesquisaProgramacaoFerias')?.value||''),filtro=$('filtroStatusFerias')?.value||'Todos';const lista=[...programacaoFerias].filter(r=>{const st=statusFeriasControle(r,$('dataPainel')?.value||hoje());return(!q||normalizarTexto(`${r.nome_completo} ${r.matricula} ${r.funcao}`).includes(q))&&(filtro==='Todos'||st===filtro)}).sort((a,b)=>a.inicio.localeCompare(b.inicio));if(total)total.textContent=`${lista.length} programação(ões)`;if($('resumoFeriasModulo'))$('resumoFeriasModulo').textContent=`${programacaoFerias.length} programações`;const conflitosTodos=programacaoFerias.filter((r,i,a)=>a.some((x,j)=>j!==i&&normalizarTexto(x.funcao)===normalizarTexto(r.funcao)&&x.inicio<=r.fim&&x.fim>=r.inicio&&statusFeriasControle(x)!=='REALIZADO')).length;if($('kpiFeriasAProgramar'))$('kpiFeriasAProgramar').textContent=programacaoFerias.filter(r=>statusFeriasControle(r,$('dataPainel')?.value||hoje())==='A PROGRAMAR').length;if($('kpiFeriasAprovadas'))$('kpiFeriasAprovadas').textContent=programacaoFerias.filter(r=>statusFeriasControle(r,$('dataPainel')?.value||hoje())==='APROVADO').length;if($('kpiFerias60Dias'))$('kpiFerias60Dias').textContent=programacaoFerias.filter(r=>statusFeriasControle(r,$('dataPainel')?.value||hoje())==='A PROGRAMAR'&&antecedenciaFerias(r.inicio)<=60).length;if($('kpiFeriasConflitos'))$('kpiFeriasConflitos').textContent=conflitosTodos;if(!lista.length){el.innerHTML='<div class="empty">Nenhuma programação encontrada.</div>';return}el.innerHTML=`<div class="vacation-control-table"><table><thead><tr><th>Área</th><th>Matrícula</th><th>Colaborador</th><th>Função</th><th>Início</th><th>Fim</th><th>Retorno</th><th>Dias</th><th>Status</th><th>Ações</th></tr></thead><tbody>${lista.map(r=>{const st=statusFeriasControle(r,$('dataPainel')?.value||hoje()),ant=antecedenciaFerias(r.inicio);return`<tr><td>${escapar(r.area||'—')}</td><td>${escapar(r.matricula||'—')}</td><td><strong>${escapar(r.nome_completo)}</strong>${ant<=60&&st==='A PROGRAMAR'?'<small class="vacation-deadline-alert">⚠ Prazo de 60 dias</small>':''}</td><td>${escapar(r.funcao||'—')}</td><td>${dataBR(r.inicio)}</td><td>${dataBR(r.fim)}</td><td>${dataBR(r.retorno)}</td><td>${r.dias}</td><td><span class="vacation-status-control">${escapar(st)}</span></td><td><div class="effective-row-actions">${st==='A PROGRAMAR'?`<button class="success small-button" data-approve-vacation="${r.id}">Aprovar RH</button>`:''}<button class="secondary small-button" data-reschedule-vacation="${r.id}">Reprogramar</button></div></td></tr>`}).join('')}</tbody></table></div>`}
 
-function preencherSelectFerias(){const el=$('feriasColaborador');if(!el)return;const atual=el.value;el.innerHTML='<option value="">Selecione o colaborador</option>'+colaboradores.filter(colaboradorAtivo).sort((a,b)=>String(a.nome_completo).localeCompare(String(b.nome_completo),'pt-BR')).map(c=>`<option value="${c.id}">${escapar(String(c.nome_completo||'').toUpperCase())}</option>`).join('');el.value=atual}
-function colaboradorFeriasSelecionado(){return colaboradores.find(c=>String(c.id)===String($('feriasColaborador')?.value))||null}
+function preencherSelectFerias(){const el=$('feriasColaborador');if(!el)return;const atual=el.value;el.innerHTML='<option value="">Selecione o colaborador</option>'+colaboradores.filter(feriasColaboradorAtivo).sort((a,b)=>String(a.nome_completo).localeCompare(String(b.nome_completo),'pt-BR')).map(c=>`<option value="${c.id}">${escapar(String(c.nome_completo||'').toUpperCase())}</option>`).join('');el.value=atual}
+function colaboradorFeriasSelecionado(){return colaboradores.find(c=>feriasColaboradorAtivo(c)&&String(c.id)===String($('feriasColaborador')?.value))||null}
 function preencherDadosFerias(){const c=colaboradorFeriasSelecionado();$('feriasMatricula').value=c?.matricula||'';$('feriasArea').value=String(c?.area||'').toUpperCase();$('feriasFuncao').value=String(c?.funcao||'').toUpperCase();$('feriasAdmissao').value=dataISOFlex(c?.data_admissao);/* v6.12.07.15: não recalcula nem sobrescreve aqui o ciclo das férias. O ciclo correto é definido pela linha selecionada ou pela própria data de início no salvamento. */calcularDatasFerias()}
-function calcularDatasFerias(){const inicio=$('feriasInicio')?.value||'',dias=Number($('feriasDias')?.value||0),fim=somarDiasInclusivosISO(inicio,dias);if($('feriasFim'))$('feriasFim').value=fim;const ret=fim?somarDiasInclusivosISO(fim,2):'';if($('feriasRetorno'))$('feriasRetorno').value=ret;validarCadastroFerias();atualizarSaldoFeriasFormulario()}
+function calcularDatasFerias(){const inicio=$('feriasInicio')?.value||'',dias=Number($('feriasDias')?.value||0),fim=somarDiasInclusivosISO(inicio,dias);if($('feriasFim'))$('feriasFim').value=fim;const ret=fim?somarDiasInclusivosISO(fim,2):'';if($('feriasRetorno'))$('feriasRetorno').value=ret;validarCadastroFerias();atualizarSaldoFeriasFormulario();vpCalSincronizarManual()}
 function ehFeriasImportada(r){
   const origem=normalizarTexto(r?.origem||'');
   return origem==='planilha'||origem.includes('planilha');
@@ -836,45 +826,21 @@ function aprovacaoRHConfirmada(r){
   return ['APROVADO','PROGRAMADO','APROVADO PELO RH'].includes(base)
 }
 function statusFeriasControle(r,ref){
-  // v6.10.14 — motor único de status usado por Férias, Dashboard, Efetivo e Registros.
-  const referencia=dataISOFlex(ref||$('dataPainel')?.value||hoje())||hoje();
-  const item=normalizarProgramacaoFerias(r);if(!item?.inicio)return'';
-  const inicio=dataISOFlex(item.inicio),fim=dataISOFlex(item.fim)||somarDiasInclusivosISO(inicio,item.dias||30);
-  const raw=String(item.status_aprovacao||'PRÉ-PROGRAMADO').trim();
-  const base=statusPlanilhaParaApp(raw);
-
-  // Estados administrativos finais nunca viram férias por causa da data.
-  if(['CANCELADO','NÃO APROVADO','REPROGRAMAR'].includes(base))return base;
-
-  // O período efetivamente programado prevalece para férias válidas.
-  if(inicio&&fim&&referencia>=inicio&&referencia<=fim)return'EM FÉRIAS';
-  if(fim&&referencia>fim)return'REALIZADO';
-
-  const ante=diferencaDiasISO(referencia,inicio);
-  if(ante===null)return'PRÉ-PROGRAMADO';
-
-  // Programações importadas representam a matriz oficial já existente: preservar a situação da planilha.
-  if(ehFeriasImportada(item)){
-    if(base==='REALIZADO')return'REALIZADO';
-    if(base==='PROGRAMADO')return'PROGRAMADO';
-    if(base==='ALERTA PARA ENVIAR AO RH')return'ALERTA PARA ENVIAR AO RH';
-    if(base==='AGUARDANDO APROVAÇÃO RH')return'AGUARDANDO APROVAÇÃO RH';
-    if(base==='APROVAÇÃO RH PENDENTE')return'APROVAÇÃO RH PENDENTE';
-    return base==='A PROGRAMAR'?'PRÉ-PROGRAMADO':base==='PRÉ-PROGRAMADO'?'PRÉ-PROGRAMADO':'PRÉ-PROGRAMADO';
-  }
-
-  // Novas programações do aplicativo seguem o fluxo automático combinado.
-  const aprovado=aprovacaoRHConfirmada(item);
-  // v6.10.37 — aprovação antecipada do RH é válida em qualquer antecedência.
-  // Os marcos de 60/50 dias continuam como alertas de fluxo, não como trava.
-  if(aprovado&&ante>=1)return'PROGRAMADO';
-  if(ante>60)return'PRÉ-PROGRAMADO';
-  if(ante>=51&&ante<=60)return'ALERTA PARA ENVIAR AO RH';
-  if(ante>=44&&ante<=50)return aprovado?'APROVADO':'AGUARDANDO APROVAÇÃO RH';
-  if(ante>=1&&ante<=43)return aprovado?'PROGRAMADO':'APROVAÇÃO RH PENDENTE';
-  return aprovado?'PROGRAMADO':'PRÉ-PROGRAMADO';
+ const referencia=dataISOFlex(ref||$('dataPainel')?.value||hoje())||hoje(),item=normalizarProgramacaoFerias(r);if(!item?.inicio)return'';
+ const inicio=item.inicio,fim=item.fim||somarDiasInclusivosISO(inicio,item.dias||30),base=statusPlanilhaParaApp(item.status_aprovacao);
+ if(['CANCELADO','NÃO APROVADO','REPROGRAMAR'].includes(base))return base;
+ // Apenas confirmação explícita ou registro oficial legado de gozo/realização.
+ const confirmado=aprovacaoRHConfirmada(item)||base==='REALIZADO'||(ehFeriasImportada(item)&&base==='PROGRAMADO')||normalizarTexto(item.origem)==='registro';
+ if(confirmado){if(referencia>fim)return'REALIZADO';if(referencia>=inicio)return'EM FÉRIAS';return'PROGRAMADO'}
+ if(inicio<=referencia)return'APROVAÇÃO RH PENDENTE';
+ // Aprovação interna explícita: não voltar a PRÉ-PROGRAMADO pela antecedência.
+ if(String(item.status_aprovacao||'').trim().toUpperCase()==='AGUARDANDO APROVAÇÃO RH')return'AGUARDANDO APROVAÇÃO RH';
+ const ante=diferencaDiasISO(referencia,inicio);
+ if(ehFeriasImportada(item)&&['ALERTA PARA ENVIAR AO RH','AGUARDANDO APROVAÇÃO RH','APROVAÇÃO RH PENDENTE'].includes(base))return base;
+ if(ante>60)return'PRÉ-PROGRAMADO';
+ if(ante>=51)return'ALERTA PARA ENVIAR AO RH';if(ante>=44)return'AGUARDANDO APROVAÇÃO RH';
+ return'APROVAÇÃO RH PENDENTE';
 }
-
 function diasAntecedenciaFerias(inicio,ref){return diferencaDiasISO(dataISOFlex(ref||$('dataPainel')?.value||hoje())||hoje(),dataISOFlex(inicio))}
 function adicionarAnosISO(data,anos){const iso=dataISOFlex(data);if(!iso)return'';const d=new Date(`${iso}T12:00:00`);if(Number.isNaN(d.getTime()))return'';d.setFullYear(d.getFullYear()+Number(anos||0));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function cicloPorReferencia(dataAdmissao,ref){
@@ -887,16 +853,16 @@ function cicloPorReferencia(dataAdmissao,ref){
 }
 function cicloAquisitivoFerias(r){return cicloPorReferencia(r?.data_admissao||dadosEfetivoFerias(r)?.data_admissao,r?.inicio||$('dataPainel')?.value||hoje())}
 function conflitoFerias(r,idIgnorar){
-  const funcao=normalizarTexto(r?.funcao_colaborador||r?.funcao||''),inicio=dataISOFlex(r?.inicio),fim=dataISOFlex(r?.fim);
-  if(!funcao||!inicio||!fim)return[];
-  return programacaoFerias.map(dadosEfetivoFerias).filter(Boolean).filter(x=>String(x.id||'')!==String(idIgnorar||'')&&normalizarTexto(x.funcao_colaborador||x.funcao||'')===funcao&&dataISOFlex(x.inicio)<=fim&&dataISOFlex(x.fim)>=inicio&&!['REALIZADO','CANCELADO'].includes(statusFeriasControle(x,$('dataPainel')?.value||hoje())));
+ const c=colaboradorDaProgramacaoFerias(r);
+ return VP.conflitosProgramados({...r,id:idIgnorar??r.id,pessoa:vpPessoa(c||{colaborador_id:r.colaborador_id,matricula:r.matricula,nome_completo:r.nome_completo}),funcao:c?.funcao||r.funcao_colaborador||r.funcao,funcao_colaborador:c?.funcao||r.funcao_colaborador||r.funcao},vpExistentes());
 }
 function alertaLimiteConcessao(r){const ciclo=cicloAquisitivoFerias(r),dias=diferencaDiasISO($('dataPainel')?.value||hoje(),ciclo?.limite);if(dias===null)return'';if(dias<0)return`CONCESSIVO VENCIDO HÁ ${Math.abs(dias)} DIA(S)`;if(dias<=30)return`CONCESSIVO URGENTE • ${dias} DIA(S) PARA O LIMITE`;if(dias<=60)return`CONCESSIVO CRÍTICO • ${dias} DIA(S) PARA O LIMITE`;if(dias<=90)return`CONCESSIVO EM ALERTA • ${dias} DIA(S)`;if(dias<=120)return`PLANEJAR PRÓXIMO CICLO • ${dias} DIA(S)`;return''}
 
 function fecharEditorLateralFerias(){const area=document.getElementById('vacationFormArea');area?.classList.remove('vacation-edit-drawer');document.body.classList.remove('vacation-drawer-open')}
-function limparFormFerias(){editandoFeriasId=null;cicloProgramacaoSelecionado=null;chaveFormFerias='';$('feriasFaltas').value='0';$('feriasDireito').value='30 dias';$('feriasPeriodo').innerHTML='<option value="">Selecione o colaborador</option>';$('feriasPeriodo').disabled=false;$('feriasConcordancia').checked=false;$('resumoSaldoFeriasCadastro').textContent='Selecione o colaborador e o período para consultar o saldo.';$('feriasColaborador').disabled=false;$('feriasInicio').disabled=false;$('feriasDias').disabled=false;$('feriasAbono').disabled=false;$('btnSalvarFerias').disabled=false;$('feriasInicio').removeAttribute('min');['feriasColaborador','feriasMatricula','feriasArea','feriasFuncao','feriasAdmissao','feriasInicio','feriasFim','feriasRetorno','feriasObservacao'].forEach(id=>{if($(id))$(id).value=''});$('feriasDias').value='30';$('feriasAbono').value='NÃO';$('feriasDecimo').value='NÃO';$('alertaCadastroFerias').classList.add('hidden');$('alertaCadastroFerias').innerHTML='';$('tituloFormFerias').textContent='Cadastrar programação';$('btnSalvarFerias').textContent='Salvar como PRÉ-PROGRAMADO';$('btnCancelarFerias').classList.add('hidden');fecharEditorLateralFerias()}
-function editarProgramacaoFerias(id){if(!exigirPermissao('ferias_editar'))return;const r=programacaoFerias.find(x=>String(x.id)===String(id));if(!r)return;const protegido=['REALIZADO','EM FÉRIAS'].includes(statusFeriasControle(r,hoje()));const d=dadosEfetivoFerias(r);const areaForm=document.getElementById('vacationFormArea');areaForm?.classList.remove('hidden');areaForm?.classList.add('vacation-edit-drawer');document.body.classList.add('vacation-drawer-open');editandoFeriasId=r.id;cicloProgramacaoSelecionado=cicloRegistroFerias(colaboradorDaProgramacaoFerias(r)||r,r);chaveFormFerias='';$('feriasColaborador').disabled=true;$('feriasInicio').disabled=protegido;$('feriasDias').disabled=protegido;$('feriasAbono').disabled=protegido;$('btnSalvarFerias').disabled=protegido;$('feriasConcordancia').checked=!!r.concordancia_fracionamento;$('feriasColaborador').value=String(d.colaborador_id||'');preencherDadosFerias();$('feriasInicio').value=dataISOFlex(d.inicio);$('feriasDias').value=String(diasInclusivosISO(d.inicio,d.fim)||d.dias||30);$('feriasAbono').value=temAbonoFerias(d)?'SIM':'NÃO';$('feriasDecimo').value=d.decimo_terceiro||'NÃO';$('feriasObservacao').value=d.observacao||'';carregarFaltasFormularioFerias(false);calcularDatasFerias();$('tituloFormFerias').textContent='Editar / reprogramar férias';$('btnSalvarFerias').textContent='Salvar alterações e enviar ao RH';$('btnCancelarFerias').classList.remove('hidden');setTimeout(()=>$('feriasInicio')?.focus(),50)}
+function limparFormFerias(){editandoFeriasId=null;cicloProgramacaoSelecionado=null;chaveFormFerias='';$('feriasFaltas').value='0';$('feriasDireito').value='30 dias';$('feriasPeriodo').innerHTML='<option value="">Selecione o colaborador</option>';$('feriasPeriodo').disabled=false;$('feriasConcordancia').checked=false;$('resumoSaldoFeriasCadastro').textContent='Selecione o colaborador e o período para consultar o saldo.';$('feriasColaborador').disabled=false;$('feriasInicio').disabled=false;$('feriasDias').disabled=false;$('feriasAbono').disabled=false;$('btnCorrigirAbonoFerias').classList.add('hidden');$('btnSalvarFerias').disabled=false;$('btnSalvarFerias').classList.toggle('hidden',!temPermissao('ferias_cadastrar'));$('feriasInicio').removeAttribute('min');['feriasColaborador','feriasMatricula','feriasArea','feriasFuncao','feriasAdmissao','feriasInicio','feriasFim','feriasRetorno','feriasObservacao'].forEach(id=>{if($(id))$(id).value=''});$('feriasDias').value='30';$('feriasAbono').value='NÃO';$('feriasDecimo').value='NÃO';$('alertaCadastroFerias').classList.add('hidden');$('alertaCadastroFerias').innerHTML='';$('tituloFormFerias').textContent='Cadastrar programação';$('btnSalvarFerias').textContent='Salvar como PRÉ-PROGRAMADO';$('btnCancelarFerias').classList.add('hidden');fecharEditorLateralFerias();vpCalSincronizarManual()}
+function editarProgramacaoFerias(id){if(!exigirPermissao('ferias_editar'))return;const r=programacaoFerias.find(x=>String(x.id)===String(id));if(!r)return;if(!programacaoPertenceEfetivoAtivo(r)){alert('Registro de colaborador fora do efetivo ativo: somente consulta.');return;}const protegido=['REALIZADO','EM FÉRIAS'].includes(statusFeriasControle(r,hoje()));const d=dadosEfetivoFerias(r);const areaForm=document.getElementById('vacationFormArea');areaForm?.classList.remove('hidden');areaForm?.classList.add('vacation-edit-drawer');document.body.classList.add('vacation-drawer-open');editandoFeriasId=r.id;cicloProgramacaoSelecionado=cicloRegistroFerias(colaboradorDaProgramacaoFerias(r)||r,r);chaveFormFerias='';$('feriasColaborador').disabled=true;$('feriasInicio').disabled=protegido;$('feriasDias').disabled=protegido;$('feriasAbono').disabled=false;$('btnCorrigirAbonoFerias').classList.toggle('hidden',!protegido);$('btnSalvarFerias').disabled=protegido;$('btnSalvarFerias').classList.toggle('hidden',protegido);$('feriasConcordancia').checked=!!r.concordancia_fracionamento;$('feriasColaborador').value=String(d.colaborador_id||'');preencherDadosFerias();$('feriasInicio').value=dataISOFlex(d.inicio);$('feriasDias').value=String(diasInclusivosISO(d.inicio,d.fim)||d.dias||30);$('feriasAbono').value=temAbonoFerias(d)?'SIM':'NÃO';$('feriasDecimo').value=d.decimo_terceiro||'NÃO';$('feriasObservacao').value=d.observacao||'';carregarFaltasFormularioFerias(false);calcularDatasFerias();$('tituloFormFerias').textContent=protegido?'Ajustar faltas / abono (datas preservadas)':'Editar / reprogramar férias';$('btnSalvarFerias').textContent='Salvar alterações e enviar ao RH';$('btnCancelarFerias').classList.remove('hidden');setTimeout(()=>$('feriasInicio')?.focus(),50)}
 function iniciarProgramacaoColaborador(id,indiceCiclo=null){
+  if(!colaboradores.some(c=>String(c.id)===String(id)&&feriasColaboradorAtivo(c))){alert('Colaborador não pertence ao efetivo ativo.');return}
   if(!exigirPermissao('ferias_cadastrar','Usuário sem permissão para programar férias.'))return;
   // v6.10.41 — ao programar a partir de Pendências, preserva a posição atual da rolagem.
   // Só troca para a página Férias quando a chamada vier de outra página; dentro de Férias não volta ao topo.
@@ -932,7 +898,7 @@ function iniciarProgramacaoColaborador(id,indiceCiclo=null){
   if(campo){
     if(cicloProgramacaoSelecionado?.inicioConcessao)campo.min=cicloProgramacaoSelecionado.inicioConcessao;
     else campo.removeAttribute('min');
-    setTimeout(()=>{try{campo.focus({preventScroll:true})}catch(_){campo.focus()}if(jaNaPaginaFerias)window.scrollTo({top:scrollAtual,left:0,behavior:'auto'})},50);
+    setTimeout(()=>{try{$('vpCalManual').focus({preventScroll:true})}catch(_){campo.focus()}if(jaNaPaginaFerias)window.scrollTo({top:scrollAtual,left:0,behavior:'auto'})},50);
   }
 }
 async function registrarHistoricoFerias(programacaoId,acao,statusAnterior,statusNovo,observacao=''){
@@ -1020,6 +986,32 @@ async function gravarDireitoFeriasSomente(){
  await carregarProgramacaoFeriasNuvem();atualizarSaldoFeriasFormulario();renderizarPendenciasFerias();alert('Faltas do período aquisitivo atualizadas.');
 }
 
+// Correção factual do abono já concedido, sem reprogramação ou mudança de aprovação.
+async function corrigirAbonoFerias(){
+ if(!exigirPermissao('ferias_editar'))return;
+ const atual=programacaoFerias.find(r=>String(r.id)===String(editandoFeriasId)),c=colaboradorFeriasSelecionado(),ciclo=cicloFormularioFerias();
+ if(!atual||!c||!ciclo||!programacaoPertenceEfetivoAtivo(atual)||!['EM FÉRIAS','REALIZADO'].includes(statusFeriasControle(atual,hoje())))return alert('Registro não elegível para ajuste de abono.');
+ if(!db||!estaOnline()||!direitosFeriasOnline)return alert('Sincronize o sistema antes de corrigir.');
+ const f=faltasCicloFerias(c,ciclo),novo=$('feriasAbono').value==='SIM';
+ if(String(f)!==$('feriasFaltas').value)return alert('Salve primeiro a correção de faltas ou restaure o valor anterior.');
+ if(temAbonoFerias(atual)===novo)return alert('O abono não foi alterado.');
+ const r=resumoSaldoFerias(c,ciclo,atual.id),dias=diasInclusivosISO(atual.inicio,atual.fim);
+ if(novo&&(r.abonos||!r.direito))return alert('Abono duplicado ou sem direito neste período.');
+ const saldo=r.saldo-dias-(novo?r.direito/3:0),erro=validarParcelasFerias([...r.tamanhos,dias],r.direito,r.abono+(novo?r.direito/3:0));
+ if(erro)return alert(erro);
+ const motivo=prompt('Informe o motivo da correção do abono, conforme documentação do RH:');if(!motivo?.trim())return;
+ if(!confirm('Corrigir o abono para '+(novo?'SIM ('+r.direito/3+' dias)':'NÃO')+'? Saldo do período: '+saldo+' dias. As datas e a aprovação serão preservadas.'))return;
+ const btn=$('btnCorrigirAbonoFerias');btn.disabled=true;
+ try{
+  const {error}=await db.rpc('xcmg_ferias_corrigir_abono_v132',{p_id:atual.id,p_colaborador:c.id,p_periodo:ciclo.inicio,p_abono:novo,p_abono_anterior:temAbonoFerias(atual),p_usuario:usuarioAtual?.nome||usuarioAtual?.login||'Usuário',p_motivo:motivo.trim()});
+  if(error)throw error;
+  vpSugestoes=vpSugestoes.filter(s=>String(s.colaborador_id)!==String(c.id)||s.periodo!==ciclo.inicio);
+  vpSemVaga=vpSemVaga.filter(s=>String(s.colaborador_id)!==String(c.id)||s.periodo!==ciclo.inicio);
+  limparFormFerias();await carregarProgramacaoFeriasNuvem();renderizarProgramacaoFerias();atualizarDashboard();vpRender();
+  alert('Abono corrigido. Datas e situação preservadas. Gere novamente o planejamento para atualizar os saldos.');
+ }catch(e){alert('Não foi possível atualizar o abono. Confira a migração v6.13.2 e a conexão: '+e.message)}finally{btn.disabled=false}
+}
+
 // v6.6: alerta concessivo por saldo, sem impedir aquisição de novos períodos.
 function alertaLegalSaldoFerias(c,ciclo,ref=hoje()){
  if(!c||!ciclo)return null;
@@ -1047,7 +1039,7 @@ function atualizarSaldoFeriasFormulario(){
  if($('feriasFaltas').value===''||!Number.isInteger(f)||f<0||f>366){el.textContent='Informe uma quantidade válida de faltas.';return}
  const r=resumoSaldoFerias(c,ciclo,editandoFeriasId,f),dias=Number($('feriasDias').value)||0,abonoNovo=$('feriasAbono').value==='SIM'&&!r.abonos?r.direito/3:0,restante=r.saldo-dias-abonoNovo;
  $('feriasDireito').value=r.direito+' dias';
- $('feriasAbono').options[1].textContent='SIM — '+r.direito/3+' dias';
+ $('feriasAbono').options[1].textContent='SIM — '+r.direito/3+' dias'; // valor fixo SIM no HTML
  const erro=validarParcelasFerias([...r.tamanhos,dias],r.direito,r.abono+abonoNovo);
  el.innerHTML=`<strong>Resumo do período aquisitivo</strong><div>Fim do concessivo: <b>${dataBR(ciclo.limite)}</b></div><div style="display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:4px"><span>Direito efetivo: <b>${r.direito} dias</b></span><span>Redução: <b>${30-r.direito} dias</b></span><span>Já programados (outras parcelas): <b>${r.gozados} dias</b></span><span>Abono total: <b>${r.abono+abonoNovo} dias</b></span><span>Saldo após programação: <b style="color:${restante<0?'#f87171':'#4ade80'}">${restante} dias</b></span></div>${erro&&dias>0?'<div style="color:#fbbf24">'+escapar(erro)+'</div>':''}${!r.direito?'<div>Sem direito a férias neste período. Utilize Salvar somente faltas.</div>':''}`;
 }
@@ -1058,14 +1050,15 @@ async function salvarFeriasManual(){
  if(!c||!ciclo||!inicio||!fim||!Number.isInteger(dias)||dias<1||$('feriasFaltas').value===''||!Number.isInteger(f)||f<0||f>366){alert('Informe colaborador, período, início, dias e faltas válidos.');return}
  if(!db||!estaOnline()||!direitosFeriasOnline){alert('Execute a migração v6.12.94 no Supabase e conecte-se antes de salvar.');return}
  const atual=editandoFeriasId?programacaoFerias.find(r=>String(r.id)===String(editandoFeriasId)):null;
- if(editandoFeriasId&&(!atual||['REALIZADO','EM FÉRIAS'].includes(statusFeriasControle(atual,hoje())))){alert('Para férias realizadas ou em andamento, utilize Salvar somente faltas.');return}
+ if(editandoFeriasId&&(!atual||['REALIZADO','EM FÉRIAS'].includes(statusFeriasControle(atual,hoje())))){alert('Para férias realizadas ou em andamento, utilize Salvar somente faltas ou Salvar correção de abono.');return}
+ if(inicio<=hoje()){alert('Informe uma data futura para a pré-programação.');return}
  if(inicio<ciclo.inicioConcessao||fim>ciclo.limite){alert('O gozo integral deve estar dentro do período concessivo selecionado.');return}
  const escala=validarInicioFeriasNaEscala(c,inicio);if(!escala.valido){alert(escala.mensagem);return}
  const r=resumoSaldoFerias(c,ciclo,editandoFeriasId,f),abono=$('feriasAbono').value==='SIM';
  if(abono&&(r.abonos||!r.direito)){alert('Abono já registrado ou sem direito neste período.');return}
  const erro=validarParcelasFerias([...r.tamanhos,dias],r.direito,r.abono+(abono?r.direito/3:0));if(erro){alert(erro);return}
  if(r.parcelas||dias+(abono?r.direito/3:0)<r.direito){if(!$('feriasConcordancia').checked){alert('Confirme a concordância do colaborador com o fracionamento.');return}}
- const avisos=[];if(conflitoFerias({funcao:c.funcao,inicio,fim},editandoFeriasId).length)avisos.push('Conflito de função');const ante=diasAntecedenciaFerias(inicio);if(ante>=0&&ante<60)avisos.push('Antecedência abaixo de 60 dias');
+ const avisos=vpAvisosManual(c,inicio,fim,editandoFeriasId);const ante=diasAntecedenciaFerias(inicio);if(ante>=0&&ante<60)avisos.push('Antecedência abaixo de 60 dias');
  const antigos=alertaPeriodosAnterioresFerias(c,ciclo).filter(x=>x.ciclo.indice>=qtdFeriasForaSistema(c));if(antigos.length)avisos.push('Período anterior com saldo pendente');
  if(f!==faltasCicloFerias(c,ciclo))avisos.push('Alteração de faltas injustificadas');
  let motivo='';if(avisos.length){motivo=prompt(avisos.join(' • ')+'\nInforme a justificativa:')?.trim()||'';if(!motivo)return}
@@ -1074,21 +1067,42 @@ async function salvarFeriasManual(){
  const btn=$('btnSalvarFerias');btn.disabled=true;
  try{const {error}=await db.rpc('xcmg_ferias_salvar_v94',{p_colaborador:c.id,p_periodo:ciclo.inicio,p_faltas:f,p_programacao:payload,p_id:editandoFeriasId||null,p_usuario:usuarioAtual?.nome||usuarioAtual?.login||'Usuário',p_motivo:motivo});
  if(error)throw error;
- $('statusCadastroFerias').textContent='Programação salva. Aguardando aprovação do RH.';limparFormFerias();await carregarProgramacaoFeriasNuvem();renderizarProgramacaoFerias();atualizarDashboard();
+ if(r.saldo-dias-(abono?r.direito/3:0)===0)vpSemVaga=vpSemVaga.filter(s=>String(s.colaborador_id)!==String(c.id)||s.periodo!==ciclo.inicio);
+ $('statusCadastroFerias').textContent='Pré-programação salva. Confirme em Planejamento após aprovação do RH.';limparFormFerias();await carregarProgramacaoFeriasNuvem();if(vpTab!=='planejamento'){if(!vpSugestoes.length)$('vpAno').value=inicio.slice(0,4);vpSelecionarTab('planejamento')}renderizarProgramacaoFerias();atualizarDashboard();
  }catch(e){alert('Não foi possível salvar as férias: '+e.message)}finally{btn.disabled=false}
 }
+// v6.12.97 — confirmação de férias futuras ou já iniciadas, sem alterar as datas.
+function tipoConfirmacaoFerias(r,ref=hoje()){
+  const ini=dataISOFlex(r?.inicio),fim=dataISOFlex(r?.fim),data=dataISOFlex(ref);
+  if(!ini||!fim||!data||fim<ini||aprovacaoRHConfirmada(r))return '';
+  const st=statusFeriasControle(r,data);
+  if(!['PRÉ-PROGRAMADO','A PROGRAMAR','ALERTA PARA ENVIAR AO RH','AGUARDANDO APROVAÇÃO RH','APROVAÇÃO RH PENDENTE'].includes(st))return '';
+  return ini>data?'futura':fim>=data?'em_andamento':'encerrada';
+}
 async function alterarStatusFerias(id,novo){
-  const permissao=['APROVADO','PROGRAMADO','NÃO APROVADO'].includes(novo)?'ferias_aprovar':'ferias_editar';
+  if(novo==='PROGRAMADO')novo='APROVADO';
+  const parcial=novo==='AGUARDANDO APROVAÇÃO RH';
+  const permissao=parcial||['APROVADO','PROGRAMADO','NÃO APROVADO'].includes(novo)?'ferias_aprovar':'ferias_editar';
   if(!exigirPermissao(permissao,'Usuário sem permissão para esta ação.'))return;
   const atual=programacaoFerias.find(r=>String(r.id)===String(id));if(!atual)return;
-  const situacao=statusFeriasControle(atual),ante=diasAntecedenciaFerias(atual.inicio);
+  if(!programacaoPertenceEfetivoAtivo(atual)){alert('Colaborador fora do efetivo ativo.');return}
+  let avisosConfirmacao='';
+  const situacao=statusFeriasControle(atual,hoje()),ante=diasAntecedenciaFerias(atual.inicio,hoje()),tipoConfirmacao=tipoConfirmacaoFerias(atual);
   if(['REALIZADO','EM FÉRIAS'].includes(situacao)){alert('Férias em andamento ou realizadas não podem ter o status alterado.');return}
-  if(novo==='APROVADO'){
-    if(!(ante>=1)){alert('A aprovação do RH só pode ser confirmada para férias com início futuro.');return}
-    const baseEfetivo=Array.isArray(colaboradores)?colaboradores:[];
-    const colaborador=baseEfetivo.find(c=>String(c.id||'')===String(atual.colaborador_id||''))||baseEfetivo.find(c=>String(c.matricula||'').trim()===String(atual.matricula||'').trim());
+  if(novo==='APROVADO'||parcial){
+    if(parcial&&String(atual.status_aprovacao||'').trim().toUpperCase()==='AGUARDANDO APROVAÇÃO RH'){alert('Esta programação já aguarda a aprovação do RH.');return}
+    if(parcial&&tipoConfirmacao!=='futura'){alert('A análise interna é destinada às férias futuras ainda não confirmadas pelo RH.');return}
+    if(!['futura','em_andamento'].includes(tipoConfirmacao)){alert('Registro não elegível para esta confirmação. Para férias encerradas, utilize Confirmar férias realizadas, se houver comprovação.');return}
+    if(!db||!estaOnline()){alert('Conecte-se ao Supabase para confirmar as férias.');return}
+    const colaborador=colaboradorDaProgramacaoFerias(atual);
+    if(!colaborador){alert('Vincule o colaborador ao Efetivo antes de confirmar.');return}
     if(colaborador){
-      const cx=cicloRegistroFerias(colaborador,atual);if(cx){const r=resumoSaldoFerias(colaborador,cx);const erro=validarParcelasFerias(r.tamanhos,r.direito,r.abono);if(erro||r.abonos>1){alert(erro||'Abono duplicado.');return}}
+      const v=vpValidarSalva({...atual,pessoa:vpPessoa(colaborador),grupo:VP.grupo(colaborador.funcao),funcao:colaborador.funcao,funcao_colaborador:colaborador.funcao,turma:colaborador.turma},vpExistentes());
+      if(v.erros.length){alert('Corrija antes de confirmar: '+v.erros.join(' • '));return}
+      if(v.avisos.length)avisosConfirmacao='\n\nAlertas do planejamento: '+v.avisos.join(' • ');
+      const escala=validarInicioFeriasNaEscala(colaborador,atual.inicio);if(!escala.valido){alert(escala.mensagem);return}
+      if(vpFeriadoProximo(atual.inicio)){alert('A data de início antecede um feriado cadastrado em até dois dias. Edite a pré-programação antes de confirmar.');return}
+      const cx=cicloRegistroFerias(colaborador,atual);if(cx?.limite&&(atual.fim>cx.limite||atual.inicio<cx.inicioConcessao)){alert('O gozo integral deve estar dentro do período concessivo.');return}if(cx){const r=resumoSaldoFerias(colaborador,cx);const erro=validarParcelasFerias(r.tamanhos,r.direito,r.abono);if(erro||r.abonos>1){alert(erro||'Abono duplicado.');return}}
       const ini=dataISOFlex(atual.inicio),adm=dataISOFlex(colaborador.data_admissao);
       let cicloDaData=null;
       // v6.10.40: a aprovação é validada pelo ciclo em que a DATA DAS FÉRIAS realmente se encaixa.
@@ -1113,15 +1127,25 @@ async function alterarStatusFerias(id,novo){
       for(let i=0;i<cicloDaData.indice;i++)if(!consumidos.has(i))anterioresAbertos.push(i);
       if(anterioresAbertos.length){
         const cicloAnt=cicloFeriasPorIndice(adm,anterioresAbertos[0]);
-        if(!confirm(`A data ${dataBR(ini)} está válida para o período ${dataBR(cicloDaData.inicio)} a ${dataBR(cicloDaData.fim)}.\n\nExiste período anterior sem férias registradas no sistema (${dataBR(cicloAnt.inicio)} a ${dataBR(cicloAnt.fim)}). Isso pode indicar férias realizadas em outra turma.\n\nDeseja aprovar mesmo assim?`))return;
+        if(!confirm(`A data ${dataBR(ini)} está válida para o período ${dataBR(cicloDaData.inicio)} a ${dataBR(cicloDaData.fim)}.\n\nExiste período anterior sem férias registradas no sistema (${dataBR(cicloAnt.inicio)} a ${dataBR(cicloAnt.fim)}). Isso pode indicar férias realizadas em outra turma.\n\nDeseja confirmar mesmo assim?`))return;
       }
     }
   }
   const statusPersistir=novo==='PROGRAMADO'?'APROVADO':novo;
   let observacao='';
   if(statusPersistir==='APROVADO'){
-    if(!confirm(`Confirmar que o RH APROVOU as férias de ${atual.nome_completo||'este colaborador'}?`))return;
-    observacao=`RH aprovado manualmente com ${ante} dia(s) de antecedência.`
+    if(!colaboradorDaProgramacaoFerias(atual)){alert('Vincule o colaborador ao Efetivo antes de confirmar.');return}
+    if(tipoConfirmacao==='em_andamento'){
+      if(!confirm(`As férias de ${atual.nome_completo||'este colaborador'} já iniciaram (${dataBR(atual.inicio)} a ${dataBR(atual.fim)}). Confirme somente se o RH já autorizou esse período e houver comprovação de que o colaborador está usufruindo as férias. As datas serão mantidas. Deseja confirmar?${avisosConfirmacao}`))return;
+      const motivo=(prompt('Informe a referência da autorização do RH ou o motivo do registro tardio da confirmação:')||'').trim();if(!motivo)return;
+      observacao=`Confirmação manual registrada após o início das férias (registro em ${dataBR(hoje())}). Comprovação/justificativa: ${motivo}`;
+    }else{
+      if(!confirm(`Confirmar que o RH APROVOU as férias de ${atual.nome_completo||'este colaborador'}, inclusive a conferência do direito, feriados e repouso semanal remunerado?${avisosConfirmacao}`))return;
+      observacao=`RH aprovado manualmente com ${ante} dia(s) de antecedência.`;
+    }
+  }else if(parcial){
+    if(!confirm(`Confirmar que a data de férias de ${atual.nome_completo||'este colaborador'} foi analisada e aprovada internamente?\n\nA programação ficará AGUARDANDO APROVAÇÃO RH. Nenhuma data ou quantidade de dias será alterada.${avisosConfirmacao}`))return;
+    observacao='Programação parcial confirmada: data analisada e aprovada internamente, aguardando aprovação do RH.';
   }else if(['NÃO APROVADO','CANCELADO'].includes(statusPersistir)){
     observacao=(prompt(`Informe o motivo para ${statusPersistir==='CANCELADO'?'cancelar':'não aprovar'}:`)||'').trim();if(!observacao)return
   }
@@ -1136,16 +1160,20 @@ A programação será retirada da lista ativa e o colaborador voltará para A PR
     const {error}=await db.from(FERIAS_TABLE).update(dadosCancelamento).eq('id',id);
     if(error){alert(`Não foi possível cancelar as férias. ${error.message||''}`);return}
     await registrarHistoricoFerias(id,'CANCELADO',anterior,'CANCELADO',observacao);
+    vpCanceladas=[...vpCanceladas.filter(r=>String(r.id)!==String(id)),{...atual,...dadosCancelamento}];gravarLocal(VP_CANCEL_KEY,vpCanceladas);
     programacaoFerias=programacaoFerias.filter(r=>String(r.id)!==String(id));
     gravarLocal(FERIAS_KEY,programacaoFerias);
     await carregarProgramacaoFeriasNuvem();renderizarProgramacaoFerias();renderizarPendenciasFerias();atualizarDashboard();
     alert('Férias canceladas. O colaborador voltou para A PROGRAMAR e está liberado para uma nova programação.');
     return;
   }
-  const dados={status_aprovacao:statusPersistir,atualizado_em:new Date().toISOString(),justificativa_conflito:observacao||atual.justificativa_conflito||'',aprovado_por:statusPersistir==='APROVADO'?(usuarioAtual?.nome||usuarioAtual?.login||'Usuário'):'',aprovado_em:statusPersistir==='APROVADO'?new Date().toISOString():null};
-  const {error}=await db.from(FERIAS_TABLE).update(dados).eq('id',id);if(error){alert('Não foi possível alterar o status.');return}
-  await registrarHistoricoFerias(id,statusPersistir==='APROVADO'?'APROVAÇÃO RH CONFIRMADA':statusPersistir,anterior,statusPersistir,observacao);
-  await carregarProgramacaoFeriasNuvem();renderizarProgramacaoFerias();atualizarDashboard()
+  const dados={status_aprovacao:statusPersistir,atualizado_em:new Date().toISOString(),justificativa_conflito:[atual.justificativa_conflito,observacao].filter(Boolean).join(' | '),aprovado_por:statusPersistir==='APROVADO'?(usuarioAtual?.nome||usuarioAtual?.login||'Usuário'):'',aprovado_em:statusPersistir==='APROVADO'?new Date().toISOString():null};
+  const {data:gravado,error}=await db.from(FERIAS_TABLE).update(dados).eq('id',id).eq('status_aprovacao',anterior).select('id,status_aprovacao').maybeSingle();if(error||!gravado){alert('Não foi possível alterar o status. '+(error?.message||'Registro alterado por outro usuário; atualize a tela.'));return}
+  programacaoFerias=programacaoFerias.map(r=>String(r.id)===String(id)?{...r,...dados}:r);gravarLocal(FERIAS_KEY,programacaoFerias);
+  const historicoOk=await registrarHistoricoFerias(id,statusPersistir==='APROVADO'?'APROVAÇÃO RH CONFIRMADA':parcial?'PROGRAMAÇÃO PARCIAL CONFIRMADA':statusPersistir,anterior,statusPersistir,observacao);
+  await carregarProgramacaoFeriasNuvem();renderizarProgramacaoFerias();atualizarDashboard();
+  if(parcial)alert('Programação parcial confirmada. Aguardando aprovação do RH.'+(historicoOk?'':' Atenção: o status foi gravado, mas o histórico separado não pôde ser registrado.'));
+  if(statusPersistir==='APROVADO')alert((tipoConfirmacao==='em_andamento'?'Férias confirmadas. A situação agora é EM FÉRIAS.':'Férias confirmadas pelo RH. A situação agora é PROGRAMADO.')+(historicoOk?'':' Atenção: a confirmação foi gravada, mas o histórico separado não pôde ser registrado.'));
 }
 function somarDiasCalendarioISO(data,dias){
   const iso=dataISOFlex(data),qtd=Number.parseInt(dias,10);if(!iso||!Number.isInteger(qtd))return'';
@@ -1165,10 +1193,7 @@ function indiceCicloFeriasDaData(dataAdmissao,dataFerias){
   for(let i=0;i<80;i++){const ciclo=cicloFeriasPorIndice(adm,i);if(!ciclo)break;if(ini>=ciclo.inicioConcessao&&ini<=ciclo.limite)return i;if(ini<ciclo.inicioConcessao)break}
   return null;
 }
-function colaboradorDaProgramacaoFerias(r){
-  const id=String(r?.colaborador_id||''),mat=String(r?.matricula||'').trim();
-  return (Array.isArray(colaboradores)?colaboradores:[]).find(c=>(id&&String(c.id||'')===id)||(mat&&String(c.matricula||'').trim()===mat))||null;
-}
+function colaboradorDaProgramacaoFerias(r){return resolverColaboradorFerias(r)}
 function chaveCicloProgramacaoFerias(r){
   const c=colaboradorDaProgramacaoFerias(r),adm=dataISOFlex(c?.data_admissao||r?.data_admissao),idx=indiceCicloFeriasDaData(adm,r?.inicio);
   if(idx===null)return'';const pessoa=String(c?.matricula||r?.matricula||r?.colaborador_id||r?.nome_chave||'').trim();return pessoa?`${pessoa}|${idx}`:'';
@@ -1314,39 +1339,71 @@ function acompanhamentoCicloFerias(c,refPainel){
     const st=statusFeriasControle(a.item?.r||a.item?.d,ref);
     return !['REALIZADO','CANCELADO','NÃO APROVADO','REPROGRAMAR'].includes(st);
   });
+  const pendente=cicloPendenteFerias(c,ref);
+  // Planejar anos distantes nunca deve encobrir um ciclo anterior ainda sem saldo reservado.
+  if(pendente&&ativa&&pendente.indice<ativa.ciclo.indice)return{ciclo:pendente,programacao:null,status:''};
   if(ativa)return{ciclo:ativa.ciclo,programacao:ativa.item?.r||ativa.item?.d,status:statusFeriasControle(ativa.item?.r||ativa.item?.d,ref)};
-  return{ciclo:cicloPendenteFerias(c,ref),programacao:null,status:''};
+  return{ciclo:pendente,programacao:null,status:''};
+}
+// v6.13.17 — Períodos: uma linha por colaborador ativo, inclusive com saldo já reservado.
+function linhaPeriodoFerias(c,refPainel){
+  const acompanhamento=acompanhamentoCicloFerias(c,refPainel),ciclo=acompanhamento.ciclo;
+  if(!ciclo)return {...c,ciclo:null,programacao:null,saldoLegal:null,tipo:'REVISAR',prioridade:1,ordem:0,alerta:'REVISAR CADASTRO • PERÍODO NÃO CALCULADO'};
+  const diasLimite=diferencaDiasISO(refPainel,ciclo.limite),diasAbertura=diferencaDiasISO(refPainel,ciclo.inicioConcessao);
+  const programacao=acompanhamento.programacao,st=acompanhamento.status;
+  let alerta='PENDENTE DE PROGRAMAÇÃO',tipo='PENDENTE',prioridade=2,ordem=diasLimite??99999;
+  if(programacao){
+    const ini=dataBR(programacao.inicio),fim=dataBR(programacao.fim);
+    if(st==='EM FÉRIAS'){tipo='EMFERIAS';prioridade=4;ordem=0}
+    else if(['PROGRAMADO','APROVADO'].includes(st)){tipo='PROGRAMADO';prioridade=5;ordem=diferencaDiasISO(refPainel,programacao.inicio)??99999}
+    else if(['ALERTA PARA ENVIAR AO RH','AGUARDANDO APROVAÇÃO RH','APROVAÇÃO RH PENDENTE'].includes(st)){tipo='RH';prioridade=3;ordem=diferencaDiasISO(refPainel,programacao.inicio)??99999}
+    else{tipo='PREPROGRAMADO';prioridade=4;ordem=diferencaDiasISO(refPainel,programacao.inicio)??99999}
+    const rotulo=tipo==='PROGRAMADO'?'PROGRAMADO':tipo==='EMFERIAS'?'EM FÉRIAS':tipo==='RH'?st:'PRÉ-PROGRAMADO';
+    alerta=rotulo+' • '+ini+(fim?' A '+fim:'');
+  }else if(ciclo.inicioConcessao>refPainel){tipo='AGUARDANDO';prioridade=6;ordem=diasAbertura??99999;alerta='AGUARDANDO ABERTURA • '+diasAbertura+' DIA(S)'}
+  else if(diasLimite!==null){
+    if(diasLimite<0){tipo='VENCIDA';prioridade=1;ordem=diasLimite;alerta='FÉRIAS VENCIDAS • '+Math.abs(diasLimite)+' DIA(S)'}
+    else if(diasLimite<=60)alerta='PROGRAMAÇÃO URGENTE • '+diasLimite+' DIA(S) PARA O FIM DO CONCESSIVO';
+    else if(diasLimite<=90)alerta='PROGRAMAÇÃO PENDENTE • '+diasLimite+' DIA(S)';
+  }
+  const saldoLegal=alertaLegalSaldoFerias(c,ciclo,refPainel);
+  // Saldo zero significa que os dias estão reservados/contabilizados, não que o período deve sumir.
+  if(programacao&&saldoLegal?.saldo>0){tipo='PENDENTE';prioridade=2;ordem=diasLimite??99999;alerta='SALDO A PROGRAMAR • '+alerta}
+  if(saldoLegal){
+    alerta+=' • DIREITO '+saldoLegal.direito+' DIAS';
+    if(saldoLegal.saldo<0){tipo='REVISAR';prioridade=1;alerta+=' • REVISAR EXCESSO DE '+Math.abs(saldoLegal.saldo)+' DIAS'}
+    if(saldoLegal.pendente){
+      alerta+=' • SALDO '+saldoLegal.saldo+' DIA(S)';
+      if(saldoLegal.criticidade==='VENCIDO'||saldoLegal.criticidade==='CRITICO'){tipo='VENCIDA';prioridade=1;ordem=diasLimite??99999}
+    }
+  }
+  return {...c,ciclo,programacao,saldoLegal,alerta,tipo,prioridade,ordem};
 }
 function renderizarPendenciasFerias(){
   const el=$('listaPendenciasFerias'),total=$('totalPendenciasFerias');if(!el)return;
   const refPainel=$('dataPainel')?.value||hoje(),termo=normalizarTexto($('pesquisaPendenciasFerias')?.value||''),filtro=$('filtroPendenciasFerias')?.value||'TODOS';
-  const base=colaboradores.filter(colaboradorAtivo).map(c=>{
-    const acompanhamento=acompanhamentoCicloFerias(c,refPainel),ciclo=acompanhamento.ciclo;if(!ciclo)return null;
-    const diasLimite=diferencaDiasISO(refPainel,ciclo.limite),diasAbertura=diferencaDiasISO(refPainel,ciclo.inicioConcessao);
-    let alerta='PENDENTE DE PROGRAMAÇÃO',tipo='PENDENTE',prioridade=2,ordem=diasLimite??99999;
-    if(acompanhamento.programacao){
-      const st=acompanhamento.status,ini=dataBR(acompanhamento.programacao.inicio),fim=dataBR(acompanhamento.programacao.fim);
-      if(st==='EM FÉRIAS'){
-        tipo='EMFERIAS';prioridade=3;ordem=0;alerta=`EM FÉRIAS • ${ini}${fim?' A '+fim:''}`;
-      }else{
-        tipo=['PROGRAMADO','APROVADO'].includes(st)?'PROGRAMADO':'PREPROGRAMADO';prioridade=tipo==='PROGRAMADO'?4:3;ordem=diferencaDiasISO(refPainel,acompanhamento.programacao.inicio)??99999;
-        alerta=`${tipo==='PROGRAMADO'?'PROGRAMADO':'PRÉ-PROGRAMADO'} • ${ini}${fim?' A '+fim:''}`;
-      }
-    }else if(ciclo.inicioConcessao>refPainel){tipo='AGUARDANDO';prioridade=5;ordem=diasAbertura??99999;alerta=`AGUARDANDO ABERTURA • ${diasAbertura} DIA(S)`}
-    else if(diasLimite!==null){if(diasLimite<0){tipo='VENCIDA';prioridade=1;ordem=diasLimite;alerta=`FÉRIAS VENCIDAS • ${Math.abs(diasLimite)} DIA(S)`}else if(diasLimite<=60)alerta=`PROGRAMAÇÃO URGENTE • ${diasLimite} DIA(S) PARA O FIM DO CONCESSIVO`;else if(diasLimite<=90)alerta=`PROGRAMAÇÃO PENDENTE • ${diasLimite} DIA(S)`}
-    const saldoLegal=alertaLegalSaldoFerias(c,ciclo,refPainel);if(saldoLegal)alerta+=` • DIREITO ${saldoLegal.direito} DIAS`;if(saldoLegal?.saldo<0)alerta+=` • REVISAR EXCESSO DE ${Math.abs(saldoLegal.saldo)} DIAS`;if(saldoLegal?.pendente){alerta+=` • SALDO ${saldoLegal.saldo} DIA(S)`;if(saldoLegal.criticidade==='VENCIDO'||saldoLegal.criticidade==='CRITICO'){tipo='VENCIDA';prioridade=1}}return{...c,ciclo,programacao:acompanhamento.programacao,alerta,tipo,prioridade,ordem};
-  }).filter(Boolean).sort((a,b)=>a.prioridade-b.prioridade||a.ordem-b.ordem||String(a.nome_completo||'').localeCompare(String(b.nome_completo||''),'pt-BR'));
+  const base=colaboradores.filter(feriasColaboradorAtivo).map(c=>linhaPeriodoFerias(c,refPainel)).sort((a,b)=>a.prioridade-b.prioridade||a.ordem-b.ordem||String(a.nome_completo||'').localeCompare(String(b.nome_completo||''),'pt-BR'));
   const set=(id,v)=>{const n=$(id);if(n)n.textContent=String(v)};
-  set('kpiPendVencidas',base.filter(x=>x.tipo==='VENCIDA').length);set('kpiPendProgramacao',base.filter(x=>x.tipo==='PENDENTE').length);set('kpiPendPreProgramado',base.filter(x=>x.tipo==='PREPROGRAMADO').length);set('kpiPendProgramado',base.filter(x=>x.tipo==='PROGRAMADO').length);set('kpiPendEmFerias',base.filter(x=>x.tipo==='EMFERIAS').length);set('kpiPendAguardando',base.filter(x=>x.tipo==='AGUARDANDO').length);
-  const lista=base.filter(c=>{if(filtro!=='TODOS'&&c.tipo!==filtro)return false;if(!termo)return true;return normalizarTexto(`${c.matricula||''} ${c.nome_completo||''}`).includes(termo)});
-  if(total)total.textContent=`${lista.length} de ${base.length} colaborador(es)`;
+  set('kpiPendVencidas',base.filter(x=>x.tipo==='VENCIDA').length);set('kpiPendProgramacao',base.filter(x=>x.tipo==='PENDENTE').length);set('kpiPendAguardando',base.filter(x=>x.tipo==='AGUARDANDO').length);
+  const lista=base.filter(c=>(filtro==='TODOS'||c.tipo===filtro)&&(!termo||normalizarTexto([c.matricula,c.nome_completo,c.funcao].join(' ')).includes(termo)));
+  if(total)total.textContent=lista.length+' de '+base.length+' colaborador(es)';
   if(!lista.length){el.innerHTML='<div class="empty">Nenhum colaborador encontrado para este filtro.</div>';return}
-  el.innerHTML=`<div class="vacation-control-table vacation-pending-table"><table><thead><tr><th>Matrícula</th><th>Colaborador</th><th>Período aquisitivo</th><th>Fim do concessivo</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${lista.map(c=>{const classe=c.tipo==='VENCIDA'?'danger':c.tipo==='AGUARDANDO'?'waiting':c.tipo==='EMFERIAS'?'inprogress':c.tipo==='PROGRAMADO'?'programmed':c.tipo==='PREPROGRAMADO'?'preprogrammed':'pending';const saldoCiclo=resumoSaldoFerias(c,c.ciclo);const acaoExtra=c.programacao&&saldoCiclo.saldo>0&&temPermissao('ferias_cadastrar')?`<button class="primary small-button" data-start-vacation="${c.id}" data-cycle-index="${c.ciclo.indice}">Programar saldo</button>`:'';const acaoPrincipal=c.programacao?`<button class="secondary small-button" data-edit-vacation="${c.programacao.id}">Ver programação</button>`:(temPermissao('ferias_cadastrar')?`<button class="primary small-button" data-start-vacation="${c.id}" data-cycle-index="${c.ciclo.indice}">Programar</button>`:'');const acaoAjuste=temPermissao('ferias_cadastrar')?`<button class="secondary small-button" data-adjust-cycle="${c.id}">Ajustar período</button>`:'';return `<tr><td>${escapar(c.matricula||'—')}</td><td><strong>${escapar(String(c.nome_completo||'').toUpperCase())}</strong><button type="button" class="vacation-pending-expand" aria-label="Expandir pendência" aria-expanded="false">⌄</button><small>${escapar(String(c.area||'').toUpperCase())}${c.funcao?' • '+escapar(String(c.funcao).toUpperCase()):''}</small></td><td><strong>${dataBR(c.ciclo.inicio)} – ${dataBR(c.ciclo.fim)}</strong></td><td>${dataBR(c.ciclo.limite)||'—'}</td><td><span class="vacation-pending-status ${classe}">${escapar(c.alerta)}</span></td><td><details class="vacation-actions-menu"><summary>Ações</summary><div class="vacation-actions-popover">${acaoPrincipal}${acaoExtra}${acaoAjuste}</div></details></td></tr>`}).join('')}</tbody></table></div>`;
+  el.innerHTML='<div class="vacation-control-table vacation-pending-table"><table><thead><tr><th>Matrícula</th><th>Colaborador</th><th>Período aquisitivo</th><th>Fim do concessivo</th><th>Situação</th><th>Ações</th></tr></thead><tbody>'+lista.map(c=>{
+    const classe=({VENCIDA:'danger',AGUARDANDO:'waiting',EMFERIAS:'inprogress',PROGRAMADO:'programmed',PREPROGRAMADO:'preprogrammed',RH:'preprogrammed',REVISAR:'danger'})[c.tipo]||'pending';
+    const saldo=c.saldoLegal?.saldo, podeCadastrar=temPermissao('ferias_cadastrar'),podeEditar=temPermissao('ferias_editar');
+    const prog=(texto)=>'<button class="primary small-button" data-start-vacation="'+escapar(String(c.id))+'" data-cycle-index="'+c.ciclo.indice+'">'+texto+'</button>';
+    const acaoPrincipal=c.programacao&&podeEditar?'<button class="secondary small-button" data-edit-vacation="'+escapar(String(c.programacao.id))+'">Ver programação</button>':(!c.programacao&&c.ciclo&&saldo>0&&podeCadastrar?prog('Programar'):'');
+    const acaoExtra=c.programacao&&c.ciclo&&saldo>0&&podeCadastrar?prog('Programar saldo'):'';
+    const acaoAjuste=c.ciclo&&podeCadastrar?'<button class="secondary small-button" data-adjust-cycle="'+escapar(String(c.id))+'">Ajustar período</button>':'';
+    const acoes=acaoPrincipal+acaoExtra+acaoAjuste;
+    const periodo=c.ciclo?dataBR(c.ciclo.inicio)+' – '+dataBR(c.ciclo.fim):'—';
+    return '<tr><td>'+escapar(c.matricula||'—')+'</td><td><strong>'+escapar(String(c.nome_completo||'').toUpperCase())+'</strong><button type="button" class="vacation-pending-expand" aria-label="Expandir período" aria-expanded="false">⌄</button><small>'+escapar([c.area,c.funcao].filter(Boolean).join(' • ').toUpperCase())+'</small></td><td><strong>'+escapar(periodo)+'</strong></td><td>'+escapar(c.ciclo?dataBR(c.ciclo.limite)||'—':'—')+'</td><td><span class="vacation-pending-status '+classe+'">'+escapar(c.alerta)+'</span></td><td>'+(acoes?'<details class="vacation-actions-menu"><summary>Ações</summary><div class="vacation-actions-popover">'+acoes+'</div></details>':'—')+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
 }
 const funcoesSelecionadasFerias=new Set();
 function atualizarFiltroFuncoesFerias(){
  const alvo=$('opcoesFuncaoFerias');if(!alvo)return;
- const funcoes=[...new Set((Array.isArray(colaboradores)?colaboradores:[]).map(c=>String(c.funcao||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const funcoes=[...new Set([...(Array.isArray(colaboradores)?colaboradores:[]).filter(c=>vpHistoricoCompleto()||feriasColaboradorAtivo(c)).map(c=>String(c.funcao||'').trim()),...(vpConsultaHistorica()?vpFonteConsulta($('dataPainel')?.value||hoje()).map(r=>String(r.funcao_colaborador||r.funcao||'').trim()):[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const chaves=new Set(funcoes.map(normalizarTexto));for(const f of [...funcoesSelecionadasFerias])if(!chaves.has(f))funcoesSelecionadasFerias.delete(f);
  const atual=funcoes.map(f=>({f,chave:normalizarTexto(f)}));
  const assinatura=atual.map(x=>x.chave).join('|');if(alvo.dataset.assinatura!==assinatura){alvo.dataset.assinatura=assinatura;alvo.replaceChildren();atual.forEach(({f,chave})=>{const label=document.createElement('label');const check=document.createElement('input');check.type='checkbox';check.value=chave;check.checked=funcoesSelecionadasFerias.has(chave);check.addEventListener('change',()=>{if(check.checked)funcoesSelecionadasFerias.add(chave);else funcoesSelecionadasFerias.delete(chave);renderizarProgramacaoFerias()});label.append(check,document.createTextNode(' '+f));alvo.append(label)})}
@@ -1354,31 +1411,68 @@ function atualizarFiltroFuncoesFerias(){
  const contador=$('contadorFuncaoFerias');if(contador)contador.textContent=funcoesSelecionadasFerias.size?`${funcoesSelecionadasFerias.size} selecionada(s)`:'Todas';
 }
 function correspondeFiltroFuncaoFerias(r){if(!funcoesSelecionadasFerias.size)return true;const c=colaboradores.find(c=>String(c.matricula||'')===String(r.matricula||''));return funcoesSelecionadasFerias.has(normalizarTexto(c?.funcao||r.funcao_colaborador||r.funcao||''))}
+// v6.12.98 — cada status pertence a uma única vista da consulta operacional.
+function vpCategoriaConsulta(st){
+ return st==='REALIZADO'?'historico':['CANCELADO','NÃO APROVADO'].includes(st)?'outros':['PROGRAMADO','EM FÉRIAS'].includes(st)?'programacoes':'planejamento';
+}
+function vpConsultaHistorica(){return ['historico','outros'].includes(vpTab)}
+function vpFonteConsulta(ref,tab=vpTab){
+ const categoria=['historico','outros','planejamento'].includes(tab)?tab:'programacoes';
+ const base=vpHistoricoCompleto()?consolidarProgramacaoFeriasCanonica(programacaoFerias):programacoesFeriasEfetivoAtivo();
+ let fonte=base;
+ if(categoria==='outros'){
+   // Canceladas são registros históricos separados; não misturar com os ciclos ativos.
+   const map=new Map();for(const r of [...base,...(Array.isArray(vpCanceladas)?vpCanceladas:[])]){
+     if(!vpHistoricoCompleto()&&!programacaoPertenceEfetivoAtivo(r))continue;
+     map.set(String(r.id??chaveProgramacaoFeriasCanonica(r)),r);
+   }fonte=[...map.values()];
+ }
+ return fonte.filter(r=>vpCategoriaConsulta(statusFeriasControle(r,ref))===categoria);
+}
+function vpFiltrarConsulta(fonte,ref,q,filtro,ano='',mes=''){
+ return fonte.filter(r=>{
+   const st=statusFeriasControle(r,ref),fim=dataISOFlex(r.fim);
+   return correspondeFiltroFuncaoFerias(r)&&(!q||normalizarTexto(`${r.nome_completo} ${r.matricula} ${r.funcao_colaborador||r.funcao}`).includes(q))&&(filtro==='Todos'||st===filtro)&&(!ano||fim.slice(0,4)===ano)&&(!mes||fim.slice(5,7)===mes);
+ });
+}
+function vpPeriodoConsulta(){return vpTab==='historico'?[$('vpRealizadasAno')?.value||'',$('vpRealizadasMes')?.value||'']:['','']}
+function vpAtualizarAnosRealizadas(ref){
+ const el=$('vpRealizadasAno');if(!el)return;const antigo=el.value;
+ const anos=[...new Set(vpFonteConsulta(ref,'historico').map(r=>dataISOFlex(r.fim).slice(0,4)).filter(a=>/^\d{4}$/.test(a)))].sort((a,b)=>b.localeCompare(a));
+ if(antigo&&!anos.includes(antigo))anos.push(antigo);
+ const html='<option value="">Todos os anos</option>'+anos.map(a=>`<option value="${a}">${a}</option>`).join('');
+ if(el.dataset.anos!==html){el.innerHTML=html;el.dataset.anos=html;el.value=antigo}
+}
 function renderizarProgramacaoFerias(){
   const el=$('listaProgramacaoFerias'),total=$('totalProgramacaoFerias');if(!el)return;
-  if(!programacaoFerias.length){const legados=(Array.isArray(registros)?registros:[]).filter(ehRegistroFerias).map(normalizarProgramacaoFerias).filter(Boolean);if(legados.length)salvarProgramacaoFerias(legados)}
+  if(!programacaoFerias.length&&!feriasNuvemDisponivel){const legados=(Array.isArray(registros)?registros:[]).filter(ehRegistroFerias).map(normalizarProgramacaoFerias).filter(Boolean);if(legados.length)salvarProgramacaoFerias(legados)}
   const refPainel=$('dataPainel')?.value||hoje();
   atualizarFiltroFuncoesFerias();
   const base=programacoesFeriasEfetivoAtivo();
   const situacoes=base.map(r=>statusFeriasControle(r,refPainel));
   // KPIs usam a MESMA base exibida no total. Nenhum cálculo auxiliar pode impedir estes números.
   const setKpi=(id,valor)=>{const n=$(id);if(n)n.textContent=String(valor)};
-  setKpi('kpiFeriasAProgramar',situacoes.filter(x=>x==='PRÉ-PROGRAMADO').length);
+  // O indicador geral não acumula previsões/planejamentos de outros anos.
+  const refOperacional=hoje(),anoOperacional=VP.proximoAno(refOperacional);
+  const rotuloPre=$('rotuloKpiFeriasAProgramar');if(rotuloPre)rotuloPre.textContent='Pré-programados '+anoOperacional;
+  setKpi('kpiFeriasAProgramar',VP.contarPreProgramadosProximoAno(base,base.map(r=>statusFeriasControle(r,refOperacional)),refOperacional));
   setKpi('kpiFeriasAguardandoRH',situacoes.filter(x=>['ALERTA PARA ENVIAR AO RH','AGUARDANDO APROVAÇÃO RH','APROVAÇÃO RH PENDENTE'].includes(x)).length);
   setKpi('kpiFeriasAprovadas',situacoes.filter(x=>['APROVADO','PROGRAMADO'].includes(x)).length);
   setKpi('kpiFeriasEmFerias',situacoes.filter(x=>x==='EM FÉRIAS').length);
   setKpi('kpiFeriasRealizadas',situacoes.filter(x=>x==='REALIZADO').length);
-  if($('resumoFeriasModulo'))$('resumoFeriasModulo').textContent=`${base.length} programações`;
+  if($('resumoFeriasModulo'))$('resumoFeriasModulo').textContent=`${situacoes.filter(st=>vpCategoriaConsulta(st)==='programacoes').length} programações`;
   // Programação urgente: conta somente ciclos pendentes, já abertos, sem programação e a 60 dias ou menos do fim do concessivo.
   let programacaoUrgente=0;
-  try{for(const c of (Array.isArray(colaboradores)?colaboradores:[]).filter(colaboradorAtivo)){const acompanhamento=acompanhamentoCicloFerias(c,refPainel);if(acompanhamento.programacao)continue;const ciclo=acompanhamento.ciclo;if(!ciclo||ciclo.inicioConcessao>refPainel)continue;const dias=diferencaDiasISO(refPainel,ciclo.limite);if(dias!==null&&dias>=0&&dias<=60)programacaoUrgente++}}catch(e){console.warn('Indicador de programação urgente ignorado:',e)}
+  try{for(const c of (Array.isArray(colaboradores)?colaboradores:[]).filter(feriasColaboradorAtivo)){const acompanhamento=acompanhamentoCicloFerias(c,refPainel);if(acompanhamento.programacao)continue;const ciclo=acompanhamento.ciclo;if(!ciclo||ciclo.inicioConcessao>refPainel)continue;const dias=diferencaDiasISO(refPainel,ciclo.limite);if(dias!==null&&dias>=0&&dias<=60)programacaoUrgente++}}catch(e){console.warn('Indicador de programação urgente ignorado:',e)}
   setKpi('kpiFeriasProgramacaoUrgente',programacaoUrgente);
-  const q=normalizarTexto($('pesquisaProgramacaoFerias')?.value||''),filtro=$('filtroStatusFerias')?.value||'Todos';
+  const q=normalizarTexto($('pesquisaProgramacaoFerias')?.value||''),filtro=vpConsultaHistorica()?'Todos':$('filtroStatusFerias')?.value||'Todos';
   const prioridade={'EM FÉRIAS':0,'PROGRAMADO':1,'APROVADO':2,'APROVAÇÃO RH PENDENTE':3,'AGUARDANDO APROVAÇÃO RH':4,'ALERTA PARA ENVIAR AO RH':5,'PRÉ-PROGRAMADO':6,'A PROGRAMAR':6,'REPROGRAMAR':7,'NÃO APROVADO':8,'CANCELADO':9,'REALIZADO':99};
-  const lista=base.filter(r=>{const st=statusFeriasControle(r,refPainel);return correspondeFiltroFuncaoFerias(r)&&(!q||normalizarTexto(`${r.nome_completo} ${r.matricula} ${r.funcao_colaborador||r.funcao}`).includes(q))&&(filtro==='Todos'||st===filtro)}).sort((a,b)=>{const sa=statusFeriasControle(a,refPainel),sb=statusFeriasControle(b,refPainel),pa=prioridade[sa]??50,pb=prioridade[sb]??50;if(pa!==pb)return pa-pb;if(sa==='REALIZADO'&&sb==='REALIZADO')return String(b.fim||b.inicio||'').localeCompare(String(a.fim||a.inicio||''));return String(a.inicio||'').localeCompare(String(b.inicio||''))||String(a.nome_completo||'').localeCompare(String(b.nome_completo||''),'pt-BR')});
-  if(total)total.textContent=`${base.length} programação(ões)`;
-  if(!lista.length){el.innerHTML='<div class="empty">Nenhuma programação encontrada para este filtro.</div>';try{renderizarPendenciasFerias()}catch(e){console.warn(e)}return}
-  el.innerHTML=`<div class="vacation-control-table vacation-management-table"><table><thead><tr><th>Área</th><th>Matrícula</th><th>Colaborador</th><th>Função</th><th>Status</th><th>Início</th><th>Fim</th><th>Alertas</th><th>Ações</th></tr></thead><tbody>${lista.map(r=>{const st=statusFeriasControle(r,refPainel),ante=diasAntecedenciaFerias(r.inicio,refPainel),futuro=ante!==null&&ante>=1,aprovado=aprovacaoRHConfirmada(r);let conf=0;try{conf=conflitoFerias(r,r.id).length}catch{}const chips=[conf?'<span class="vacation-alert-chip conflict">⚠ Conflito</span>':'',st==='ALERTA PARA ENVIAR AO RH'?'<span class="vacation-alert-chip rh">Enviar RH</span>':st==='AGUARDANDO APROVAÇÃO RH'?'<span class="vacation-alert-chip rh">Aprovação RH</span>':st==='APROVAÇÃO RH PENDENTE'?'<span class="vacation-alert-chip conflict">RH pendente</span>':st==='APROVADO'?'<span class="vacation-alert-chip ok">RH aprovado</span>':st==='PROGRAMADO'?'<span class="vacation-alert-chip ok">Programado</span>':'',ante!==null&&ante>=0&&st!=='REALIZADO'?`<span class="vacation-alert-chip days">${ante} dia${ante===1?'':'s'}</span>`:''].filter(Boolean).join('')||'<span class="vacation-muted">—</span>';const temDataInicio=!!String(r.inicio||'').trim();const encerrado=['REALIZADO','CANCELADO','EM FÉRIAS'].includes(st);const podeAprovar=temDataInicio&&futuro&&!aprovado&&!encerrado&&!['PROGRAMADO','APROVADO'].includes(st);const podeRejeitar=temDataInicio&&futuro&&!aprovado&&!encerrado&&!['PROGRAMADO','APROVADO'].includes(st);const acoes=encerrado?`<button class="secondary small-button" data-edit-vacation="${r.id}">Ajustar faltas</button>`:`<button class="secondary small-button" data-edit-vacation="${r.id}">Editar</button>${podeAprovar?`<button class="success small-button vacation-approve-compact" data-approve-vacation="${r.id}" title="Aprovado pelo RH">✓ RH</button>`:''}${podeRejeitar?`<button class="danger small-button" data-reject-vacation="${r.id}" title="Não aprovado pelo RH">Não</button>`:''}<button class="danger small-button" data-cancel-vacation="${r.id}">Cancelar</button>`;const excluir=usuarioAtual?.administrador?`<button class="danger small-button" type="button" data-delete-vacation="${r.id}">🗑 Excluir</button>`:'';const menuAcoes=acoes==='—'?excluir:acoes+excluir;const dias=r.dias||diasInclusivosISO(r.inicio,r.fim)||'—';return`<tr class="vacation-main-row"><td>${escapar(r.area||r.local||'—')}</td><td>${escapar(r.matricula||'—')}</td><td><strong>${escapar(r.nome_completo||r.nome||'—')}</strong><button class="vacation-mobile-expand" type="button" aria-expanded="false" aria-label="Expandir cartão de férias">⌄</button><button class="vacation-details-toggle" type="button" data-vacation-details="${r.id}">Detalhes</button></td><td>${escapar(r.funcao_colaborador||r.funcao||'—')}</td><td><span class="vacation-program-status ${normalizarTexto(st).replace(/\s+/g,'-')}">${st}</span></td><td>${dataBR(r.inicio)||'—'}</td><td>${dataBR(r.fim)||'—'}</td><td><div class="vacation-alert-chips">${chips}</div></td><td>${menuAcoes?`<details class="vacation-actions-menu"><summary>Ações</summary><div class="vacation-actions-popover">${menuAcoes}</div></details>`:'<span class="vacation-muted">—</span>'}</td></tr><tr class="vacation-detail-row hidden" data-vacation-detail-row="${r.id}"><td colspan="9"><div class="vacation-detail-grid"><span><b>Admissão</b>${dataBR(r.data_admissao)||'—'}</span><span><b>Retorno</b>${dataBR(r.retorno)||'—'}</span><span><b>Dias</b>${dias}</span><span><b>Abono</b>${temAbonoFerias(r)?direitoPorFaltasFerias(faltasCicloFerias(colaboradorDaProgramacaoFerias(r),cicloRegistroFerias(colaboradorDaProgramacaoFerias(r),r)))/3+' dias':'NÃO'}</span><span><b>Faltas injustificadas</b>${faltasCicloFerias(colaboradorDaProgramacaoFerias(r),cicloRegistroFerias(colaboradorDaProgramacaoFerias(r),r))}</span><span><b>Direito efetivo</b>${direitoPorFaltasFerias(faltasCicloFerias(colaboradorDaProgramacaoFerias(r),cicloRegistroFerias(colaboradorDaProgramacaoFerias(r),r)))} dias</span><span><b>1ª parcela 13º</b>${escapar(r.decimo_terceiro||'NÃO')}</span><span><b>Situação</b>${escapar(st)}</span></div></td></tr>`}).join('')}</tbody></table></div>`;
+  if(vpTab==='historico')vpAtualizarAnosRealizadas(refPainel);
+  const [ano,mes]=vpPeriodoConsulta(),lista=vpFiltrarConsulta(vpFonteConsulta(refPainel,vpTab==='planejamento'?'programacoes':vpTab),refPainel,q,filtro,ano,mes).sort((a,b)=>{const sa=statusFeriasControle(a,refPainel),sb=statusFeriasControle(b,refPainel),pa=prioridade[sa]??50,pb=prioridade[sb]??50;if(pa!==pb)return pa-pb;if(sa==='REALIZADO'&&sb==='REALIZADO')return String(b.fim||b.inicio||'').localeCompare(String(a.fim||a.inicio||''));return String(a.inicio||'').localeCompare(String(b.inicio||''))||String(a.nome_completo||'').localeCompare(String(b.nome_completo||''),'pt-BR')});
+  if(total)total.textContent=`${lista.length} ${vpTab==='historico'?'realizada(s)':vpTab==='outros'?'registro(s)':'programação(ões)'}`;
+  vpRender();
+  if(!lista.length){el.innerHTML=`<div class="empty">${vpTab==='historico'?'Nenhuma programação de férias realizada neste filtro.':vpTab==='outros'?'Nenhum registro encontrado.':'Nenhuma programação encontrada para este filtro.'}</div>`;try{renderizarPendenciasFerias()}catch(e){console.warn(e)}return}
+  el.innerHTML=`<div class="vacation-control-table vacation-management-table"><table><thead><tr><th>Área</th><th>Matrícula</th><th>Colaborador</th><th>Função</th><th>Status</th><th>Início</th><th>Fim</th><th>Alertas</th><th>Ações</th></tr></thead><tbody>${lista.map(r=>{const st=statusFeriasControle(r,refPainel),ante=diasAntecedenciaFerias(r.inicio,refPainel),futuro=r.inicio>hoje(),aprovado=aprovacaoRHConfirmada(r);let conf=[];try{conf=conflitoFerias(r,r.id)}catch{}const chips=[!aprovado&&r.inicio<=hoje()&&!['REALIZADO','EM FÉRIAS','CANCELADO','NÃO APROVADO','REPROGRAMAR'].includes(st)?'<span class="vacation-alert-chip conflict">Aguardando confirmação RH</span>':'',conf.length?'<span class="vacation-alert-chip conflict" title="'+escapar(conf.map(x=>(x.nome||x.nome_completo||'Colaborador')+' — '+x.funcao+' ('+dataBR(x.inicio)+' a '+dataBR(x.fim)+')').join(' • '))+'">⚠ Mesma função</span>':'',st==='ALERTA PARA ENVIAR AO RH'?'<span class="vacation-alert-chip rh">Enviar RH</span>':st==='AGUARDANDO APROVAÇÃO RH'?'<span class="vacation-alert-chip rh">Aprovação RH</span>':st==='APROVAÇÃO RH PENDENTE'?'<span class="vacation-alert-chip conflict">RH pendente</span>':st==='APROVADO'?'<span class="vacation-alert-chip ok">RH aprovado</span>':st==='PROGRAMADO'?'<span class="vacation-alert-chip ok">Programado</span>':'',ante!==null&&ante>=0&&st!=='REALIZADO'?`<span class="vacation-alert-chip days">${ante} dia${ante===1?'':'s'}</span>`:''].filter(Boolean).join('')||'<span class="vacation-muted">—</span>';const temDataInicio=!!String(r.inicio||'').trim();const encerrado=['REALIZADO','CANCELADO','EM FÉRIAS'].includes(st);const tipoConfirmacao=tipoConfirmacaoFerias(r);const podeAprovar=['futura','em_andamento'].includes(tipoConfirmacao);const podeRejeitar=temDataInicio&&futuro&&!aprovado&&!encerrado&&!['PROGRAMADO','APROVADO'].includes(st);const acoes=encerrado?`<button class="secondary small-button" data-edit-vacation="${r.id}">Ajustar faltas / abono</button>`:`<button class="secondary small-button" data-edit-vacation="${r.id}">Editar</button>${podeAprovar?`<button class="success small-button vacation-approve-compact" data-approve-vacation="${r.id}" title="Confirmar manualmente após aprovação do RH e, se já iniciadas, comprovação do gozo">✓ Confirmar férias</button>`:''}${podeRejeitar?`<button class="danger small-button" data-reject-vacation="${r.id}" title="Não aprovado pelo RH">Não</button>`:''}<button class="danger small-button" data-cancel-vacation="${r.id}">Cancelar</button>`;const excluir=usuarioAtual?.administrador&&!encerrado?`<button class="danger small-button" type="button" data-delete-vacation="${r.id}">🗑 Excluir</button>`:'';const rever=tipoConfirmacao==='encerrada'&&temPermissao('ferias_aprovar')?`<button type="button" class="secondary small-button" data-vp-realizado="${r.id}">Confirmar férias realizadas</button>`:'';const menuAcoes=st!=='CANCELADO'&&programacaoPertenceEfetivoAtivo(r)?(acoes==='—'?excluir:acoes+rever+excluir):'';const dias=r.dias||diasInclusivosISO(r.inicio,r.fim)||'—';return`<tr class="vacation-main-row"><td>${escapar(r.area||r.local||'—')}</td><td>${escapar(r.matricula||'—')}</td><td><strong>${escapar(r.nome_completo||r.nome||'—')}</strong><button class="vacation-mobile-expand" type="button" aria-expanded="false" aria-label="Expandir cartão de férias">⌄</button><button class="vacation-details-toggle" type="button" data-vacation-details="${r.id}">Detalhes</button></td><td>${escapar(r.funcao_colaborador||r.funcao||'—')}</td><td><span class="vacation-program-status ${normalizarTexto(st).replace(/\s+/g,'-')}">${st}</span></td><td>${dataBR(r.inicio)||'—'}</td><td>${dataBR(r.fim)||'—'}</td><td><div class="vacation-alert-chips">${chips}</div></td><td>${menuAcoes?`<details class="vacation-actions-menu"><summary>Ações</summary><div class="vacation-actions-popover">${menuAcoes}</div></details>`:'<span class="vacation-muted">—</span>'}</td></tr><tr class="vacation-detail-row hidden" data-vacation-detail-row="${r.id}"><td colspan="9"><div class="vacation-detail-grid"><span><b>Admissão</b>${dataBR(r.data_admissao)||'—'}</span><span><b>Retorno</b>${dataBR(r.retorno)||'—'}</span><span><b>Dias</b>${dias}</span><span><b>Abono</b>${temAbonoFerias(r)?direitoPorFaltasFerias(faltasCicloFerias(colaboradorDaProgramacaoFerias(r),cicloRegistroFerias(colaboradorDaProgramacaoFerias(r),r)))/3+' dias':'NÃO'}</span><span><b>Faltas injustificadas</b>${faltasCicloFerias(colaboradorDaProgramacaoFerias(r),cicloRegistroFerias(colaboradorDaProgramacaoFerias(r),r))}</span><span><b>Direito efetivo</b>${direitoPorFaltasFerias(faltasCicloFerias(colaboradorDaProgramacaoFerias(r),cicloRegistroFerias(colaboradorDaProgramacaoFerias(r),r)))} dias</span><span><b>1ª parcela 13º</b>${escapar(r.decimo_terceiro||'NÃO')}</span><span><b>Situação</b>${escapar(st)}</span>${['CANCELADO','NÃO APROVADO'].includes(st)?`<span><b>Motivo / observação</b>${escapar((st==='CANCELADO'?r.observacao:r.justificativa_conflito)||r.observacao||'—')}</span>`:''}</div></td></tr>`}).join('')}</tbody></table></div>`;
   try{renderizarPendenciasFerias()}catch(e){console.warn('Pendências de férias não renderizadas:',e)}
 }
 
@@ -1416,12 +1510,410 @@ async function exportarPlanilhaCorporativa(livro,nomeArquivo){
     const link=document.createElement('a');link.href=url;link.download=nomeArquivo;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   }catch(error){console.error('Erro na exportação corporativa:',error);alert('Não foi possível gerar o Excel. '+(error.message||''));}
 }
-function exportarFeriasExcel(){if(!exigirPermissao('ferias_exportar'))return;
+// v6.12.95 — planejamento anual, prévia sem mutações, gravação explícita.
+async function vpRegistrarGozoHistorico(id){
+ if(!exigirPermissao('ferias_aprovar'))return;
+ const r=programacaoFerias.find(x=>String(x.id)===String(id));if(!r||!programacaoPertenceEfetivoAtivo(r)||tipoConfirmacaoFerias(r)!=='encerrada'){alert('Registro não elegível para correção histórica.');return}
+ if(!db||!estaOnline()||!vpConfigOnline){alert('Atualize a migração e conecte-se.');return}
+ if(!confirm('Confirme somente se o RH e os registros de frequência comprovarem que '+r.nome_completo+' efetivamente usufruiu as férias de '+dataBR(r.inicio)+' a '+dataBR(r.fim)+'. As datas serão mantidas.'))return;
+ const motivo=prompt('Informe a justificativa/documento de conferência do gozo efetivo:');if(!motivo?.trim())return;
+ const {error}=await db.rpc('xcmg_ferias_realizado_v95',{p_id:r.id,p_usuario:usuarioAtual?.nome||usuarioAtual?.login||'Usuário',p_motivo:motivo.trim()});
+ if(error){alert('Não foi possível registrar a realização: '+error.message);return}
+ await carregarProgramacaoFeriasNuvem();atualizarDashboard();alert('Realização registrada manualmente no histórico.');
+}
+function vpPessoa(c){return String(c?.id||c?.colaborador_id||c?.matricula||c?.nome_completo||c?.nome||'')}
+function vpExistentes(){return programacoesFeriasEfetivoAtivo().filter(r=>!['CANCELADO','NÃO APROVADO','REPROGRAMAR'].includes(statusFeriasControle(r,hoje()))).map(r=>{const c=colaboradorDaProgramacaoFerias(r);return {...r,pessoa:vpPessoa(c||{colaborador_id:r.colaborador_id,matricula:r.matricula,nome_completo:r.nome_completo}),grupo:VP.grupo(c?.funcao||r.funcao_colaborador||r.funcao),nome:r.nome_completo||r.nome,funcao:c?.funcao||r.funcao_colaborador||r.funcao,funcao_colaborador:c?.funcao||r.funcao_colaborador||r.funcao,turma:c?.turma||'',status:statusFeriasControle(r,hoje())}})}
+function vpTurma(t){return String(t||'').trim().toUpperCase().replace(/^TURMA\s+/,'')}
+function vpPos(d,t){return escalaPosicaoTrabalhoDaTurma(d,vpTurma(t))}
+function vpFeriadoProximo(d){return d?(asoHoliday(VP.add(d,1))||asoHoliday(VP.add(d,2))):''}
+function vpPosAutomatico(d,t){return asoHoliday(d)||vpFeriadoProximo(d)?0:vpPos(d,t)}
+function vpAno(){const a=Number($('vpAno')?.value);return Number.isInteger(a)&&a>=2000&&a<=2100?a:null}
+function vpData(d){return dataBR(d)||'—'}
+function vpRegrasForm(){
+ $('vpDiaInicio').value=vpConfig.inicio;$('vpDiaFim').value=vpConfig.fim;$('vpPrimeiro').checked=vpConfig.primeiro;$('vpGuindasteExcecao').value=vpConfig.excecaoGuindaste;
+ $('vpLimites').innerHTML=Object.entries(VP.grupos).map(([k,g])=>`<label>${escapar(g)}<input type="number" min="0" max="100" step="1" data-vp-limite="${k}" value="${vpConfig.limites[k]}"></label>`).join('');
+ $('vpConfigStatus').textContent=vpConfigOnline?'Regras sincronizadas com o Supabase.':'Regras locais para consulta. A migração v6.12.95 é necessária para salvar.';
+}
+function vpCarregarRegras(cfg){vpConfigOnline=!!cfg&&Object.prototype.hasOwnProperty.call(cfg,'ferias_planejamento_regras');if(vpConfigOnline){const nova=VP.regras(cfg.ferias_planejamento_regras||{});if(JSON.stringify(vpConfig)!==JSON.stringify(nova)&&!vpPreviaEditada){vpAnoPrevia=null;vpSugestoes=[];vpSemVaga=[]}vpConfig=nova;gravarLocal(VP_CFG_KEY,vpConfig);if(vpTab!=='planejamento'||vpModoJanela!=='configuracoes')vpRegrasForm()}}
+async function vpSalvarRegras(){
+ if(!exigirPermissao('ferias_cadastrar'))return;
+ if(!db||!estaOnline()||!vpConfigOnline){alert('Execute a migração v6.12.95 no Supabase.');return}
+ const inicio=Number($('vpDiaInicio').value),fim=Number($('vpDiaFim').value),excecao=Number($('vpGuindasteExcecao').value),limites={};
+ for(const e of document.querySelectorAll('[data-vp-limite]')){if(!e.value||!Number.isInteger(Number(e.value))||Number(e.value)<0||Number(e.value)>100){alert('Informe limites de 0 a 100.');return}limites[e.dataset.vpLimite]=Number(e.value)}
+ if(!Number.isInteger(inicio)||!Number.isInteger(fim)||inicio<1||fim>31||fim<inicio||!Number.isInteger(excecao)||excecao<limites.guindaste||excecao>100){alert('Confira a janela de início e a exceção de guindaste.');return}
+ const nova=VP.regras({inicio,fim,primeiro:$('vpPrimeiro').checked,excecaoGuindaste:excecao,limites});
+ if(vpPreviaEditada&&vpSugestoes.length&&!confirm('As novas regras substituirão as alterações não salvas nas sugestões. Continuar?'))return;
+ const {data,error}=await db.from('xcmg_config').update({ferias_planejamento_regras:nova}).eq('id',1).select('id').single();
+ if(error||!data){alert('Não foi possível salvar as regras: '+(error?.message||'Configuração não encontrada'));return}
+ vpConfig=nova;gravarLocal(VP_CFG_KEY,vpConfig);vpAnoPrevia=null;vpSugestoes=[];vpSemVaga=[];vpPreviaEditada=false;vpDetalheAberto=null;vpRegrasForm();vpModoPlanejamento('planejamento');alert('Regras salvas. Planejamento atualizado automaticamente.');
+}
+function vpHistoricoCompleto(){return vpConsultaHistorica()&&!!$('vpHistoricoInativos')?.checked}
+// v6.13.1 — planejamento integrado às abas de férias.
+function vpModoPlanejamento(modo){
+ vpModoJanela=modo;
+ $('vpAnoControle')?.classList.toggle('hidden',modo!=='planejamento');
+ if($('vpJanelaTitulo'))$('vpJanelaTitulo').textContent=modo==='configuracoes'?'Regras do planejamento':'Planejamento anual';
+ $('vpPlanejamento').classList.toggle('hidden',modo!=='planejamento');
+ $('vpConfiguracoes').classList.toggle('hidden',modo!=='configuracoes');
+ $('vpAbrirRegras').textContent=modo==='configuracoes'?'← Planejamento':'⚙ Regras';
+ $('vpAbrirRegras').setAttribute('aria-label',modo==='configuracoes'?'Voltar ao planejamento':'Regras do planejamento');
+ $('vpJanelaRodape').classList.toggle('hidden',modo!=='planejamento'||vpAnoPrevia!==vpAno());
+ if(modo==='configuracoes')vpRegrasForm();else vpRender();
+ $('vpJanelaCorpo').scrollTop=0;
+}
+function vpSelecionarTab(tab){
+ if(vpGravando&&tab!==vpTab)return;
+ if(tab==='planejamento'&&vpTab!==tab&&!vpPreviaEditada&&!vpGravando)vpAnoPrevia=null;
+ vpTab=tab;
+ $('ferias')?.setAttribute?.('data-ferias-view',tab);
+ if($('btnExportarFeriasExcel'))$('btnExportarFeriasExcel').textContent=tab==='planejamento'?'Exportar ano':'Exportar Excel';
+ funcoesSelecionadasFerias.clear();for(const b of document.querySelectorAll('[data-vp-tab]')){b.classList.toggle('active',b.dataset.vpTab===tab);b.setAttribute('aria-selected',String(b.dataset.vpTab===tab))}
+ $('vpJanela').classList.toggle('hidden',tab!=='planejamento');
+ $('vpPendencias').classList.toggle('hidden',tab!=='pendencias');$('vpProgramacoes').classList.toggle('hidden',!['programacoes','historico','outros'].includes(tab));
+ $('vpHistoricoFiltro').classList.toggle('hidden',!vpConsultaHistorica());if(!vpConsultaHistorica())$('vpHistoricoInativos').checked=false;
+ $('vpRealizadasFiltros').classList.toggle('hidden',tab!=='historico');$('vpRealizadasAno').value='';$('vpRealizadasMes').value='';
+ $('vpTabelaTitulo').textContent=tab==='historico'?'Férias realizadas':tab==='outros'?'Canceladas e não aprovadas':'Programações de férias';
+ $('vpOutros').textContent=tab==='outros'?'Voltar às realizadas':'Canceladas / não aprovadas';
+ $('filtroStatusFerias').value='Todos';$('filtroStatusFerias').disabled=vpConsultaHistorica();document.querySelector('#vpProgramacoes .vacation-status-dropdown')?.classList.toggle('hidden',vpConsultaHistorica());$('pesquisaProgramacaoFerias').value='';$('filtroStatusFerias').dispatchEvent(new Event('change'));
+
+ renderizarProgramacaoFerias();if(tab==='planejamento')vpModoPlanejamento('planejamento');
+}
+// Planejamento independente da ordem em que os anos são consultados.
+// Usar o ano de início e o ciclo correspondente de uma programação existente como referência,
+// inclusive quando o ano selecionado fica vários anos depois (ou antes).
+function vpCandidatos(ano){
+ const resultado=[],ignorar=[],ref=hoje(),anoStr=String(ano),anoNum=Number(ano),inicioAno=anoStr+'-01-01',fimAno=anoStr+'-12-31',base=vpExistentes();
+ const inicioBusca=[inicioAno,VP.add(ref,1)].sort().at(-1);
+ for(const c of colaboradores.filter(feriasColaboradorAtivo)){
+  const turma=vpTurma(c.turma),pessoa=vpPessoa(c),ident={pessoa,colaborador_id:c.id,matricula:c.matricula,nome:c.nome_completo,funcao:c.funcao,area:c.area,turma:['A','B','C','D'].includes(turma)?turma:'',grupo:VP.grupo(c.funcao)};
+  if(VP.programadaNoAno(base,ident,anoStr))continue;
+  if(!dataISOFlex(c.data_admissao)){ignorar.push({...ident,tipoRevisao:'revisao',motivo:'Sem data de admissão válida.'});continue}
+  const minimoIndice=qtdFeriasForaSistema(c);
+  const historico=base.filter(r=>VP.pessoa(r)===pessoa).map(r=>{
+   const ciclo=cicloRegistroFerias(c,r),anoRegistro=Number(String(r.inicio||'').slice(0,4));
+   return ciclo&&Number.isInteger(anoRegistro)&&anoRegistro!==anoNum?{ciclo,anoRegistro}:null;
+  }).filter(Boolean).sort((a,b)=>Math.abs(a.anoRegistro-anoNum)-Math.abs(b.anoRegistro-anoNum)||a.anoRegistro-b.anoRegistro||b.ciclo.indice-a.ciclo.indice);
+  const ancora=historico[0],alvo=ancora?ancora.ciclo.indice+(anoNum-ancora.anoRegistro):null;
+  const janelas=[];
+  for(let i=minimoIndice;i<80;i++){
+   const ciclo=cicloFeriasPorIndice(c.data_admissao,i);if(!ciclo||ciclo.inicioConcessao>fimAno)break;
+   // Ciclo de um ano anterior continua pendente em Períodos, mas não trava o planejamento dos anos futuros.
+   if(ciclo.limite<inicioBusca)continue;
+   const r=resumoSaldoFerias(c,ciclo),periodo={...ident,chave:pessoa+'|'+ciclo.inicio,periodo:ciclo.inicio,ciclo,limite:ciclo.limite,saldo:r.saldo,direito:r.direito,faltas:r.faltas,tamanhos:r.tamanhos,abonoExistente:r.abono,abonos:r.abonos,fracionado:r.parcelas>0};
+   const minimo=[ciclo.inicioConcessao,inicioBusca].sort().at(-1);
+   const erro=r.saldo<0?'Saldo negativo: revisar histórico.':r.abonos>1?'Abono duplicado.':r.saldo>0?validarParcelasFerias([...r.tamanhos,r.saldo],r.direito,r.abono):'';
+   const cabe=r.saldo>0&&minimo<=fimAno&&VP.add(minimo,r.saldo-1)<=ciclo.limite;
+   janelas.push({periodo,indice:ciclo.indice,r,minimo,erro,cabe});
+  }
+  // Se o ciclo projetado está aberto dentro do ano, não trocar por outro já ocupado ou sem direito.
+  // Quando não há histórico, utilizar a primeira janela efetivamente disponível.
+  janelas.sort((a,b)=>alvo===null?a.indice-b.indice:Math.abs(a.indice-alvo)-Math.abs(b.indice-alvo)||a.indice-b.indice);
+  const exato=alvo===null?null:janelas.find(x=>x.indice===alvo);
+  const escolhido=exato&&(exato.r.parcelas>0||exato.erro||exato.r.saldo===0||exato.cabe)?exato:janelas.find(x=>!x.erro&&x.r.parcelas===0&&x.cabe);
+  if(escolhido){
+   const {periodo,r,indice,minimo,erro,cabe}=escolhido;
+   if(erro){ignorar.push({...periodo,tipoRevisao:'revisao',motivo:erro});continue}
+   if(r.parcelas>0){
+    ignorar.push({...periodo,tipoRevisao:'revisao',motivo:r.saldo>0?'Período correspondente já possui férias reservadas em outro ano. Saldo de '+r.saldo+' dia(s): acompanhe em Períodos.':'Período correspondente já está integralmente reservado em outro ano.'});continue;
+   }
+   if(r.saldo===0){ignorar.push({...periodo,tipoRevisao:'revisao',motivo:'Sem saldo de férias disponível no período correspondente.'});continue}
+   if(cabe){resultado.push({...periodo,indice,minimo,dias:r.saldo,abono:'NÃO',concordancia:false,selecionado:true,observacao:''});continue}
+  }
+  // Caso realmente não exista janela válida, mostrar o motivo em vez de deixar a pessoa desaparecer.
+  const revisao=janelas[0]?.periodo||ident;
+  ignorar.push({...revisao,tipoRevisao:'revisao',motivo:janelas[0]?.erro||'Sem período com saldo e data de início disponíveis para '+anoStr+'. Consulte a aba Períodos.'});
+ }
+ return{resultado,ignorar};
+}
+// Próximo ano: gravação automática; demais anos: somente previsão até salvamento explícito.
+function vpGerar(ano){
+ if(!ano||vpGravando||vpAnoPrevia===ano||!temPermissao('ferias_cadastrar'))return;
+ if(!feriasNuvemDisponivel||!direitosFeriasOnline||!vpConfigOnline||!estaOnline())return;
+
+ const {resultado,ignorar}=vpCandidatos(ano),reprogramar=vpSalvasPlanejamento(ano).filter(r=>r.status==='REPROGRAMAR'),g=VP.gerar({ano:String(ano),candidatos:resultado.filter(c=>!reprogramar.some(r=>r.pessoa===c.pessoa)),existentes:vpExistentes(),config:vpConfig,work:vpPosAutomatico,hoje:hoje()});
+ vpDetalheAberto=null;vpSugestoes=g.sugestoes;vpSemVaga=[...g.semVaga,...ignorar.filter(c=>!reprogramar.some(r=>r.pessoa===c.pessoa))];vpAnoPrevia=ano;vpPreviaEditada=false;
+ if(g.sugestoes.length&&VP.automaticoNoAno(ano,hoje())&&typeof vpSalvarPrevia==='function')Promise.resolve().then(()=>{if(VP.automaticoNoAno(ano,hoje())&&vpAnoPrevia===ano&&!vpPreviaEditada&&!vpGravando) return vpSalvarPrevia(true)}).catch(e=>alert(e.message));
+}
+function vpAvaliar(s,base,selecionadas){
+ const abono=s.abono==='SIM'?s.direito/3:0,val=VP.avaliar(s,[...base,...selecionadas],vpConfig,vpPos),errors=[...val.errors],alerts=[...val.alerts];
+ if(s.abono==='SIM'&&s.abonos)errors.push('Abono já registrado.');
+ if(s.dias+abono>s.saldo)errors.push('Dias e abono acima do saldo.');
+ const legal=validarParcelasFerias([...s.tamanhos,Number(s.dias)],s.direito,s.abonoExistente+abono);if(legal)errors.push(legal);
+ if((s.fracionado||s.dias+abono<s.saldo)&&!s.concordancia)errors.push('Confirme a concordância do colaborador com o fracionamento.');
+ if(s.inicio&&s.inicio.slice(0,4)!==String(vpAnoPrevia))errors.push('Início fora do ano da prévia.');
+ if(s.inicio&&s.inicio<=hoje())errors.push('A data precisa ser futura.');
+ if(s.inicio&&vpPos(s.inicio,s.turma)>1)alerts.push('Verifique o repouso semanal remunerado com o RH.');
+ if(s.inicio&&diasAntecedenciaFerias(s.inicio,hoje())<60)alerts.push('Antecedência abaixo de 60 dias.');
+ return {...val,errors:[...new Set(errors)],alerts:[...new Set(alerts)]};
+}
+// v6.13.0 — calendário de início com a mesma escala oficial da programação.
+// Nenhum cálculo paralelo de escala; usamos vpPos/escalaPosicaoTrabalhoDaTurma.
+let vpCalAlvo=null,vpCalAno=0,vpCalMesNumero=0;
+function vpCalLimites(minimo,limite,dias,ano){
+ const min=[VP.add(hoje(),1),minimo||'',ano?ano+'-01-01':''].sort().at(-1);
+ const n=Number(dias),maxFinal=limite&&Number.isInteger(n)&&n>=1?VP.add(limite,1-n):limite||'';
+ const max=[maxFinal,ano?ano+'-12-31':''].filter(Boolean).sort()[0]||'';
+ return {min,max};
+}
+function vpCalDia(data,c){
+ const pos=vpPos(data,c.turma),feriado=asoHoliday(data),proximo=vpFeriadoProximo(data);
+ const fora=data<c.min||(!!c.max&&data>c.max),permitido=pos>0&&!fora;
+ const situacao=pos===1?'1º dia de trabalho':pos>1?pos+'º dia de trabalho':'Folga';
+ const conflitos=permitido&&c.item&&Number.isInteger(c.item.dias)&&c.item.dias>=1&&c.item.dias<=30?VP.alertasProgramados({...c.item,inicio:data,fim:VP.add(data,c.item.dias-1)},c.rows||[]):[];
+ const motivo=[situacao,...conflitos,feriado?'Feriado: '+feriado:'',proximo?'Antes de feriado: '+proximo:'',fora?'Fora das datas permitidas para este período':''].filter(Boolean).join(' • ');
+ return {data,pos,feriado,proximo,fora,permitido,motivo,conflitos,selecionado:data===c.valor};
+}
+function vpCalModelo(ano,mes,c){
+ const primeiro=new Date(Date.UTC(ano,mes,1)),ultimo=new Date(Date.UTC(ano,mes+1,0)).getUTCDate(),dias=[];
+ for(let i=0;i<primeiro.getUTCDay();i++)dias.push(null);
+ for(let d=1;d<=ultimo;d++)dias.push(vpCalDia(escalaISODate(new Date(Date.UTC(ano,mes,d))),c));
+ while(dias.length%7)dias.push(null);
+ return dias;
+}
+function vpCalContexto(){
+ if(!vpCalAlvo)return null;
+ if(vpCalAlvo.tipo==='previa'){
+   const s=vpSugestoes.find(x=>x.chave===vpCalAlvo.chave);
+   if(vpGravando||!s||!vpSugestaoAtiva(s))return null;
+   const c=colaboradores.find(x=>String(x.id)===String(s.colaborador_id));
+   const turma=vpTurma(c?.turma);if(turma!==vpTurma(s.turma))return null;
+   return {nome:s.nome,turma,valor:s.inicio,item:{...s,funcao:c?.funcao||s.funcao},rows:vpExistentes(),...vpCalLimites(s.minimo,s.limite,s.dias,vpAnoPrevia)};
+ }
+ const c=colaboradorFeriasSelecionado(),ciclo=cicloFormularioFerias(),campo=$('feriasInicio');
+ if(!c||!ciclo||campo.disabled)return null;
+ return {nome:c.nome_completo,turma:vpTurma(c.turma),valor:campo.value,item:{pessoa:vpPessoa(c),id:editandoFeriasId,funcao:c.funcao,dias:Number($('feriasDias').value)},rows:vpExistentes(),...vpCalLimites(ciclo.inicioConcessao,ciclo.limite,$('feriasDias').value,null)};
+}
+function vpCalSincronizarManual(){
+ const btn=$('vpCalManual'),campo=$('feriasInicio');if(!btn||!campo)return;
+ $('vpCalManualValor').textContent=campo.value?dataBR(campo.value):'Selecionar data';
+ btn.disabled=campo.disabled||!colaboradorFeriasSelecionado();
+}
+function vpCalRender(){
+ const c=vpCalContexto();if(!c){vpCalFechar();alert('O colaborador, a escala ou o período mudou. Atualize o cadastro ou troque o ano ou restaure as sugestões.');return}
+ $('vpCalPessoa').textContent=c.nome+' • Turma '+c.turma;
+ $('vpCalMes').textContent=escalaNomeMes(vpCalAno,vpCalMesNumero);
+ const atual=escalaISODate(new Date(Date.UTC(vpCalAno,vpCalMesNumero,1))).slice(0,7);
+ $('vpCalAnterior').disabled=atual<=c.min.slice(0,7);$('vpCalProximo').disabled=!!c.max&&atual>=c.max.slice(0,7);
+ const dias=vpCalModelo(vpCalAno,vpCalMesNumero,c),validos=dias.filter(d=>d?.permitido).length;
+ $('vpCalDias').innerHTML=dias.map(d=>{if(!d)return '<span class="vp-cal-blank" aria-hidden="true"></span>';const cls=d.pos===1?'vp-cal-first':d.pos?'vp-cal-work':'vp-cal-off',flag=d.feriado||d.proximo;
+ return `<button type="button" class="vp-cal-day ${cls}${d.fora?' vp-cal-fora':''}${d.selecionado?' vp-cal-selected':''}${d.conflitos.length?' vp-cal-conflict':''}" data-vp-cal-dia="${d.data}" ${d.permitido?'':'disabled'} aria-label="${escapar(dataBR(d.data)+' • '+d.motivo)}" title="${escapar(d.motivo)}" aria-pressed="${d.selecionado}"><b>${Number(d.data.slice(8))}</b><small>${d.pos?d.pos+'º':'F'}</small>${flag?'<span class="vp-cal-flag" aria-hidden="true"></span>':''}${d.conflitos.length?'<span class="vp-cal-conflict-mark" aria-hidden="true">!</span>':''}</button>`}).join('');
+ $('vpCalNota').textContent=c.max&&c.max<c.min?'Não há início disponível para a quantidade de dias informada neste período. Ajuste os dias ou o período.':!validos?'Nenhuma data disponível neste mês.': 'Selecione um dia de trabalho. ! indica férias já programadas na mesma função durante o período escolhido. O ponto indica feriado ou proximidade.';
+}
+function vpCalAbrir(tipo,indice){
+ if(tipo==='previa'){
+   const s=vpSugestoes[indice];if(!s||vpGravando)return;
+   vpCalAlvo={tipo,chave:s.chave};
+ }else vpCalAlvo={tipo:'manual'};
+ const c=vpCalContexto();
+ if(!c||!['A','B','C','D'].includes(c.turma)){alert('Selecione um colaborador e período válidos, com turma A, B, C ou D atualizada no Efetivo. Se a turma mudou, troque o ano ou restaure as sugestões.');vpCalAlvo=null;return}
+ const base=c.valor||c.min,dt=escalaDataUTC(base);vpCalAno=dt.getUTCFullYear();vpCalMesNumero=dt.getUTCMonth();
+ if(!$('vpCalendario').open)$('vpCalendario').showModal();
+ vpCalRender();
+}
+function vpCalFechar(){
+ if($('vpCalendario')?.open)$('vpCalendario').close();
+ vpCalAlvo=null;
+}
+function vpCalNavegar(passo){
+ const c=vpCalContexto();if(!c)return;
+ const atual=escalaISODate(new Date(Date.UTC(vpCalAno,vpCalMesNumero,1))).slice(0,7);
+ if(passo<0&&atual<=c.min.slice(0,7)||passo>0&&c.max&&atual>=c.max.slice(0,7))return;
+ const d=new Date(Date.UTC(vpCalAno,vpCalMesNumero+passo,1));vpCalAno=d.getUTCFullYear();vpCalMesNumero=d.getUTCMonth();vpCalRender();
+}
+function vpCalEscolher(data){
+ const c=vpCalContexto();if(!c||!/^\d{4}-\d{2}-\d{2}$/.test(data)||escalaISODate(escalaDataUTC(data))!==data||!vpCalDia(data,c).permitido)return false;
+ const conflitos=vpCalDia(data,c).conflitos;
+ if(conflitos.length&&!confirm(conflitos.join('\n\n')+'\n\nDeseja selecionar esta data mesmo assim?'))return false;
+ const alvo=vpCalAlvo;
+ if(alvo.tipo==='previa'){
+   const i=vpSugestoes.findIndex(s=>s.chave===alvo.chave);if(i<0)return false;
+   if(vpSugestoes[i].inicio!==data)vpPreviaEditada=true;vpSugestoes[i].inicio=data;vpCalFechar();vpRender();
+   $('vpPreview').querySelector('[data-vp-cal-index="'+i+'"]')?.focus({preventScroll:true});
+ }else{
+   const campo=$('feriasInicio');campo.value=data;vpCalFechar();campo.dispatchEvent(new Event('change',{bubbles:true}));vpCalSincronizarManual();$('vpCalManual').focus({preventScroll:true});
+ }
+ return true;
+}
+function vpCalInicializar(){
+ $('vpCalManual').addEventListener('click',()=>vpCalAbrir('manual'));
+ $('vpCalFechar').addEventListener('click',vpCalFechar);
+ $('vpCalAnterior').addEventListener('click',()=>vpCalNavegar(-1));
+ $('vpCalProximo').addEventListener('click',()=>vpCalNavegar(1));
+ $('vpCalDias').addEventListener('click',e=>{const b=e.target.closest('[data-vp-cal-dia]');if(b&&!b.disabled)vpCalEscolher(b.dataset.vpCalDia)});
+ $('vpCalendario').addEventListener('close',()=>{if(!$('vpCalendario').open)vpCalAlvo=null});
+ vpCalSincronizarManual();
+}
+function vpSugestaoAtiva(s){return colaboradores.some(c=>feriasColaboradorAtivo(c)&&String(c.id??'')===String(s.colaborador_id??'')&&c.id!=null)}
+function vpAtualizarSugestoes(){
+ vpSemVaga=vpSemVaga.filter(vpSugestaoAtiva);
+ const base=vpExistentes();
+ vpSemVaga=vpSemVaga.filter(s=>!VP.programadaNoAno(base,s,vpAnoPrevia));
+ // Sincronização pode trazer programação cadastrada em outro aparelho após gerar a prévia.
+ vpSugestoes=vpSugestoes.filter(s=>{
+  if(!vpSugestaoAtiva(s))return false;
+  if(!VP.programadaNoAno(base,s,vpAnoPrevia))return true;
+  // A programação salva agora aparece na própria tabela; não criar uma linha duplicada de revisão.
+  return false;
+ });
+ const selected=vpSugestoes.filter(s=>s.selecionado&&s.inicio&&Number.isInteger(s.dias)&&s.dias>0&&s.dias<=30).map(s=>({...s,fim:VP.add(s.inicio,s.dias-1)}));for(const s of vpSugestoes){const a=vpAvaliar(s,base,selected);s.fim=a.fim||'';s.retorno=a.retorno||'';s.errors=a.errors;s.alerts=a.alerts}}
+// O índice original é preservado ao filtrar, para editar, marcar e abrir o calendário na linha correta.
+function vpFiltrarSugestoes(){
+ const busca=normalizarTexto($('vpBusca')?.value||''),mes=$('vpMes').value,grupo=$('vpGrupo').value,ano=vpAno();
+ if(vpAnoPrevia!==ano)return [];
+ return vpSugestoes.map((s,i)=>({s,i})).filter(({s})=>(!busca||normalizarTexto([s.nome,s.matricula,s.funcao].join(' ')).includes(busca))&&(!grupo||s.grupo===grupo)&&(!mes||String(s.inicio||'').slice(0,7)===String(ano)+'-'+mes));
+}
+function vpMarcarExibidas(marcar){
+ if(vpGravando)return;
+ for(const {s} of vpFiltrarSugestoes())if(s.selecionado!==marcar){s.selecionado=marcar;vpPreviaEditada=true;}
+ vpRender();
+}
+function vpSalvasPlanejamento(ano){
+ // O ano de início define a lista. Os demais anos continuam disponíveis ao trocar o seletor.
+ return vpFonteConsulta(hoje(),'planejamento').filter(r=>String(r.inicio||'').slice(0,4)===String(ano)).map(r=>{
+  const c=colaboradorDaProgramacaoFerias(r);
+  return {...r,nome:r.nome_completo||r.nome,funcao:c?.funcao||r.funcao_colaborador||r.funcao,turma:c?.turma||'',grupo:VP.grupo(c?.funcao||r.funcao_colaborador||r.funcao),pessoa:vpPessoa(c||r),status:statusFeriasControle(r,hoje())};
+ }).sort((a,b)=>String(a.inicio||'').localeCompare(String(b.inicio||'')));
+}
+function vpValidarSalva(r,base){
+ const c=colaboradorDaProgramacaoFerias(r),ciclo=c?cicloRegistroFerias(c,r):null,dias=diasInclusivosISO(r.inicio,r.fim)||Number(r.dias)||0;
+ const erros=[],avisos=[];
+ if(!c||!ciclo)erros.push('Confira o colaborador e o período aquisitivo.');
+ const saldo=c&&ciclo?resumoSaldoFerias(c,ciclo):null;
+ if(saldo){
+  const legal=validarParcelasFerias(saldo.tamanhos,saldo.direito,saldo.abono);
+  if(legal||saldo.abonos>1)erros.push(legal||'Abono duplicado.');
+  if(saldo.saldo>0)avisos.push('Saldo pendente: '+saldo.saldo+' dia(s).');
+  if(diferencaDiasISO(hoje(),ciclo.limite)<=60)avisos.push('Prazo concessivo urgente: '+vpData(ciclo.limite));
+ }
+ if(c&&ciclo){
+  const a=VP.avaliar({...r,funcao:c.funcao||r.funcao,funcao_colaborador:c.funcao||r.funcao_colaborador||r.funcao,dias,turma:vpTurma(c.turma),minimo:ciclo.inicioConcessao,limite:ciclo.limite,saldo:saldo?.direito??30},base.filter(x=>String(x.id)!==String(r.id)),vpConfig,vpPos);
+  erros.push(...a.errors);avisos.push(...a.alerts);
+  if(vpPos(r.inicio,c.turma)>1)avisos.push('Confira o repouso semanal remunerado com o RH.');
+ }
+ if(r.inicio&&diasAntecedenciaFerias(r.inicio,hoje())<60)avisos.push('Antecedência abaixo de 60 dias.');
+ if(r.inicio&&r.inicio<=hoje())avisos.push('Data de início atingida: confirmar somente com comprovação.');
+ return {erros:[...new Set(erros)],avisos:[...new Set(avisos)],saldo,ciclo,dias};
+}
+function vpLinhaSalva(r,base){
+ const id=escapar(String(r.id)),chave='salva|'+r.id,aberto=vpDetalheAberto===chave,a=vpValidarSalva(r,base),tipo=tipoConfirmacaoFerias(r),pode=temPermissao('ferias_aprovar'),editar=temPermissao('ferias_editar');
+ const parcialConfirmada=String(r.status_aprovacao||'').trim().toUpperCase()==='AGUARDANDO APROVAÇÃO RH';
+ const alertas=[...a.erros,...a.avisos],rotulo=r.status==='REPROGRAMAR'?'Reprogramar':parcialConfirmada?'Prog. parcial':'Pré-programado';
+ const parcial=pode&&tipo==='futura'&&!parcialConfirmada?'<button type="button" class="vp-partial-button small-button" data-vp-parcial="'+id+'" '+(vpGravando?'disabled':'')+'>Prog. parcial</button>':'';
+ const chips=alertas.map(x=>'<span class="vp-status-pill '+(a.erros.includes(x)?'vp-error':'vp-warning')+'">'+escapar(x)+'</span>').join('');
+ const confirmar=pode&&['futura','em_andamento'].includes(tipo)?'<button type="button" class="success small-button" data-vp-confirmar="'+id+'" '+(vpGravando?'disabled':'')+'>Programado</button>':pode&&tipo==='encerrada'?'<button type="button" class="secondary small-button" data-vp-gozo="'+id+'">Confirmar realizada</button>':'';
+ return `<tr class="vp-compact-row vp-saved-row"><td><span class="vp-muted" title="Já gravada no banco">—</span></td><td class="vp-name"><b>${escapar(r.nome)}</b><small>${escapar([r.funcao,r.turma?'Turma '+r.turma:''].filter(Boolean).join(' • '))}</small></td><td>${vpData(r.inicio)}</td><td>${a.dias||'—'}</td><td><div class="vp-saved-status"><span class="vp-status-pill ${parcialConfirmada?'vp-partial-status':'vp-muted'}">${rotulo}</span>${r.status!== 'PRÉ-PROGRAMADO'&&r.status!=='REPROGRAMAR'?'<small>'+escapar(r.status)+'</small>':''}${chips||'<span class="vp-status-pill vp-valid">Válido</span>'}</div></td><td><div class="vp-saved-actions">${parcial}${confirmar}${editar?'<button type="button" class="secondary small-button" data-vp-editar="'+id+'">Editar</button>':''}<button type="button" class="secondary small-button" data-vp-salva-detalhe="${id}" aria-expanded="${aberto}">${aberto?'Fechar':'Detalhes'}</button></div></td></tr><tr class="vp-expanded ${aberto?'':'hidden'}"><td colspan="6"><div class="vp-person-detail"><div class="vp-detail-facts"><div><span>Aquisitivo</span><strong>${vpData(a.ciclo?.inicio)} a ${vpData(a.ciclo?.fim)}</strong></div><div><span>Limite concessivo</span><strong>${vpData(a.ciclo?.limite)}</strong></div><div><span>Faltas injustificadas</span><strong>${a.saldo?.faltas??'—'}</strong></div><div><span>Direito / saldo</span><strong>${a.saldo?.direito??'—'} / ${a.saldo?.saldo??'—'} dias</strong></div><div><span>Fim / retorno</span><strong>${vpData(r.fim)} / ${vpData(r.retorno||(r.fim?VP.add(r.fim,1):''))}</strong></div><div><span>Abono</span><strong>${temAbonoFerias(r)?'Sim':'Não'}</strong></div></div>${editar?'<button type="button" class="danger small-button" data-vp-cancelar="'+id+'">Cancelar pré-programação</button>':''}${pode&&tipo==='futura'?'<button type="button" class="secondary small-button" data-vp-rejeitar="'+id+'">Não aprovado</button>':''}${usuarioAtual?.administrador?'<button type="button" class="danger small-button" data-vp-excluir="'+id+'">Excluir</button>':''}</div></td></tr>`;
+}
+function vpRender(){
+ if(!$('vpMatriz')||!$('vpAno')||vpModoJanela!=='planejamento'||vpTab!=='planejamento'||!$('ferias').classList.contains('active'))return;
+ const ano=vpAno();if(!ano){$('vpResumo').textContent='Informe um ano válido.';$('vpJanelaRodape').classList.add('hidden');$('vpPreview').innerHTML='';$('vpPreviewCount').textContent='';$('vpMatriz').innerHTML='';$('vpNotaDireito').innerHTML='';return}
+ let erroPrevia=false;try{vpGerar(ano)}catch(e){erroPrevia=true;console.warn('Não foi possível preparar o planejamento anual.',e)}vpAtualizarSugestoes();const base=vpExistentes(),preview=vpAnoPrevia===ano?vpSugestoes.filter(s=>s.selecionado&&!s.errors?.length):[],rows=[...base,...preview],anoStr=String(ano);
+ // A consulta lista apenas inícios do ano; rows permanece integral para ocupação e conflitos.
+ const modoAutomatico=VP.automaticoNoAno(ano,hoje()),temPrevia=vpAnoPrevia===ano,salvas=vpSalvasPlanejamento(ano),existentesAno=base.filter(r=>String(r.inicio||'').slice(0,4)===anoStr&&['PROGRAMADO','EM FÉRIAS','REALIZADO'].includes(r.status)).length;
+ const situacoesAno=programacoesFeriasEfetivoAtivo().filter(r=>String(r.inicio||'').slice(0,4)===anoStr).map(r=>statusFeriasControle(r,hoje()));
+ const indicadoresAno=[['Pré-programados',situacoesAno.filter(st=>st==='PRÉ-PROGRAMADO').length,'pre'],['Fluxo RH',situacoesAno.filter(st=>['ALERTA PARA ENVIAR AO RH','AGUARDANDO APROVAÇÃO RH','APROVAÇÃO RH PENDENTE'].includes(st)).length,'rh'],['Programados',situacoesAno.filter(st=>['APROVADO','PROGRAMADO'].includes(st)).length,'programado'],['Em férias',situacoesAno.filter(st=>st==='EM FÉRIAS').length,'em-ferias'],['Realizados',situacoesAno.filter(st=>st==='REALIZADO').length,'realizado']];
+ $('vpResumo').innerHTML=indicadoresAno.map(([label,n,tom])=>`<div class="vp-stat" data-vp-tone="${tom}"><span>${label}</span><strong>${n}</strong></div>`).join('');
+ const meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'],mes=$('vpMes').value,grupo=$('vpGrupo').value;
+ $('vpMatriz').innerHTML=`<table class="vp-table vp-matrix"><thead><tr><th>Função / limite</th>${meses.map((m,i)=>`<th><button type="button" class="vp-cell vp-ok" data-vp-mes="${String(i+1).padStart(2,'0')}">${m}</button></th>`).join('')}</tr></thead><tbody>${Object.entries(VP.grupos).map(([g,rotulo])=>`<tr><td>${rotulo} <small>(${vpConfig.limites[g]||'livre'})</small></td>${meses.map((_,i)=>{const m=String(i+1).padStart(2,'0'),ini=anoStr+'-'+m+'-01',end=VP.add((i===11?(ano+1)+'-01':anoStr+'-'+String(i+2).padStart(2,'0'))+'-01',-1),n=VP.contagem(rows,g,anoStr+'-'+m),p=VP.pico(rows,g,ini,end),l=vpConfig.limites[g],cls=l&&n>l?'vp-exception':n?'vp-ok':'vp-empty';return `<td><button type="button" class="vp-cell ${cls} ${m===mes&&g===grupo?'selected':''}" data-vp-mes="${m}" data-vp-grupo="${g}" title="${n} início(s) no mês • pico simultâneo ${p}">${n||'—'}</button></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+ const filtradas=vpFiltrarSugestoes(),selecionadas=vpSugestoes.filter(s=>s.selecionado).length,fora=selecionadas-filtradas.filter(({s})=>s.selecionado).length;
+ // As linhas sem data não pertencem a um mês: permanecem visíveis no recorte mensal, respeitando pesquisa e função.
+ const busca=normalizarTexto($('vpBusca')?.value||''),revisoes=temPrevia?vpSemVaga.map((s,i)=>({s,i})).filter(({s})=>(!busca||normalizarTexto([s.nome,s.matricula,s.funcao].join(' ')).includes(busca))&&(!grupo||(s.grupo||VP.grupo(s.funcao))===grupo)):[];
+ const salvasVisiveis=salvas.filter(r=>(!busca||normalizarTexto([r.nome,r.matricula,r.funcao].join(' ')).includes(busca))&&(!grupo||r.grupo===grupo)&&(!mes||String(r.inicio||'').slice(0,7)===anoStr+'-'+mes));
+ $('vpPreviewCount').textContent=(salvasVisiveis.length+filtradas.length+revisoes.length)+' de '+(salvas.length+(temPrevia?vpSugestoes.length+vpSemVaga.length:0));
+ $('vpLimpar').classList.toggle('hidden',!temPrevia||!vpPreviaEditada);$('vpJanelaRodape').classList.toggle('hidden',!temPrevia||!vpSugestoes.length);
+ $('vpSelecaoResumo').textContent=selecionadas+' selecionada(s) • '+preview.length+' válida(s)'+(fora>0?' • '+fora+' fora do filtro':'');
+ $('vpSalvar').textContent=modoAutomatico?'Salvar pré-programação':'Salvar planejamento';
+ for(const id of ['vpLimpar','vpAno','vpAbrirRegras','vpBusca','vpMes','vpGrupo','vpFiltrosLimpar'])$(id).disabled=vpGravando;
+
+ const notaPrevia=erroPrevia?'Não foi possível carregar as sugestões. Confira os dados e reabra o planejamento.':!temPrevia?(temPermissao('ferias_cadastrar')?'Sincronize o efetivo, as férias e as regras para carregar as sugestões automaticamente.':'Consulta de pré-programações salvas. Sem permissão para criar sugestões.'):'';
+ if(!temPrevia&&!salvas.length){$('vpPreview').innerHTML='<div class="empty">'+escapar(notaPrevia)+'</div>';$('vpNotaDireito').innerHTML='';return}
+ $('vpPreview').innerHTML=(salvasVisiveis.length||filtradas.length||revisoes.length)?`<table class="vp-table vp-compact-table"><thead><tr><th>Salvar</th><th>Colaborador</th><th>Início</th><th>Dias</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${salvasVisiveis.map(r=>vpLinhaSalva(r,rows)).join('')}${filtradas.map(({s,i})=>{
+ const aberto=vpDetalheAberto===s.chave,erros=s.errors||[],avisos=s.alerts||[],rotulo=erros.length?'Corrigir':modoAutomatico?'Pré-programado (prévia)':'Previsão não salva',cor=erros.length?'vp-error':avisos.length?'vp-warning':'vp-valid';
+ return `<tr class="vp-compact-row"><td><input type="checkbox" aria-label="Selecionar ${escapar(s.nome)}" data-vp-index="${i}" data-vp-field="selecionado" ${s.selecionado?'checked':''}></td><td class="vp-name"><b>${escapar(s.nome)}</b><small>${escapar(s.funcao)} • Turma ${escapar(s.turma)}</small></td><td><input aria-label="Início de ${escapar(s.nome)}" type="date" hidden data-vp-index="${i}" data-vp-field="inicio" value="${escapar(s.inicio)}" min="${s.minimo}" max="${s.limite}"><button type="button" class="secondary vp-cal-trigger" data-vp-cal-index="${i}" aria-haspopup="dialog" aria-controls="vpCalendario" aria-label="Selecionar início de ${escapar(s.nome)}" ${vpGravando?'disabled':''}><span>${vpData(s.inicio)}</span><span class="vp-cal-icon" aria-hidden="true"></span></button></td><td><input aria-label="Dias de ${escapar(s.nome)}" type="number" min="1" max="${s.saldo}" data-vp-index="${i}" data-vp-field="dias" value="${s.dias}"></td><td><span class="vp-status-pill ${cor}">${rotulo}${erros.length+avisos.length?' · '+(erros.length+avisos.length):''}</span>${[...erros,...avisos].map(x=>'<small class="vp-inline-alert">'+escapar(x)+'</small>').join('')}</td><td><button class="secondary vp-detail-button" type="button" data-vp-detalhe="${i}" aria-controls="vpLinhaDetalhe${i}" aria-expanded="${aberto}" aria-label="Detalhes de ${escapar(s.nome)}">${aberto?'Fechar':'Detalhes'}</button></td></tr>
+ <tr id="vpLinhaDetalhe${i}" class="vp-expanded ${aberto?'':'hidden'}"><td colspan="6"><div class="vp-person-detail"><div class="vp-detail-facts"><div><span>Aquisitivo</span><strong>${vpData(s.ciclo.inicio)} a ${vpData(s.ciclo.fim)}</strong></div><div><span>Limite concessivo</span><strong>${vpData(s.limite)}</strong></div><div><span>Faltas injustificadas</span><strong>${s.faltas??0}</strong></div><div><span>Direito / saldo</span><strong>${s.direito} / ${s.saldo} dias</strong></div><div><span>Fim / retorno</span><strong>${vpData(s.fim)} / ${vpData(s.retorno)}</strong></div></div>
+ <div class="vp-detail-controls"><label>Abono <select aria-label="Abono de ${escapar(s.nome)}" data-vp-index="${i}" data-vp-field="abono"><option value="NÃO" ${s.abono==='NÃO'?'selected':''}>Não</option><option value="SIM" ${s.abono==='SIM'?'selected':''}>Sim (${s.direito/3}d)</option></select></label><label class="vp-check-line"><input type="checkbox" aria-label="Concordância de ${escapar(s.nome)}" data-vp-index="${i}" data-vp-field="concordancia" ${s.concordancia?'checked':''}> Concordância com o fracionamento</label></div>
+ ${erros.length||avisos.length?`<ul class="vp-message-list">${erros.map(x=>`<li class="vp-error">${escapar(x)}</li>`).join('')}${avisos.map(x=>`<li class="vp-warning">${escapar(x)}</li>`).join('')}</ul>`:'<p class="vp-valid">Sem pendências de validação.</p>'}</div></td></tr>`;
+ }).join('')}${revisoes.map(({s,i})=>{
+ const chave='revisao|'+String(s.colaborador_id||i)+'|'+String(s.periodo||'')+'|'+i,aberto=vpDetalheAberto===chave,semVaga=s.tipoRevisao==='sem-vaga'||String(s.motivo||'').startsWith('Sem vaga válida'),manual=!!s.colaborador_id&&Number.isInteger(s.indice)&&temPermissao('ferias_cadastrar');
+ const dias=Number.isInteger(s.saldo)&&s.saldo>0?s.saldo:'—',rotulo=semVaga?'Sem vaga':s.tipoRevisao==='programado'?'Revisar saldo':'Revisar',motivo=s.motivo||'Revise o cadastro de férias.';
+ return `<tr class="vp-compact-row vp-review-row"><td><input type="checkbox" disabled aria-label="Sem data: não selecionável para salvar"></td><td class="vp-name"><b>${escapar(s.nome)}</b><small>${escapar([s.funcao,s.turma?'Turma '+s.turma:''].filter(Boolean).join(' • '))}</small></td><td>${manual?`<button type="button" class="secondary vp-cal-trigger" data-vp-manual="${escapar(String(s.colaborador_id))}" data-vp-ciclo="${s.indice}" ${vpGravando?'disabled':''} title="Programar manualmente"><span>Definir data</span><span class="vp-cal-icon" aria-hidden="true"></span></button>`:'<span class="vp-muted">Sem data</span>'}</td><td>${dias}</td><td><span class="vp-status-pill vp-warning" title="${escapar(motivo)}">${rotulo}</span><small class="vp-inline-alert">${escapar(motivo)}</small></td><td><button type="button" class="secondary vp-detail-button" data-vp-revisao="${i}" aria-controls="vpLinhaRevisao${i}" aria-expanded="${aberto}">${aberto?'Fechar':'Detalhes'}</button></td></tr><tr id="vpLinhaRevisao${i}" class="vp-expanded ${aberto?'':'hidden'}"><td colspan="6"><div class="vp-person-detail"><strong>${escapar(motivo)}</strong><div class="vp-detail-facts">${s.ciclo?.inicio?`<div><span>Aquisitivo</span><strong>${vpData(s.ciclo.inicio)} a ${vpData(s.ciclo.fim)}</strong></div>`:''}${s.limite?`<div><span>Limite concessivo</span><strong>${vpData(s.limite)}</strong></div>`:''}${dias!=='—'?`<div><span>Saldo do período</span><strong>${dias} dia(s)</strong></div>`:''}</div></div></td></tr>`;
+ }).join('')}</tbody></table>`:((vpSugestoes.length||vpSemVaga.length)?'<div class="empty">Nenhuma sugestão ou revisão neste filtro.</div>':(existentesAno?'<div class="empty">As férias confirmadas deste ano estão em Programações ou Realizadas.</div>':'<div class="empty">Nenhum período elegível para este ano. Consulte Períodos para verificar o cadastro e o saldo.</div>'));
+ $('vpNotaDireito').innerHTML=(notaPrevia?'<p class="vp-note">'+escapar(notaPrevia)+'</p>':'')+(!modoAutomatico&&salvas.length?'<p class="vp-note">'+salvas.length+' registro(s) já gravado(s) neste ano foram preservados.</p>':'')+(!modoAutomatico&&temPrevia&&vpSugestoes.length?'<p class="vp-note">Previsão de '+anoStr+': nenhuma nova sugestão deste ano é gravada automaticamente. Use Salvar planejamento se desejar gravar.</p>':'')+(vpSugestoes.some(s=>s.ciclo?.fim>=hoje())?'<p class="vp-note">Períodos em aquisição têm direito estimado; confira as faltas antes da aprovação.</p>':'');
+ document.querySelectorAll('#vpPreview input[data-vp-field],#vpPreview select[data-vp-field]').forEach(e=>e.disabled=vpGravando);
+ $('vpSalvar').disabled=vpGravando||!vpSugestoes.some(s=>s.selecionado)||!temPermissao('ferias_cadastrar');
+}
+function vpAvisosManual(c,inicio,fim,id){
+ const item={pessoa:vpPessoa(c),grupo:VP.grupo(c.funcao),funcao:c.funcao,inicio,fim,dias:diasInclusivosISO(inicio,fim),turma:vpTurma(c.turma),minimo:inicio,limite:fim,saldo:30};
+ const a=VP.avaliar(item,vpExistentes().filter(r=>String(r.id)!==String(id||'')),vpConfig,vpPos);if(vpPos(inicio,c.turma)>1)a.alerts.push('Verifique o repouso semanal remunerado com o RH.');return a.alerts;
+}
+async function vpSalvarPrevia(automatico=false){
+ if(automatico&&(!VP.automaticoNoAno(vpAnoPrevia,hoje())||!VP.automaticoNoAno(vpAno(),hoje())))return;
+ if(vpGravando||!exigirPermissao('ferias_cadastrar'))return;
+ if(vpAnoPrevia!==vpAno()||!db||!estaOnline()||!vpConfigOnline||!direitosFeriasOnline){alert('Sincronize o sistema antes de salvar.');return}
+ vpAtualizarSugestoes();const lista=vpSugestoes.filter(s=>s.selecionado&&(!automatico||!s.errors.length));if(!lista.length){if(automatico)return;vpRender();alert('Nenhuma nova pré-programação selecionada ou disponível. Confira a prévia atualizada.');return}
+ if(lista.some(s=>s.errors.length)){alert('Corrija ou desmarque as linhas inválidas. Nenhuma programação foi gravada.');return}
+ let motivo=automatico?'Pré-programação automática; alertas operacionais sujeitos à revisão manual':'Pré-programação anual revisada';const alertas=lista.filter(s=>s.alerts.length);if(alertas.length&&!automatico){const conflitos=alertas.flatMap(s=>s.alerts.filter(a=>a.includes('Férias já programadas na mesma função:')).map(a=>s.nome+': '+a));const m=prompt(alertas.length+' linha(s) com alertas operacionais.'+(conflitos.length?'\n\n'+conflitos.join('\n'):'')+'\n\nInforme a justificativa para salvar:');if(!m?.trim())return;motivo+=' • '+m.trim()}
+ const fora=lista.length-vpFiltrarSugestoes().filter(({s})=>s.selecionado).length;
+ if(!automatico&&!confirm('Salvar '+lista.length+' novas PRÉ-PROGRAMAÇÕES do ano '+vpAnoPrevia+'?'+(fora>0?' Inclui '+fora+' selecionada(s) fora do filtro.':'')+' Nenhuma será aprovada ou confirmada; férias existentes permanecem intactas.'))return;
+ const dados=lista.map(s=>{const c=colaboradores.find(x=>String(x.id)===String(s.colaborador_id));if(!feriasColaboradorAtivo(c))throw Error('Colaborador não está ativo. Troque o ano ou restaure as sugestões.');
+ const payload=payloadProgramacaoFerias({colaborador_id:c.id,nome_completo:c.nome_completo,matricula:c.matricula,funcao:c.funcao,area:c.area,data_admissao:c.data_admissao,inicio:s.inicio,fim:s.fim,retorno:s.retorno,dias:s.dias,abono:s.abono,decimo_terceiro:'NÃO',status_aprovacao:'PRÉ-PROGRAMADO',observacao:'Planejamento anual '+vpAnoPrevia,justificativa_conflito:motivo,origem:'aplicativo'});
+ payload.concordancia_fracionamento=!!s.concordancia;return{colaborador:c.id,periodo:s.periodo,faltas:s.faltas,programacao:payload}});
+ vpGravando=true;vpRender();
+ try{const {data,error}=await db.rpc('xcmg_ferias_gerar_v135',{p_itens:dados,p_usuario:usuarioAtual?.nome||usuarioAtual?.login||'Usuário',p_motivo:motivo});if(error)throw error;
+ vpSugestoes=vpSugestoes.filter(s=>!lista.includes(s));if(!vpSugestoes.length)vpPreviaEditada=false;await carregarProgramacaoFeriasNuvem();renderizarProgramacaoFerias();atualizarDashboard();if(!automatico)alert(String(data??lista.length)+' pré-programações salvas. Confirme cada uma manualmente após aprovação do RH.');
+ }catch(e){alert('Nenhuma pré-programação do lote foi confirmada como gravada (confira a migração v6.13.5): '+e.message+'\nRecarregue antes de tentar novamente.')}finally{vpGravando=false;vpRender()}
+}
+function vpExportarAno(){
+ if(!exigirPermissao('ferias_exportar'))return;
+ if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}
+ const ano=vpAno();if(!ano){alert('Informe um ano válido.');return}
+ vpAtualizarSugestoes();const salvas=vpSalvasPlanejamento(ano),anoStr=String(ano),linhas=[...vpExistentes(),...(vpAnoPrevia===ano?vpSugestoes.filter(s=>s.selecionado&&!s.errors.length):[])],wb=XLSX.utils.book_new();
+ const meses=Array.from({length:12},(_,i)=>anoStr+'-'+String(i+1).padStart(2,'0'));
+ const matriz=[['Função','Limite preferencial',...meses],...Object.entries(VP.grupos).map(([g,v])=>[v,vpConfig.limites[g]||'Livre',...meses.map(m=>VP.contagem(linhas,g,m))])];
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(matriz),'INÍCIOS POR MÊS');
+ const IDs=new Set(linhas.map(r=>String(r.id??'')));const detalhe=[...linhas,...salvas.filter(r=>!IDs.has(String(r.id)))].filter(r=>String(r.inicio||'').slice(0,4)===anoStr).sort((a,b)=>a.inicio.localeCompare(b.inicio)).map(r=>({'Colaborador':r.nome||r.nome_completo||'','Matrícula':r.matricula||'','Função':r.funcao||'','Turma':r.turma||'','Início':vpData(r.inicio),'Fim':vpData(r.fim),'Retorno':vpData(r.retorno||(r.fim?VP.add(r.fim,1):'')),'Dias':diasInclusivosISO(r.inicio,r.fim),'Situação':r.chave?'SUGESTÃO NÃO GRAVADA':r.status,'Alertas':(r.alerts||(salvas.some(s=>String(s.id)===String(r.id))?(()=>{const a=vpValidarSalva(r,linhas);return [...a.erros,...a.avisos]})():[])).join(' • ')}));
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(detalhe.length?detalhe:[{'Informação':'Nenhuma programação no ano.'}]),'PLANEJAMENTO');
+
+ if(vpAnoPrevia===ano&&vpSemVaga.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(vpSemVaga.map(r=>({'Colaborador':r.nome,'Função':r.funcao||'','Motivo':r.motivo}))),'SEM VAGA');
+ exportarPlanilhaCorporativa(wb,'XCMG_Planejamento_Ferias_'+ano+'.xlsx');
+}
+function vpInicializar(){
+ if(!$('vpAno'))return;
+ $('vpAno').value=String(VP.proximoAno(hoje()));
+ $('vpMes').innerHTML+=[ 'Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'].map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}">${m}</option>`).join('');
+ $('vpGrupo').innerHTML+=Object.entries(VP.grupos).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+ $('vpAbrirRegras').addEventListener('click',()=>vpModoPlanejamento(vpModoJanela==='configuracoes'?'planejamento':'configuracoes'));
+ document.querySelectorAll('[data-vp-tab]').forEach(b=>b.addEventListener('click',()=>vpSelecionarTab(b.dataset.vpTab)));
+ let vpAnoTimer=null;
+ const aplicarAno=()=>{if(vpAnoTimer!==null){clearTimeout(vpAnoTimer);vpAnoTimer=null}if(!vpAno())return;if(vpAnoPrevia&&vpAnoPrevia!==vpAno()&&vpPreviaEditada&&vpSugestoes.length&&!confirm('Descartar as alterações não salvas ao trocar de ano?')){$('vpAno').value=vpAnoPrevia;return}if(vpGravando){$('vpAno').value=vpAnoPrevia;return}if(vpAnoPrevia!==vpAno()){vpSugestoes=[];vpSemVaga=[];vpAnoPrevia=null;vpPreviaEditada=false;vpDetalheAberto=null;$('vpMes').value='';$('vpGrupo').value='';$('vpBusca').value=''}vpRender()};
+ $('vpAno').addEventListener('change',aplicarAno);
+ $('vpAno').addEventListener('input',()=>{if(vpAnoTimer!==null)clearTimeout(vpAnoTimer);vpAnoTimer=null;if(vpAno()&&/^\d{4}$/.test(String($('vpAno').value)))vpAnoTimer=setTimeout(aplicarAno,600)});
+ $('vpAno').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplicarAno()}});
+ for(const id of ['vpMes','vpGrupo'])$(id).addEventListener('change',vpRender);$('vpBusca').addEventListener('input',vpRender);$('vpHistoricoInativos').addEventListener('change',renderizarProgramacaoFerias);for(const id of ['vpRealizadasAno','vpRealizadasMes'])$(id).addEventListener('change',renderizarProgramacaoFerias);$('vpOutros').addEventListener('click',()=>vpSelecionarTab(vpTab==='outros'?'historico':'outros'));
+ $('vpSalvar').addEventListener('click',()=>vpSalvarPrevia().catch(e=>alert(e.message)));$('vpSalvarRegras').addEventListener('click',()=>vpSalvarRegras().catch(e=>alert(e.message)));
+ $('vpRestaurar').addEventListener('click',()=>{const anterior=vpConfig;vpConfig=VP.regras();vpRegrasForm();vpConfig=anterior;$('vpConfigStatus').textContent='Padrão preenchido. Clique em Salvar regras para aplicar.'});
+ $('vpLimpar').addEventListener('click',()=>{if(!vpGravando&&confirm('Restaurar as sugestões automáticas e descartar somente as alterações não salvas?')){vpSugestoes=[];vpSemVaga=[];vpAnoPrevia=null;vpPreviaEditada=false;vpDetalheAberto=null;vpRender()}});
+
+ $('vpFiltrosLimpar').addEventListener('click',()=>{$('vpBusca').value='';$('vpMes').value='';$('vpGrupo').value='';vpRender()});
+ $('vpMatriz').addEventListener('click',e=>{const b=e.target.closest('[data-vp-mes]');if(!b||vpGravando)return;$('vpMes').value=b.dataset.vpMes;$('vpGrupo').value=b.dataset.vpGrupo||'';vpRender();$('vpPreviewBox').scrollIntoView({block:'start',behavior:'smooth'})});
+ $('listaProgramacaoFerias').addEventListener('click',e=>{const b=e.target.closest('[data-vp-realizado]');if(b)vpRegistrarGozoHistorico(b.dataset.vpRealizado).catch(e=>alert(e.message))});
+ $('vpPreview').addEventListener('click',e=>{
+  const executar=(fn)=>Promise.resolve().then(fn).catch(err=>alert(err?.message||String(err)));
+  for(const [atributo,fn] of [['confirmar',id=>alterarStatusFerias(id,'APROVADO')],['gozo',vpRegistrarGozoHistorico],['editar',id=>editarProgramacaoFerias(id)],['parcial',id=>alterarStatusFerias(id,'AGUARDANDO APROVAÇÃO RH')],['cancelar',id=>alterarStatusFerias(id,'CANCELADO')],['rejeitar',id=>alterarStatusFerias(id,'NÃO APROVADO')],['excluir',id=>excluirProgramacaoFerias(id)]]){
+   const b=e.target.closest('[data-vp-'+atributo+']');if(b){if(!vpGravando)executar(()=>fn(b.dataset['vp'+atributo[0].toUpperCase()+atributo.slice(1)]));return}
+  }
+  const salva=e.target.closest('[data-vp-salva-detalhe]');if(salva){const chave='salva|'+salva.dataset.vpSalvaDetalhe;vpDetalheAberto=vpDetalheAberto===chave?null:chave;vpRender();return}
+  const manual=e.target.closest('[data-vp-manual]');if(manual){if(!vpGravando)iniciarProgramacaoColaborador(manual.dataset.vpManual,manual.dataset.vpCiclo);return}
+  const revisar=e.target.closest('[data-vp-revisao]');if(revisar){const i=Number(revisar.dataset.vpRevisao),s=vpSemVaga[i];if(!s)return;const chave='revisao|'+String(s.colaborador_id||i)+'|'+String(s.periodo||'')+'|'+i;vpDetalheAberto=vpDetalheAberto===chave?null:chave;vpRender();$('vpPreview').querySelector('[data-vp-revisao="'+i+'"]')?.focus({preventScroll:true});return}
+  const calendario=e.target.closest('[data-vp-cal-index]');if(calendario){vpCalAbrir('previa',Number(calendario.dataset.vpCalIndex));return}const b=e.target.closest('[data-vp-detalhe]');if(!b)return;const s=vpSugestoes[Number(b.dataset.vpDetalhe)];if(!s)return;vpDetalheAberto=vpDetalheAberto===s.chave?null:s.chave;vpRender();$('vpPreview').querySelector('[data-vp-detalhe="'+b.dataset.vpDetalhe+'"]')?.focus({preventScroll:true})});
+ $('vpPreview').addEventListener('change',e=>{const t=e.target,s=vpSugestoes[Number(t.dataset.vpIndex)],k=t.dataset.vpField;if(vpGravando||!s||!['selecionado','inicio','dias','abono','concordancia'].includes(k))return;const valor=t.type==='checkbox'?t.checked:k==='dias'?Number(t.value):t.value;if(s[k]!==valor)vpPreviaEditada=true;s[k]=valor;if(k==='abono')s.dias=Math.max(0,s.saldo-(s.abono==='SIM'?s.direito/3:0));vpRender()});
+ vpRegrasForm();vpRender();
+}
+
+function exportarFeriasExcel(){if(vpTab==='planejamento')return vpExportarAno();if(!exigirPermissao('ferias_exportar'))return;
   if(!window.XLSX){alert('A biblioteca de planilha não foi carregada. Verifique a conexão com a internet.');return}
   const refPainel=$('dataPainel')?.value||hoje();
-  const q=normalizarTexto($('pesquisaProgramacaoFerias')?.value||''),filtro=$('filtroStatusFerias')?.value||'Todos';
-  const base=programacoesFeriasEfetivoAtivo();
-  const lista=base.filter(r=>{const st=statusFeriasControle(r,refPainel);return correspondeFiltroFuncaoFerias(r)&&(!q||normalizarTexto(`${r.nome_completo} ${r.matricula} ${r.funcao_colaborador||r.funcao}`).includes(q))&&(filtro==='Todos'||st===filtro)}).sort((a,b)=>String(a.inicio||'').localeCompare(String(b.inicio||'')));
+  const q=normalizarTexto($('pesquisaProgramacaoFerias')?.value||''),filtro=vpConsultaHistorica()?'Todos':$('filtroStatusFerias')?.value||'Todos';
+  const [ano,mes]=vpPeriodoConsulta(),lista=vpFiltrarConsulta(vpFonteConsulta(refPainel),refPainel,q,filtro,ano,mes).sort((a,b)=>vpTab==='historico'?String(b.fim||'').localeCompare(String(a.fim||'')):String(a.inicio||'').localeCompare(String(b.inicio||'')));
   const dados=lista.map(r=>{
     const st=statusFeriasControle(r,refPainel),c=colaboradores.find(x=>(r.matricula&&String(x.matricula)===String(r.matricula))||normalizarTexto(x.nome_completo||x.nome_exibicao)===normalizarTexto(r.nome_completo||r.nome));
     let periodo='—';
@@ -1429,8 +1921,15 @@ function exportarFeriasExcel(){if(!exigirPermissao('ferias_exportar'))return;
     return {'Área':r.area||c?.area||'','Matrícula':r.matricula||c?.matricula||'','Colaborador':r.nome_completo||r.nome||c?.nome_completo||'','Função':r.funcao_colaborador||r.funcao||c?.funcao||'','Data admissão':dataBR(r.data_admissao||c?.data_admissao)||'','Período aquisitivo':periodo,'Status':st,'Início férias':dataBR(r.inicio)||'','Fim':dataBR(r.fim)||'','Retorno':dataBR(r.retorno)||'','Dias':r.dias||diasInclusivosISO(r.inicio,r.fim)||'','Abono':temAbonoFerias(r)?saldo.direito/3:0,'Faltas injustificadas':saldo.faltas,'Direito efetivo':saldo.direito,'Saldo do período':saldo.saldo,'1ª parcela 13º':r.decimo_terceiro||'NÃO','Observação':r.observacao||''};
   });
 
+  if(vpConsultaHistorica()){
+    if(!dados.length){alert('Não há registros para exportar neste filtro.');return}
+    const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(dados),nome=vpTab==='historico'?'FÉRIAS REALIZADAS':'CANCELADAS E NÃO APROVADAS';
+    XLSX.utils.book_append_sheet(wb,ws,nome);
+    exportarPlanilhaCorporativa(wb,`XCMG_Ferias_${vpTab==='historico'?'REALIZADAS':'OUTROS'}_${ano||'TODOS'}${mes?'_'+mes:''}_${refPainel}.xlsx`);return;
+  }
+
   // Segunda aba: planejamento dos colaboradores ativos que ainda possuem ciclo a controlar.
-  const pendencias=colaboradores.filter(colaboradorAtivo).map(c=>{
+  const pendencias=colaboradores.filter(feriasColaboradorAtivo).map(c=>{
     const ciclo=cicloPendenteFerias(c,refPainel);if(!ciclo)return null;
     const diasLimite=diferencaDiasISO(refPainel,ciclo.limite),diasAbertura=diferencaDiasISO(refPainel,ciclo.inicioConcessao);
     let tipo='PENDENTE',situacao='PENDENTE DE PROGRAMAÇÃO',dias='';
@@ -1518,7 +2017,7 @@ function dataHoraRegistro(r){if(!r?.created_at)return'';const d=new Date(r.creat
 function sincronizarTipoComMotivo(){if($('tipo')&&$('motivo'))$('tipo').value=tipoPorMotivo($('motivo').value,$('categoriaMotivo')?.value)}
 function limparForm(){editando=null;fotoAtual={url:'',path:''};removerFotoAtual=false;['nome','matricula','funcaoColaborador','area','funcao','inicio','dias','fim','cid','descricao','observacao'].forEach(id=>$(id).value='');$('foto').value='';$('categoriaMotivo').value='';$('motivo').value='';$('tipo').value='Outras justificativas';atualizarListaMotivos();$('local').value='';$('atestadoFisico').value='N/A';$('enviadoGrupo').value='N/A';mostrarFoto('');$('btnSalvar').textContent='Adicionar registro';$('btnCancelar').classList.add('hidden');$('formTitle').textContent='Adicionar ocorrência';atualizarFormularioOcorrenciaEspecial()}
 
-async function carregarNuvem(silencioso=false){if(carregando)return;if(!estaOnline()){carregarCacheOffline();return}carregando=true;if(!silencioso)statusNuvem('Sincronizando...');try{const cacheRegs=lerLocal(REG_KEY,[]),cacheCols=recuperarColaboradoresLocais();const [{data:regs,error:er},{data:cfg,error:ec},{data:cols,error:ecl}]=await Promise.all([db.from('xcmg_registros').select('*').order('created_at',{ascending:true}),db.from('xcmg_config').select('*').eq('id',1).maybeSingle(),db.from('xcmg_colaboradores').select('*').order('nome_exibicao',{ascending:true})]);if(er)throw er;if(ec)throw ec;if(ecl)throw ecl;const regsNuvem=(regs||[]).map(r=>({id:r.id,tipo:r.tipo,categoria:r.categoria||'',motivo:r.motivo||'',nome:r.nome,nome_completo:r.nome_completo||'',matricula:r.matricula||'',funcao_colaborador:r.funcao_colaborador||'',area:r.area||'',funcao:r.funcao||'',local:r.local||'',inicio:r.inicio||'',fim:r.fim||'',cid:r.cid||'',descricao:r.descricao||'',atestado_fisico:r.atestado_fisico||'N/A',enviado_grupo:r.enviado_grupo||'N/A',observacao:r.observacao||'',foto_url:r.foto_url||'',foto_path:r.foto_path||'',created_at:r.created_at||''}));registros=regsNuvem.length?regsNuvem:(Array.isArray(cacheRegs)?cacheRegs:[]);const colsNuvem=Array.isArray(cols)?cols:[];colaboradores=colsNuvem.length?colsNuvem:cacheCols;config=cfg?{turma:cfg.turma,efetivoTotal:cfg.efetivo_total,nomeSistema:cfg.nome_sistema,desenvolvedor:cfg.desenvolvedor,estiloSimbolos:cfg.estilo_simbolos,periodosFechamento:Array.isArray(cfg.periodos_fechamento)?cfg.periodos_fechamento:lerLocal(CFG_KEY,{})?.periodosFechamento||[]}:{...PADRAO,...lerLocal(CFG_KEY,{})};normalizarPeriodosFechamento();if(Array.isArray(cfg?.categorias_rh)&&cfg.categorias_rh.length){categoriasRH=cfg.categorias_rh;normalizarCategoriasRH();localStorage.setItem(CATEGORIAS_KEY,JSON.stringify(categoriasRH));atualizarSelectCategorias();renderizarGestaoCategorias()}if(colaboradores.length)gravarLocal(COL_KEY,colaboradores);if(registros.length)gravarLocal(REG_KEY,registros);await carregarAjustesCiclosFerias();const feriasOk=await carregarProgramacaoFeriasNuvem();if(!feriasOk&&!programacaoFerias.length)reconstruirProgramacaoFeriasDosRegistros();await migrarDadosLocaisSeNecessario();carregarConfig();salvarCacheLocal();atualizarTudo();statusNuvem(feriasOk?'Sincronizado':'Férias: sincronização indisponível',!feriasOk)}catch(e){console.error(e);carregarCacheOffline();if(!silencioso&&estaOnline())console.warn('A nuvem não respondeu. Dados locais carregados.')}finally{carregando=false}}
+async function carregarNuvem(silencioso=false){if(carregando)return;if(!estaOnline()){carregarCacheOffline();return}carregando=true;if(!silencioso)statusNuvem('Sincronizando...');try{const cacheRegs=lerLocal(REG_KEY,[]);const [{data:regs,error:er},{data:cfg,error:ec},{data:cols,error:ecl}]=await Promise.all([db.from('xcmg_registros').select('*').order('created_at',{ascending:true}),db.from('xcmg_config').select('*').eq('id',1).maybeSingle(),db.from('xcmg_colaboradores').select('*').order('nome_exibicao',{ascending:true})]);if(er)throw er;if(ec)throw ec;if(ecl)throw ecl;vpCarregarRegras(cfg);const regsNuvem=(regs||[]).map(r=>({id:r.id,tipo:r.tipo,categoria:r.categoria||'',motivo:r.motivo||'',nome:r.nome,nome_completo:r.nome_completo||'',matricula:r.matricula||'',funcao_colaborador:r.funcao_colaborador||'',area:r.area||'',funcao:r.funcao||'',local:r.local||'',inicio:r.inicio||'',fim:r.fim||'',cid:r.cid||'',descricao:r.descricao||'',atestado_fisico:r.atestado_fisico||'N/A',enviado_grupo:r.enviado_grupo||'N/A',observacao:r.observacao||'',foto_url:r.foto_url||'',foto_path:r.foto_path||'',created_at:r.created_at||''}));registros=regsNuvem.length?regsNuvem:(Array.isArray(cacheRegs)?cacheRegs:[]);const colsNuvem=Array.isArray(cols)?cols:[];colaboradores=colsNuvem;config=cfg?{turma:cfg.turma,efetivoTotal:cfg.efetivo_total,nomeSistema:cfg.nome_sistema,desenvolvedor:cfg.desenvolvedor,estiloSimbolos:cfg.estilo_simbolos,periodosFechamento:Array.isArray(cfg.periodos_fechamento)?cfg.periodos_fechamento:lerLocal(CFG_KEY,{})?.periodosFechamento||[]}:{...PADRAO,...lerLocal(CFG_KEY,{})};normalizarPeriodosFechamento();if(Array.isArray(cfg?.categorias_rh)&&cfg.categorias_rh.length){categoriasRH=cfg.categorias_rh;normalizarCategoriasRH();localStorage.setItem(CATEGORIAS_KEY,JSON.stringify(categoriasRH));atualizarSelectCategorias();renderizarGestaoCategorias()}if(colaboradores.length)gravarLocal(COL_KEY,colaboradores);if(registros.length)gravarLocal(REG_KEY,registros);await carregarAjustesCiclosFerias();const feriasOk=await carregarProgramacaoFeriasNuvem();if(!feriasOk&&!programacaoFerias.length)reconstruirProgramacaoFeriasDosRegistros();if(typeof migrarDadosLocaisSeNecessario==='function')await migrarDadosLocaisSeNecessario();carregarConfig();salvarCacheLocal();atualizarTudo();statusNuvem(feriasOk?'Sincronizado':'Férias: sincronização indisponível',!feriasOk)}catch(e){console.error(e);carregarCacheOffline();if(!silencioso&&estaOnline())console.warn('A nuvem não respondeu. Dados locais carregados.')}finally{carregando=false}}
 function iniciarRealtime(){if(!estaOnline())return;if(canalRealtime)db.removeChannel(canalRealtime);canalRealtime=db.channel('xcmg-publico').on('postgres_changes',{event:'*',schema:'public',table:'xcmg_registros'},()=>carregarNuvem(true)).on('postgres_changes',{event:'*',schema:'public',table:'xcmg_config'},()=>carregarNuvem(true)).on('postgres_changes',{event:'*',schema:'public',table:'xcmg_colaboradores'},()=>{if(!importandoColaboradores)carregarColaboradores().catch(console.error)}).on('postgres_changes',{event:'*',schema:'public',table:'xcmg_ferias_direitos'},()=>carregarDireitosFerias().then(()=>atualizarTudo()).catch(console.error)).on('postgres_changes',{event:'*',schema:'public',table:FERIAS_TABLE},()=>carregarProgramacaoFeriasNuvem().then(()=>atualizarTudo()).catch(console.error)).subscribe()}
 
 async function enviarFoto(file){if(!file)return fotoAtual;if(!file.type.startsWith('image/'))throw new Error('Selecione um arquivo de imagem.');if(file.size>5*1024*1024)throw new Error('A foto deve ter no máximo 5 MB.');const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-zA-Z0-9]/g,'').toLowerCase();const path=`ocorrencias/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;const {error}=await db.storage.from('xcmg-ocorrencias').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});if(error)throw error;const {data}=db.storage.from('xcmg-ocorrencias').getPublicUrl(path);return{url:data.publicUrl,path}}
@@ -2255,7 +2754,7 @@ function escalaGrupoDoDia(iso){const mod=((escalaDiffDias(iso)%6)+6)%6;return mo
 function escalaInfoDoDia(iso){const grupo=escalaGrupoDoDia(iso);return grupo==='AB'?{servico:'A / B',folga:'C / D',classe:'schedule-ab',rotulo:'A / B'}:{servico:'C / D',folga:'A / B',classe:'schedule-cd',rotulo:'C / D'}}
 function escalaTurmaTrabalha(iso,turma){const g=escalaGrupoDoDia(iso);return g==='AB'?['A','B'].includes(turma):['C','D'].includes(turma)}
 // v6.10.64 — Férias integradas à escala 3×3.
-// Início permitido somente no 1º ou 2º dia de trabalho da turma do colaborador.
+// v6.12.95: início manual em dia de trabalho; automático prioriza primeiro dia.
 function escalaPosicaoTrabalhoDaTurma(iso,turma){
   const t=String(turma||'').trim().toUpperCase();if(!['A','B','C','D'].includes(t))return 0;
   const mod=((escalaDiffDias(iso)%6)+6)%6;
@@ -2267,19 +2766,19 @@ function proximosIniciosFeriasPermitidos(turma,apartir,quantidade=2){
   const d=escalaDataUTC(base),out=[];
   for(let i=0;i<18&&out.length<quantidade;i++){
     const x=new Date(d.getTime()+i*86400000),iso=escalaISODate(x),pos=escalaPosicaoTrabalhoDaTurma(iso,t);
-    if(pos===1||pos===2)out.push(iso);
+    if(pos>0)out.push(iso);
   }
   return out;
 }
 function validarInicioFeriasNaEscala(colaborador,inicio){
-  const iso=dataISOFlex(inicio),turma=String(colaborador?.turma||'').trim().toUpperCase();
+  const iso=dataISOFlex(inicio),turma=vpTurma(colaborador?.turma);
   if(!iso)return{valido:false,mensagem:'Informe uma data de início válida para as férias.'};
   if(!['A','B','C','D'].includes(turma))return{valido:false,mensagem:`Não foi possível validar a escala: a turma do colaborador não está cadastrada como A, B, C ou D no Efetivo. Atualize a turma antes de programar as férias.`};
   const pos=escalaPosicaoTrabalhoDaTurma(iso,turma),horario=['A','C'].includes(turma)?'06:00 às 18:00':'18:00 às 06:00';
-  if(pos===1||pos===2)return{valido:true,turma,posicao:pos,horario,mensagem:`Data válida: ${pos}º dia de trabalho da Turma ${turma}.`};
+  if(pos>0)return{valido:true,turma,posicao:pos,horario,mensagem:`Data válida: ${pos}º dia de trabalho da Turma ${turma}.`};
   const proximas=proximosIniciosFeriasPermitidos(turma,iso,2),sug=proximas.length?` Próximas datas permitidas: ${proximas.map(dataBR).join(' ou ')}.`:'';
   const motivo=pos===3?'o 3º dia de trabalho':'um dia de folga';
-  return{valido:false,turma,posicao:pos,horario,mensagem:`Data de início não permitida para a Turma ${turma}: ${dataBR(iso)} cai em ${motivo}. As férias só podem iniciar no 1º ou 2º dia de trabalho da escala 3×3.${sug}`};
+  return{valido:false,turma,posicao:pos,horario,mensagem:`Data de início não permitida para a Turma ${turma}: ${dataBR(iso)} cai em ${motivo}. As férias só podem iniciar em dia de trabalho da escala 3×3.${sug}`};
 }
 function escalaDataPainelOuHoje(){const v=$('dataPainel')?.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v||''))return v;const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`}
 function escalaHojeISO(){const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`}
@@ -2484,8 +2983,9 @@ function aplicarPermissoes(){
   document.querySelectorAll('.nav-item').forEach(b=>{const p=mapaPaginas[b.dataset.page];if(b.dataset.page==='indicadoresAtestados'){b.classList.toggle('hidden',!usuarioAtual?.administrador);return}b.classList.toggle('hidden',b.dataset.page==='recados'?!usuarioAtual:!!p&&!temPermissao(p))});
   const mapa={btnCadastrarAtivo:'ativos_cadastrar',btnAbrirImportacaoAtivos:'ativos_importar',btnImportarAtivos:'ativos_importar',btnExportarAtivos:'ativos_exportar',btnSalvar:'ocorrencias_cadastrar',foto:'ocorrencias_fotos',btnRemoverFoto:'ocorrencias_fotos',btnNovoColaboradorEfetivo:'colaboradores_cadastrar',btnAdicionarColaborador:'colaboradores_cadastrar',btnAbrirImportacaoEfetivo:'colaboradores_importar',btnImportarColaboradores:'colaboradores_importar',planilhaColaboradores:'colaboradores_importar',btnExportarEfetivo:'colaboradores_exportar',btnCopiarEfetivo:'colaboradores_exportar',btnSalvarFerias:'ferias_cadastrar',btnNovaProgramacaoFerias:'ferias_cadastrar',btnImportarFerias:'ferias_importar',planilhaFerias:'ferias_importar',btnExportarExcel:'registros_exportar',btnExportarExcelRegistros:'registros_exportar',btnExportarFeriasExcel:'ferias_exportar',btnLimparTudo:'registros_limpar',btnGerar:'whatsapp_gerar',btnCopiar:'whatsapp_gerar',btnWhatsApp:'whatsapp_gerar',btnSalvarConfig:'configuracoes_alterar',btnGerenciarPeriodos:'configuracoes_alterar',btnExportar:'backup_gerenciar',btnExportarRapido:'backup_gerenciar',arquivoBackup:'backup_gerenciar',btnNovaPosicaoHF:'homem_frota_adicionar'};
   Object.entries(mapa).forEach(([id,p])=>{const el=$(id);if(el)el.classList.toggle('hidden',!temPermissao(p))});
+  ['vpSalvar','vpSalvarRegras','vpRestaurar'].forEach(id=>$(id)?.classList.toggle('hidden',!temPermissao('ferias_cadastrar')));
   $('btnSalvarFaltasFerias')?.classList.toggle('hidden',!temPermissao('ferias_cadastrar')&&!temPermissao('ferias_editar'));
-  $('btnSalvarFerias')?.classList.toggle('hidden',!temPermissao(editandoFeriasId?'ferias_editar':'ferias_cadastrar'));
+  $('btnSalvarFerias')?.classList.toggle('hidden',!temPermissao(editandoFeriasId?'ferias_editar':'ferias_cadastrar')||!!(editandoFeriasId&&programacaoFerias.some(r=>String(r.id)===String(editandoFeriasId)&&['REALIZADO','EM FÉRIAS'].includes(statusFeriasControle(r,hoje())))));
   atualizarResumoPdfAtestados();
   atualizarPermissaoPdfRegistros();
   if(!temPermissao('colaboradores_importar'))painelEfetivo('importacao',false);
@@ -2755,14 +3255,16 @@ $('feriasColaborador')?.addEventListener('change',()=>{cicloProgramacaoSeleciona
 $('feriasInicio')?.addEventListener('change',()=>{carregarFaltasFormularioFerias();calcularDatasFerias()});
 $('feriasPeriodo')?.addEventListener('change',()=>{const c=colaboradorFeriasSelecionado();if(c){cicloProgramacaoSelecionado=cicloFeriasPorIndice(c.data_admissao,Number($('feriasPeriodo').value));$('feriasInicio').min=cicloProgramacaoSelecionado.inicioConcessao;carregarFaltasFormularioFerias(true);calcularDatasFerias()}});
 $('feriasFaltas')?.addEventListener('change',()=>{carregarFaltasFormularioFerias(!$('feriasDias').disabled);calcularDatasFerias()});
-$('feriasAbono')?.addEventListener('change',()=>{carregarFaltasFormularioFerias(true);calcularDatasFerias()});
+$('feriasAbono')?.addEventListener('change',()=>{if($('feriasDias').disabled){atualizarSaldoFeriasFormulario();return}carregarFaltasFormularioFerias(true);calcularDatasFerias()});
 $('btnSalvarFaltasFerias')?.addEventListener('click',gravarDireitoFeriasSomente);
+$('btnCorrigirAbonoFerias')?.addEventListener('click',corrigirAbonoFerias);
 $('feriasInicio')?.addEventListener('change',calcularDatasFerias);$('feriasDias')?.addEventListener('change',calcularDatasFerias);$('feriasDias')?.addEventListener('input',calcularDatasFerias);['feriasDias','feriasAbono','feriasInicio','feriasColaborador'].forEach(id=>$(id)?.addEventListener('change',atualizarSaldoFeriasFormulario));$('feriasDias')?.addEventListener('input',atualizarSaldoFeriasFormulario);
 $('btnNovaProgramacaoFerias')?.addEventListener('click',limparFormFerias);$('btnFecharFormFerias')?.addEventListener('click',limparFormFerias);$('btnSalvarFerias')?.addEventListener('click',salvarFeriasManual);$('btnCancelarFerias')?.addEventListener('click',limparFormFerias);
 async function excluirProgramacaoFerias(id){
   if(!usuarioAtual?.administrador){alert('Somente o administrador pode excluir programações de férias.');return}
   const registro=programacaoFerias.find(r=>String(r.id)===String(id));
   if(!registro){alert('Programação não encontrada. Atualize a lista.');return}
+  if(['REALIZADO','EM FÉRIAS'].includes(statusFeriasControle(registro,hoje()))){alert('Histórico e férias em andamento estão protegidos.');return}
   const nome=registro.nome_completo||registro.nome||'colaborador';
   if(!confirm(`EXCLUSÃO DEFINITIVA\n\nColaborador: ${nome}\nMatrícula: ${registro.matricula||'—'}\nPeríodo: ${dataBR(registro.inicio)} a ${dataBR(registro.fim)}\n\nExcluir SOMENTE esta programação? Esta ação não pode ser desfeita.`))return;
   if(!confirm('Confirma a exclusão definitiva deste registro e do histórico vinculado a ele?'))return;
@@ -3033,7 +3535,7 @@ $('iaExcel').addEventListener('click',async()=>{try{
  }catch(e){console.error('Exportação de atestados:',e);alert('Não foi possível exportar.')}});
 $('iaPrint').addEventListener('click',()=>{if(!usuarioAtual?.administrador)return;const w=window.open('','_blank');if(!w)return alert('Permita a abertura da janela de impressão.');w.document.write('<html><head><title>Indicadores Turma D</title><style>@page{size:A4 landscape;margin:10mm}body{font:13px Arial;color:#172c40;padding:16px}.ia-kpis,.ia-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.ia-card{border:1px solid #ccd6df;padding:12px;break-inside:avoid}.ia-kpi strong{display:block;font-size:24px}.ia-row>div:first-child{display:flex;justify-content:space-between;gap:8px}.ia-track{height:8px;background:#ddd}.ia-track i,.ia-column i{display:block;background:var(--ia-accent,#3b82f6);print-color-adjust:exact}.ia-columns{display:flex;gap:12px;align-items:end}.ia-column{display:grid;text-align:center}.ia-donut svg{width:120px}.ia-donut{display:flex;gap:12px;align-items:center}</style></head><body><h1>Indicadores de Atestados – Turma D</h1>'+document.getElementById('iaConteudo').innerHTML+'</body></html>');w.document.close();w.print()});
 }
-iaInicializar();
+iaInicializar();vpInicializar();vpCalInicializar();
 
 })();
 
