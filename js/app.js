@@ -307,9 +307,9 @@ function consolidarProgramacaoFeriasCanonica(lista){
   return [...map.values()];
 }
 function carregarProgramacaoFeriasLocal(){
-  // v6.10.14 — a chave oficial é soberana. Bases legadas só entram em recuperação quando ela estiver vazia.
-  const principal=lerLocal(FERIAS_KEY,[]);
-  if(Array.isArray(principal)&&principal.length){
+  // v6.13.20 — uma lista oficial vazia também é soberana. Recuperar legados apenas sem cache oficial.
+  const principal=lerLocal(FERIAS_KEY,null);
+  if(Array.isArray(principal)){
     programacaoFerias=consolidarProgramacaoFeriasCanonica(principal);
     gravarLocal(FERIAS_KEY,programacaoFerias);
     return programacaoFerias;
@@ -335,10 +335,11 @@ function chaveNomeFerias(nome){return normalizarTexto(nome).replace(/\s+/g,' ').
 function payloadProgramacaoFerias(r){const item=normalizarProgramacaoFerias(r);if(!item)return null;return{nome_chave:chaveNomeFerias(item.nome_completo||item.nome||''),nome_completo:String(item.nome_completo||item.nome||'').trim().toUpperCase(),matricula:String(item.matricula||'').trim(),funcao:String(item.funcao_colaborador||item.funcao||'').trim().toUpperCase(),area:String(item.area||item.local||'').trim().toUpperCase(),inicio:item.inicio,fim:item.fim||item.inicio,retorno:item.retorno||null,origem:item.origem||'planilha',atualizado_em:new Date().toISOString(),colaborador_id:item.colaborador_id||null,data_admissao:item.data_admissao||null,dias:Number(item.dias||30),abono:item.abono||'NÃO',decimo_terceiro:item.decimo_terceiro||'NÃO',status_aprovacao:item.status_aprovacao||'A PROGRAMAR',observacao:item.observacao||'',justificativa_conflito:item.justificativa_conflito||''}}
 async function carregarProgramacaoFeriasNuvem(){
   // v6.10.14 — Supabase é a fonte oficial quando online. Cache/legados apenas recuperam chaves ausentes.
-  const cache=(lerLocal(FERIAS_KEY,[])||[]).map(normalizarProgramacaoFerias).filter(Boolean);
+  const cacheSalvo=lerLocal(FERIAS_KEY,null),temCache=Array.isArray(cacheSalvo);
+  const cache=(temCache?cacheSalvo:[]).map(normalizarProgramacaoFerias).filter(Boolean);
   const legados=(Array.isArray(registros)?registros:[]).filter(ehRegistroFerias).map(r=>normalizarProgramacaoFerias({...r,origem:r.origem||'registro'})).filter(Boolean);
   if(!db||!estaOnline()){
-    programacaoFerias=consolidarProgramacaoFeriasCanonica(cache.length?cache:legados);
+    programacaoFerias=consolidarProgramacaoFeriasCanonica(temCache?cache:legados);
     gravarLocal(FERIAS_KEY,programacaoFerias);
     return false;
   }
@@ -375,7 +376,7 @@ async function carregarProgramacaoFeriasNuvem(){
     return true;
   }catch(e){
     feriasNuvemDisponivel=false;console.warn('Tabela de programação de férias indisponível; preservando cache.',e);
-    programacaoFerias=consolidarProgramacaoFeriasCanonica(cache.length?cache:legados);gravarLocal(FERIAS_KEY,programacaoFerias);atualizarStatusFonteFerias(e);
+    programacaoFerias=consolidarProgramacaoFeriasCanonica(temCache?cache:legados);gravarLocal(FERIAS_KEY,programacaoFerias);atualizarStatusFonteFerias(e);
     const ref=$('dataPainel')?.value||hoje();renderizarProximasFerias(ref);renderizarProgramacaoFerias();
     return false;
   }
@@ -412,7 +413,7 @@ async function salvarProgramacaoFeriasNuvem(lista){
     feriasNuvemDisponivel=false;console.error('IMPORTAÇÃO DE FÉRIAS — ERRO SUPABASE',e);atualizarStatusFonteFerias(e);throw e;
   }
 }
-function reconstruirProgramacaoFeriasDosRegistros(){if(programacaoFerias.length)return programacaoFerias;const ferias=registros.filter(r=>ehRegistroFerias(r)).map(r=>normalizarProgramacaoFerias({...r,retorno:r.retorno||''})).filter(Boolean);if(ferias.length)salvarProgramacaoFerias(ferias);else carregarProgramacaoFeriasLocal();return programacaoFerias}
+function reconstruirProgramacaoFeriasDosRegistros(){if(programacaoFerias.length||feriasNuvemDisponivel)return programacaoFerias;if(Array.isArray(lerLocal(FERIAS_KEY,null)))return carregarProgramacaoFeriasLocal();const ferias=registros.filter(r=>ehRegistroFerias(r)).map(r=>normalizarProgramacaoFerias({...r,retorno:r.retorno||''})).filter(Boolean);if(ferias.length)salvarProgramacaoFerias(ferias);else carregarProgramacaoFeriasLocal();return programacaoFerias}
 function espelhoFeriasLocal(){return carregarProgramacaoFeriasLocal()}
 function salvarEspelhoFerias(lista){return salvarProgramacaoFerias(lista)}
 function proximasFerias(data){
@@ -1445,7 +1446,7 @@ function vpAtualizarAnosRealizadas(ref){
 }
 function renderizarProgramacaoFerias(){
   const el=$('listaProgramacaoFerias'),total=$('totalProgramacaoFerias');if(!el)return;
-  if(!programacaoFerias.length&&!feriasNuvemDisponivel){const legados=(Array.isArray(registros)?registros:[]).filter(ehRegistroFerias).map(normalizarProgramacaoFerias).filter(Boolean);if(legados.length)salvarProgramacaoFerias(legados)}
+  if(!programacaoFerias.length&&!feriasNuvemDisponivel)reconstruirProgramacaoFeriasDosRegistros();
   const refPainel=$('dataPainel')?.value||hoje();
   atualizarFiltroFuncoesFerias();
   const base=programacoesFeriasEfetivoAtivo();
@@ -2040,13 +2041,31 @@ function ehAtestadoMedicoWhatsApp(r){
  const motivo=normalizarTexto(r?.motivo),tipo=normalizarTexto(r?.tipo);
  return motivo==='atestado medico'||motivo==='atestado'||(!motivo&&['atestado','atestado medico'].includes(tipo));
 }
+// v6.13.20 — férias do WhatsApp seguem a Relação de Férias do Efetivo ATIVO.
+function feriasWhatsAppNoPeriodo(inicio,fim){
+ const lista=[];
+ for(const r of programacoesFeriasEfetivoAtivo()){
+  const de=dataISOFlex(r.inicio),ate=dataISOFlex(r.fim)||somarDiasInclusivosISO(de,r.dias||30);
+  if(!de||!ate||ate<de||de>fim||ate<inicio)continue;
+  if([r.status,r.status_aprovacao].some(s=>['cancelado','excluido'].includes(normalizarTexto(s))))continue;
+  // Avalia o dia de interseção, não o dia atual: intervalos passados/confirmados também funcionam.
+  const referencia=de>inicio?de:inicio;
+  if(statusFeriasControle(r,referencia)!=='EM FÉRIAS')continue;
+  const item=programacaoComoRegistro({...r,inicio:de,fim:ate});
+  if(item)lista.push(item);
+ }
+ return lista;
+}
 function dadosWhatsApp(){
  const inicio=$('waDataInicio')?.value||$('dataPainel').value;
  const fim=$('waDataFim')?.value||inicio;
  const escolhidos=[...document.querySelectorAll('.wa-motivo-check:checked')].map(x=>x.value);
  if(!inicio||!fim||fim<inicio)return {erro:'Informe um período válido.'};
  if(!escolhidos.length)return {erro:'Selecione pelo menos um motivo.'};
- const todas=[...registrosManuais(),...programacaoFerias.filter(x=>!['cancelado','excluido'].includes(normalizarTexto(x.status||''))).map(x=>({...x,tipo:'Férias'}))]
+ // Não misturar ocorrências manuais/espelhos antigos de férias com a programação oficial.
+ const manuais=registrosManuais().filter(r=>normalizarTexto(r.tipo)!=='ferias');
+ const ferias=escolhidos.includes('Férias')?feriasWhatsAppNoPeriodo(inicio,fim):[];
+ const todas=[...manuais,...ferias]
   .map(r=>ehAtestadoMedicoWhatsApp(r)?{...r,tipo:'Atestado'}:r);
  const candidatos=todas.filter(r=>escolhidos.includes(r.tipo)&&((dataISOFlex(r.inicio)||dataISOFlex(r.data)||'9999-12-31')<=fim)&&((dataISOFlex(r.fim)||dataISOFlex(r.inicio)||dataISOFlex(r.data)||'0000-01-01')>=inicio));
  const unicos=deduplicarRegistros(candidatos);

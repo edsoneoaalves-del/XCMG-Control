@@ -1,0 +1,11 @@
+XCMG CONTROL — v6.13.20
+Correção da relação de férias no WhatsApp.
+- Origem do erro na versão anterior: a mensagem misturava registros manuais e a lista bruta de programações, sem validar o vínculo com o efetivo ativo nem o status de confirmação de férias.
+- Férias do WhatsApp passam a usar a mesma relação oficial e consolidada do módulo Férias, com vínculo válido ao efetivo ativo e situação EM FÉRIAS na interseção do período selecionado.
+- Pré-programações, pendências de aprovação, cancelamentos, registros sem vínculo ativo e ocorrências manuais/espelhos antigos de férias não entram na mensagem.
+- Férias confirmadas em períodos passados ou futuros aparecem somente se intersectarem o intervalo selecionado. O histórico no banco não foi excluído.
+- Atestados, desligamentos, folgas compensadas e demais motivos do WhatsApp mantêm seus filtros originais.
+- Proteção contra recuperação indevida de férias antigas: uma lista oficial vazia não é substituída por registros de versões anteriores.
+- Atualização dos identificadores da versão e do cache do aplicativo. Não há nova migração SQL.
+- Validação: sintaxe JS, teste funcional do WhatsApp com dados fictícios e regressão de férias v6.13.19 aprovados.
+- Limitações: o banco de produção não foi consultado; não se confirmou a linha específica do colaborador citado. Teste opcional no navegador não executado devido à falta do binário Chromium funcional neste ambiente. Conferir a mensagem real após atualizar e sincronizar.
