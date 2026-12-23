@@ -1,0 +1,6 @@
+XCMG CONTROL — v6.13.22
+Dashboard: descrição institucional
+- Novo subtítulo: Sistema Integrado de Gestão Operacional.
+- Aplicado à abertura, à navegação e à descrição da página.
+- Versão e cache PWA atualizados.
+- Demais módulos, regras, dados e layout preservados. Não requer migração SQL.
