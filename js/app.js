@@ -2866,11 +2866,20 @@ function escalaPDFBytes(ano,mes=null){
  const stream=ops.join('\n')+'\n',objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',`<< /Length ${stream.length} >>\nstream\n${stream}endstream`];let pdf='%PDF-1.4\n',offsets=[0];objects.forEach((o,i)=>{offsets.push(pdf.length);pdf+=`${i+1} 0 obj\n${o}\nendobj\n`});const start=pdf.length;pdf+=`xref\n0 ${offsets.length}\n0000000000 65535 f \n`+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;return new Uint8Array(Array.from(pdf,c=>c.charCodeAt(0)));
 }
 
+function podeExportarEscalaPDF(){return temPermissao('escala_ver')&&temPermissao('escala_exportar_pdf')}
+function autorizarEscalaPDF(){if(podeExportarEscalaPDF())return true;alert('Você não possui permissão para exportar a Escala em PDF.');return false}
+function aplicarPermissaoEscalaPDF(){
+ const permitido=podeExportarEscalaPDF(),btn=$('btnEscalaPDF'),dlg=$('escalaPdfDialog');
+ if(btn)btn.classList.toggle('hidden',!permitido);
+ if(!permitido&&dlg?.open)dlg.close();
+}
 function abrirEscalaPDF(){
+ if(!autorizarEscalaPDF())return;
+ if($('escalaPdfDialog')?.open)return;
  if(!escalaMesAtual)renderizarEscala();
- const dlg=document.createElement('dialog');dlg.style.cssText='max-width: min(92vw,420px);width:100%;padding:20px;border:1px solid #54748a;border-radius:12px;background:#102839;color:white';
+ const dlg=document.createElement('dialog');dlg.id='escalaPdfDialog';dlg.style.cssText='max-width: min(92vw,420px);width:100%;padding:20px;border:1px solid #54748a;border-radius:12px;background:#102839;color:white';
  dlg.innerHTML=`<form method="dialog" style="display:grid;gap:12px"><h2>Exportar Escala PDF</h2><label>Formato<select id="epTipo"><option value="anual">Anual</option><option value="mensal">Mensal</option></select></label><label>Ano<input id="epAno" type="number" min="1900" max="2200" required value="${escalaMesAtual.ano}"></label><label id="epMesLabel" hidden>Mês<select id="epMes">${Array.from({length:12},(_,i)=>`<option value="${i}" ${i===escalaMesAtual.mes?'selected':''}>${escalaNomeMes(escalaMesAtual.ano,i).split(' de ')[0]}</option>`).join('')}</select></label><p>A4 paisagem • uma página</p><button type="submit">Gerar PDF</button><div id="epResultado" style="display:grid;gap:8px"></div><button type="button" id="epCancelar" class="secondary">Cancelar</button></form>`;
- document.body.append(dlg);const q=id=>dlg.querySelector('#'+id);q('epTipo').onchange=()=>{q('epMesLabel').hidden=q('epTipo').value==='anual'};q('epCancelar').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove());dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const ano=Number(q('epAno').value),mes=q('epTipo').value==='anual'?null:Number(q('epMes').value);if(!Number.isInteger(ano)||ano<1900||ano>2200)return;try{const bytes=escalaPDFBytes(ano,mes),nome=`Escala-${ano}${mes===null?'':'-'+String(mes+1).padStart(2,'0')}.pdf`,blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=nome;a.textContent='Baixar / abrir PDF';a.style.cssText='display:block;padding:12px;color:white;background:#17649b;border-radius:8px;text-align:center';const result=dlg.querySelector('#epResultado');result.replaceChildren(a);if(typeof File==='function'&&navigator.share){const file=new File([blob],nome,{type:'application/pdf'});if(navigator.canShare?.({files:[file]})){const b=document.createElement('button');b.type='button';b.textContent='Compartilhar PDF';b.onclick=()=>navigator.share({files:[file]}).catch(err=>{if(err.name!=='AbortError')alert('Use Baixar / abrir PDF.')});result.append(b)}}a.click();setTimeout(()=>URL.revokeObjectURL(url),600000);}catch(err){console.error(err);alert('Não foi possível gerar o PDF. Tente novamente.');}};dlg.showModal();
+ document.body.append(dlg);const q=id=>dlg.querySelector('#'+id);q('epTipo').onchange=()=>{q('epMesLabel').hidden=q('epTipo').value==='anual'};q('epCancelar').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove());dlg.querySelector('form').onsubmit=e=>{e.preventDefault();if(!autorizarEscalaPDF()){dlg.close();return}const ano=Number(q('epAno').value),mes=q('epTipo').value==='anual'?null:Number(q('epMes').value);if(!Number.isInteger(ano)||ano<1900||ano>2200)return;try{const bytes=escalaPDFBytes(ano,mes),nome=`Escala-${ano}${mes===null?'':'-'+String(mes+1).padStart(2,'0')}.pdf`,blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=nome;a.textContent='Baixar / abrir PDF';a.onclick=e=>{if(!autorizarEscalaPDF()){e.preventDefault();dlg.close()}};a.style.cssText='display:block;padding:12px;color:white;background:#17649b;border-radius:8px;text-align:center';const result=dlg.querySelector('#epResultado');result.replaceChildren(a);if(typeof File==='function'&&navigator.share){const file=new File([blob],nome,{type:'application/pdf'});if(navigator.canShare?.({files:[file]})){const b=document.createElement('button');b.type='button';b.textContent='Compartilhar PDF';b.onclick=()=>{if(!autorizarEscalaPDF()){dlg.close();return}navigator.share({files:[file]}).catch(err=>{if(err.name!=='AbortError')alert('Use Baixar / abrir PDF.')})};result.append(b)}}a.click();setTimeout(()=>URL.revokeObjectURL(url),600000);}catch(err){console.error(err);alert('Não foi possível gerar o PDF. Tente novamente.');}};dlg.showModal();
 }
 
 // v6.10.85 — Homem × Frota
@@ -3063,6 +3072,7 @@ function aplicarPermissoes(){
   document.querySelectorAll('.nav-item').forEach(b=>{const p=mapaPaginas[b.dataset.page];if(b.dataset.page==='indicadoresAtestados'){b.classList.toggle('hidden',!usuarioAtual?.administrador);return}b.classList.toggle('hidden',b.dataset.page==='recados'?!podeAcessarRecados():!!p&&!temPermissao(p))});
   aplicarAcessoRecados();
   aplicarPermissoesDashboard();
+  aplicarPermissaoEscalaPDF();
   if(!temPermissao('dashboard_ver')&&$('dashboard')?.classList.contains('active')){
     const primeira=document.querySelector('.nav-item:not(.hidden)');if(primeira)abrirPagina(primeira.dataset.page);
     else{document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));$('pageTitle').textContent='XCMG Control';$('pageSubtitle').textContent='';}
@@ -3153,7 +3163,7 @@ async function sair(){
   const token=usuarioAtual?.token||'';
   const botao=$('btnSair');
   if(botao){botao.disabled=true;botao.textContent='Saindo...'}
-  usuarioAtual=null;recadosBloqueadoToken=null;aplicarPermissoesDashboard();
+  usuarioAtual=null;recadosBloqueadoToken=null;aplicarPermissoesDashboard();aplicarPermissaoEscalaPDF();
   fecharPdfRegistros();
   limparCompartilhamentoAtestados();
   window.recadosAtualizar?.();
