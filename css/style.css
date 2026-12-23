@@ -7704,3 +7704,16 @@ html[data-theme="light"] #ferias [data-vp-tone="urgente"]{--vp-tone:#b91c1c}
   #ferias .vp-saved-actions button{width:100%;min-height:40px!important}
  }
 }
+
+/* v6.13.24 — Permissões visuais granulares, inclusive nos layouts fixos mobile. */
+#dashboard#dashboard [data-dashboard-hidden]{display:none!important}
+#dashboard#dashboard .dashboard-uma-coluna{grid-template-columns:minmax(0,1fr)!important}
+#dashboard#dashboard .distribution-panel.dashboard-uma-coluna .distribution-columns{grid-template-columns:minmax(0,1fr)!important}
+#dashboard#dashboard .metrics.dashboard-kpis-parciais{grid-template-columns:repeat(var(--dash-kpis-7,1),minmax(0,1fr))!important}
+@media(max-width:1450px){#dashboard#dashboard .metrics.dashboard-kpis-parciais{grid-template-columns:repeat(var(--dash-kpis-4,1),minmax(0,1fr))!important}}
+@media(max-width:1050px){#dashboard#dashboard .metrics.dashboard-kpis-parciais{grid-template-columns:repeat(var(--dash-kpis-3,1),minmax(0,1fr))!important}}
+@media(max-width:720px){#dashboard#dashboard .metrics.dashboard-kpis-parciais{grid-template-columns:repeat(var(--dash-kpis-2,1),minmax(0,1fr))!important}}
+#permissoesUsuario .dashboard-master-permission,#permissoesUsuario .dashboard-permission-tools{grid-column:1/-1}
+#permissoesUsuario .dashboard-permission-tools{display:flex;gap:8px;flex-wrap:wrap}
+#permissoesUsuario .dashboard-permission-tools button{flex:1;min-width:105px;font-size:.75rem;padding:8px}
+#permissoesUsuario .dashboard-permission-tools button:disabled{opacity:.5;cursor:not-allowed}
