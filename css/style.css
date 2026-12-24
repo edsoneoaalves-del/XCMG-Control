@@ -7753,3 +7753,7 @@ html[data-theme="dark"] #dashboard .dashboard-exame-pill.red{background:#5e2027;
 html[data-theme="dark"] #dashboard .dashboard-exame-person .dashboard-exame-alerta{color:#fcd34d}
 @media(max-width:900px){#dashboard .dashboard-right-stack{gap:10px}#dashboard .dashboard-exames-panel{padding:10px!important}}
 @media(max-width:420px){#dashboard .dashboard-exame-row{gap:6px;padding:7px}#dashboard .dashboard-exame-pill{max-width:95px;padding:4px 6px;font-size:.58rem}}
+
+/* v6.13.29 — campo de consulta legível, mas não interativo sem autorização. */
+#controleDataPainel.date-control-locked input:disabled{opacity:1!important;cursor:not-allowed!important;-webkit-text-fill-color:var(--text)!important;color:var(--text)!important}
+#controleDataPainel.date-control-locked input::-webkit-calendar-picker-indicator{opacity:.35;cursor:not-allowed}
