@@ -505,28 +505,51 @@ function hfRegistrosPendentes(data){
   }).filter(Boolean);
 }
 function ocorrenciasDoDia(data){const ref=dataISOFlex(data);if(!ref)return[];return deduplicarRegistros([...ativosNaData(ref),...hfRegistrosPendentes(ref)])}
-function renderizarOcorrenciasPainel(ativos,data){
+// v6.13.26 — código de permissão legado preservado para não exigir migração no Supabase.
+// Para usuários não administradores, a aba do dia permite exclusivamente férias vigentes.
+function modoOcorrenciasDashboard(){
   const dia=podeVerDashboardItem('dashboard_ocorrencias_dia'),atuais=podeVerDashboardItem('dashboard_ocorrencias_atuais');
-  if(!dia&&!atuais){$('ocorrenciasAtuais').textContent='';$('totalOcorrenciasAtuais').textContent='';return}
+  if(!dia&&!atuais)return '';
   if(visualizacaoOcorrenciasDashboard==='dia'&&!dia)visualizacaoOcorrenciasDashboard='atuais';
   if(visualizacaoOcorrenciasDashboard==='atuais'&&!atuais)visualizacaoOcorrenciasDashboard='dia';
-  // v6.5.56: o layout continua 100% igual nas duas abas, mas a fonte dos dados é independente.
-  // 'Ocorrências do dia' respeita a data selecionada no Dashboard.
-  // 'Ocorrências atuais' sempre considera o que está ativo HOJE, sem depender da data selecionada.
-  const lista=visualizacaoOcorrenciasDashboard==='dia'
-    ? ocorrenciasDoDia(data)
-    : ativosNaData(hoje());
-  renderizarOcorrenciasDia(lista);
+  return visualizacaoOcorrenciasDashboard==='dia'?(usuarioAtual?.administrador?'dia':'ferias'):'atuais';
+}
+function feriasVigentesDashboard(data){
+  const ref=dataISOFlex(data);if(!ref)return[];
+  // Mesma fonte consolidada do Dashboard: registros manuais + férias oficiais confirmadas.
+  return ativosNaData(ref).filter(r=>{
+    if(normalizarTexto(r.tipo)!=='ferias'||r.origem_homem_frota)return false;
+    const inicio=dataISOFlex(r.inicio);
+    const fim=dataISOFlex(r.fim)||(r.origem_programacao&&inicio?somarDiasInclusivosISO(inicio,r.dias||30):'');
+    const cancelado=[r.status,r.status_aprovacao].some(v=>['cancelado','cancelada','excluido','excluida','nao aprovado','reprogramar'].includes(normalizarTexto(v)));
+    return !cancelado&&inicio&&fim&&inicio<=ref&&ref<=fim;
+  }).map(r=>({...r,tipo:'Férias',motivo:'Férias',fim:dataISOFlex(r.fim)||somarDiasInclusivosISO(r.inicio,r.dias||30)}));
+}
+function atualizarRotulosOcorrenciasDashboard(modo){
+  const restrito=!!usuarioAtual&&!usuarioAtual.administrador;
+  const aba=$('tabOcorrenciasDia'),titulo=$('tituloPainelOcorrencias');
+  if(aba)aba.textContent=restrito?'Férias do dia':'Ocorrências do dia';
+  if(titulo)titulo.textContent=modo==='ferias'&&!podeVerDashboardItem('dashboard_ocorrencias_atuais')?'Férias':'Ocorrências';
+  const btn=$('btnVerTodos');if(btn)btn.classList.toggle('hidden',modo==='ferias'||!temPermissao('registros_ver'));
+}
+function renderizarOcorrenciasPainel(ativos,data){
+  const modo=modoOcorrenciasDashboard(),el=$('ocorrenciasAtuais');
+  atualizarRotulosOcorrenciasDashboard(modo);
+  if(!modo){el.textContent='';delete el.dataset.escopo; $('totalOcorrenciasAtuais').textContent='';return}
+  // A aba independente "Ocorrências atuais" mantém a autorização e a fonte já existentes.
+  const lista=modo==='ferias'?feriasVigentesDashboard(data):modo==='dia'?ocorrenciasDoDia(data):ativosNaData(hoje());
+  renderizarOcorrenciasDia(lista,modo==='ferias');
+  el.dataset.escopo=modo;
   document.querySelectorAll('[data-occurrence-view]').forEach(b=>b.classList.toggle('active',b.dataset.occurrenceView===visualizacaoOcorrenciasDashboard));
   const sub=$('ocorrenciasPainelSubtitulo');
   if(sub){sub.textContent='';sub.style.display='none';}
   const total=$('totalOcorrenciasAtuais');
-  if(total){const n=lista.length;total.textContent=visualizacaoOcorrenciasDashboard==='dia'?`${n} ocorrência${n===1?'':'s'} no dia selecionado.`:`${n} ocorrência${n===1?' atual':'s atuais'}.`}
+  if(total){const n=lista.length;total.textContent=modo==='ferias'?`${n} período${n===1?'':'s'} de férias no dia selecionado.`:modo==='dia'?`${n} ocorrência${n===1?'':'s'} no dia selecionado.`:`${n} ocorrência${n===1?' atual':'s atuais'}.`}
 }
-function renderizarOcorrenciasDia(lista){
-  const visiveis=lista.slice(0,20),el=$('ocorrenciasAtuais');if(!el)return;
+function renderizarOcorrenciasDia(lista,somenteFerias=false){
+  const visiveis=somenteFerias?lista:lista.slice(0,20),el=$('ocorrenciasAtuais');if(!el)return;
   const dataCurta=v=>{const iso=dataISOFlex(v);if(!iso)return'—';const [a,m,d]=iso.split('-');return `${d}/${m}/${String(a).slice(-2)}`};
-  el.innerHTML=visiveis.length?visiveis.map(r=>{const inicio=dataCurta(r.inicio);const fimRaw=r.fim||r.retorno||'';const final=(fimRaw&&String(fimRaw).startsWith('9999-'))?'Em aberto':(fimRaw?dataCurta(fimRaw):'Em aberto');const area=String(r.local||'').trim()||areaRegistroPainel(r);return `<div class="current-row occurrence-day-row ${classeTipo(r.tipo)}"><div class="person"><span class="type-icon${(['Falta não justificada','Falta Não Justificada'].includes(r.tipo)||ehFaltaMaoObraRegistro(r))?' occurrence-falta-alert':''}">${iconeTipo(r.tipo)}</span><div class="person-text"><strong title="${escapar(nomeCompletoRegistro(r))}">${escapar(ehFaltaMaoObraRegistro(r)?funcaoOcorrenciaPainel(r):nomeCompletoRegistro(r))}</strong><small title="${escapar(ehFaltaMaoObraRegistro(r)?('Registrado '+(dataHoraRegistro(r)||dataBR(r.inicio))):funcaoOcorrenciaPainel(r))}">${escapar(ehFaltaMaoObraRegistro(r)?('Registrado '+(dataHoraRegistro(r)||dataBR(r.inicio))):funcaoOcorrenciaPainel(r))}</small></div></div><div class="occurrence-day-bottom"><div class="row-meta occurrence-day-local"><b>${escapar(area)}</b></div><span class="occurrence-day-separator">•</span><div class="row-meta occurrence-day-period"><b><span class="occurrence-day-area-mobile">${escapar(area)} <span class="occurrence-day-area-dot">•</span> </span>${inicio} <span class="occ-date-arrow">→</span> ${final}</b></div></div><span class="tag occurrence-day-tag${(['Falta não justificada','Falta Não Justificada'].includes(r.tipo)||ehFaltaMaoObraRegistro(r))?' occurrence-day-falta-farol':''}">${escapar(String(r.motivo||r.tipo||'').toUpperCase())}</span></div>`}).join(''):'<div class="empty">Nenhuma ocorrência ativa nesta data.</div>';
+  el.innerHTML=visiveis.length?visiveis.map(r=>{const inicio=dataCurta(r.inicio);const fimRaw=r.fim||r.retorno||'';const final=(fimRaw&&String(fimRaw).startsWith('9999-'))?'Em aberto':(fimRaw?dataCurta(fimRaw):'Em aberto');const area=String(r.local||'').trim()||areaRegistroPainel(r);return `<div class="current-row occurrence-day-row ${classeTipo(r.tipo)}"><div class="person"><span class="type-icon${(['Falta não justificada','Falta Não Justificada'].includes(r.tipo)||ehFaltaMaoObraRegistro(r))?' occurrence-falta-alert':''}">${iconeTipo(r.tipo)}</span><div class="person-text"><strong title="${escapar(nomeCompletoRegistro(r))}">${escapar(ehFaltaMaoObraRegistro(r)?funcaoOcorrenciaPainel(r):nomeCompletoRegistro(r))}</strong><small title="${escapar(ehFaltaMaoObraRegistro(r)?('Registrado '+(dataHoraRegistro(r)||dataBR(r.inicio))):funcaoOcorrenciaPainel(r))}">${escapar(ehFaltaMaoObraRegistro(r)?('Registrado '+(dataHoraRegistro(r)||dataBR(r.inicio))):funcaoOcorrenciaPainel(r))}</small></div></div><div class="occurrence-day-bottom"><div class="row-meta occurrence-day-local"><b>${escapar(area)}</b></div><span class="occurrence-day-separator">•</span><div class="row-meta occurrence-day-period"><b><span class="occurrence-day-area-mobile">${escapar(area)} <span class="occurrence-day-area-dot">•</span> </span>${inicio} <span class="occ-date-arrow">→</span> ${final}</b></div></div><span class="tag occurrence-day-tag${(['Falta não justificada','Falta Não Justificada'].includes(r.tipo)||ehFaltaMaoObraRegistro(r))?' occurrence-day-falta-farol':''}">${escapar(String(r.motivo||r.tipo||'').toUpperCase())}</span></div>`}).join(''):(somenteFerias?'<div class="empty">Nenhum colaborador em férias nesta data.</div>':'<div class="empty">Nenhuma ocorrência ativa nesta data.</div>');
 }
 function renderizarAtuais(lista){const visiveis=lista.slice(0,20);$('ocorrenciasAtuais').innerHTML=visiveis.length?visiveis.map(r=>{const falta=['Falta não justificada','Falta Não Justificada'].includes(r.tipo)||ehFaltaMaoObraRegistro(r);return `<div class="current-row ${classeTipo(r.tipo)}${falta?' occurrence-falta-row':''}"><div class="person"><span class="type-icon${falta?' occurrence-falta-alert':''}">${iconeTipo(r.tipo)}</span><div class="person-text"><strong title="${escapar(nomeCompletoRegistro(r))}">${escapar(ehFaltaMaoObraRegistro(r)?funcaoOcorrenciaPainel(r):nomeCompletoRegistro(r))}</strong><small title="${escapar(ehFaltaMaoObraRegistro(r)?('Registrado '+(dataHoraRegistro(r)||dataBR(r.inicio))):funcaoOcorrenciaPainel(r))}">${escapar(ehFaltaMaoObraRegistro(r)?('Registrado '+(dataHoraRegistro(r)||dataBR(r.inicio))):funcaoOcorrenciaPainel(r))}</small></div></div><div class="row-meta"><span>▣</span><b>${(r.fim&&String(r.fim).startsWith('9999-'))?`Desde ${dataBR(r.inicio)}`:(periodo(r.inicio,r.fim)||'Período não informado')}</b></div><div class="row-meta"><span>●</span><b>${escapar(areaRegistroPainel(r))}</b></div><span class="tag${falta?' occurrence-day-falta-farol':''}">${escapar(String(r.motivo||r.tipo||'').toUpperCase())}</span></div>`}).join(''):'<div class="empty">Nenhuma ocorrência ativa nesta data.</div>'}
 function atualizarLocais(ativos){const locais=[['Mina','▲'],['Usina','▥'],['Base Externa','▦'],['Não informado','?']];$('resumoLocais').innerHTML=locais.map(([l,i])=>`<div class="location-row"><span>${i}</span><span>${l}</span><strong>${ativos.filter(x=>l==='Não informado'?!x.local:x.local===l).length}</strong></div>`).join('')}
@@ -1984,7 +2007,7 @@ function registrosFiltrados(){
   return base.filter(r=>(!t||r.tipo===t)&&(!l||r.local===l)&&(!p||periodoFechamento(r.inicio)===p)&&(!q||[r.nome,r.nome_completo,r.matricula,r.funcao_colaborador,r.funcao,r.local,r.tipo,r.motivo,r.observacao,r.descricao,r.cid,periodoFechamento(r.inicio)].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.inicio||'').localeCompare(a.inicio||'')||(b.created_at||'').localeCompare(a.created_at||''));
 }
 function atualizarFiltroPeriodos(){const el=$('filtroPeriodo');if(!el)return;const atual=el.value;const base=registrosConsultaAteData($('dataPainel')?.value||hoje());const periodos=[...new Set(base.map(r=>periodoFechamento(r.inicio)).filter(Boolean))].sort((a,b)=>{const pa=a.slice(0,10).split('/').reverse().join('-'),pb=b.slice(0,10).split('/').reverse().join('-');return pb.localeCompare(pa)});el.innerHTML='<option value="">Todos os períodos</option>'+periodos.map(p=>`<option value="${escapar(p)}">${escapar(p)}</option>`).join('');if(periodos.includes(atual))el.value=atual}
-function renderizarRegistros(){atualizarFiltroPeriodos();const lista=registrosFiltrados();$('totalRegistrosExibidos').textContent=`${lista.length} registro(s)`;$('listaRegistros').innerHTML=lista.length?tabelaRegistros(lista):'<div class="empty">Nenhum registro encontrado.</div>'}
+function renderizarRegistros(){if(!temPermissao('registros_ver')){$('listaRegistros').textContent='';$('totalRegistrosExibidos').textContent='';return}atualizarFiltroPeriodos();const lista=registrosFiltrados();$('totalRegistrosExibidos').textContent=`${lista.length} registro(s)`;$('listaRegistros').innerHTML=lista.length?tabelaRegistros(lista):'<div class="empty">Nenhum registro encontrado.</div>'}
 function mostrarFoto(url=''){const box=$('fotoPreview'),img=$('fotoPreviewImg');if(url){img.src=url;box.classList.remove('hidden')}else{img.removeAttribute('src');box.classList.add('hidden')}}
 
 function categoriasPadrao(){return Object.entries(MOTIVOS_POR_CATEGORIA).map(([nome,motivos],ordem)=>({id:`padrao-${ordem}`,nome,icone:ICONES_CATEGORIA[nome]||'📁',motivos:[...motivos]}))}
@@ -2067,6 +2090,7 @@ function feriasWhatsAppNoPeriodo(inicio,fim){
  return lista;
 }
 function dadosWhatsApp(){
+ if(!temPermissao('whatsapp_gerar'))return {erro:'Você não possui permissão para gerar relatórios.'};
  const inicio=$('waDataInicio')?.value||$('dataPainel').value;
  const fim=$('waDataFim')?.value||inicio;
  const escolhidos=[...document.querySelectorAll('.wa-motivo-check:checked')].map(x=>x.value);
@@ -2722,7 +2746,7 @@ function configurarPdfRegistros(){
 }
 
 function diasPeriodo(inicio,fim){if(!inicio)return'';const a=new Date(`${inicio}T00:00:00`),b=new Date(`${(fim||inicio)}T00:00:00`);return Math.max(1,Math.round((b-a)/86400000)+1)}
-function gerarPlanilhaExcel(){if(!exigirPermissao('registros_exportar'))return;
+function gerarPlanilhaExcel(){if(!exigirPermissao('registros_ver')||!exigirPermissao('registros_exportar'))return;
   if(!window.XLSX){alert('A biblioteca de planilha não foi carregada. Verifique a internet.');return}
   const nomeCompletoRegistro=r=>{if(r.nome_completo)return r.nome_completo;const c=colaboradores.find(x=>(r.matricula&&x.matricula===r.matricula)||x.nome_exibicao===r.nome);return c?.nome_completo||r.nome||''};
   const funcaoRegistro=r=>{if(r.funcao_colaborador)return r.funcao_colaborador;const c=colaboradores.find(x=>(r.matricula&&x.matricula===r.matricula)||x.nome_exibicao===r.nome);return c?.funcao||''};
@@ -3016,12 +3040,15 @@ function aplicarPermissoesDashboard(){
   grupo('summary').classList.toggle('dashboard-uma-coluna',!(disponibilidade&&distribuicao));
   grupo('distribution').classList.toggle('dashboard-uma-coluna',!(local&&categoria));
   mostrar($('dashboardSemDados'),temPermissao('dashboard_ver')&&!n&&!esquerda&&!ferias&&!disponibilidade&&!distribuicao);
-  const btn=$('btnVerTodos');if(btn)btn.classList.toggle('hidden',!temPermissao('registros_ver'));
+  const modoOcorrencias=modoOcorrenciasDashboard();
+  atualizarRotulosOcorrenciasDashboard(modoOcorrencias);
+  // Se o perfil/aba permitido mudou, nunca reaproveitar linhas de outro escopo.
+  if(modoOcorrencias&&$('ocorrenciasAtuais').dataset.escopo!==modoOcorrencias)renderizarOcorrenciasPainel(null,$('dataPainel')?.value||hoje());
   const falta=$('cardFaltaMaoObra');if(falta){const acao=permitido('dashboard_falta_mao_obra')&&temPermissao('homem_frota_ver');falta.tabIndex=acao?0:-1;falta.setAttribute('role',acao?'button':'article');falta.title=acao?'Abrir posições sem profissional no Homem × Frota':''}
   const limpar=(id)=>{const el=$(id);if(el&&el.textContent)el.textContent=''};
   const ids=['kpiEfetivo','kpiDisponiveis','kpiFerias','kpiAtestados','kpiAfastamentos','kpiFaltas','kpiFaltaMaoObra'];
   ids.forEach((id,i)=>{if(!permitido(DASHBOARD_ITENS[i]))limpar(id)});
-  if(!ocorrencias){limpar('ocorrenciasAtuais');limpar('totalOcorrenciasAtuais')}
+  if(!ocorrencias){limpar('ocorrenciasAtuais');limpar('totalOcorrenciasAtuais');delete $('ocorrenciasAtuais').dataset.escopo}
   if(!aniversario){limpar('listaAniversariantes');limpar('totalAniversariantes')}
   if(!ferias){limpar('listaProximasFerias');limpar('totalProximasFerias')}
   if(!disponibilidade){limpar('kpiDisponibilidadePct');limpar('kpiDisponibilidadeTexto');if($('kpiDisponibilidadeBar'))$('kpiDisponibilidadeBar').style.width='0%'}else if(!permitido('dashboard_efetivo')||!permitido('dashboard_disponiveis')){if($('kpiDisponibilidadeTexto'))$('kpiDisponibilidadeTexto').textContent='Percentual de disponibilidade'}
