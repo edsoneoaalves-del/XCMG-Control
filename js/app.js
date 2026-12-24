@@ -26,7 +26,7 @@ let asoFerias=[],asoData=[],asoReady=false,asoEditing=null,asoLoading=false;
 let asoRenderedSnapshot=null, asoEfetivo=null, asoSnapshot=null;
 const asoDefaults={limit:3,different:true,first:true,minDays:15,maxDays:60,strictTeams:['D']};
 let asoRules={...asoDefaults};
-let asoLoadToken=null,asoLoadSeq=0,asoLoadError='',asoDashboardToken=null;
+let asoLoadToken=null,asoLoadScope='',asoLoadSeq=0,asoLoadError='',asoDashboardToken=null;
 const asoDashboardExpanded=new Set();
 const THEME_KEY='xcmg_tema_v6';
 function aplicarTema(tema){
@@ -3201,7 +3201,7 @@ async function sair(){
   fecharPdfRegistros();
   limparCompartilhamentoAtestados();
   window.recadosAtualizar?.();
-  asoLoadSeq++;asoLoadToken=null;asoLoading=false;asoLoadError='';asoData=[];asoReady=false;asoEfetivo=null;asoSnapshot=null;asoRenderedSnapshot=null;asoFerias=[]; $('asoRows').innerHTML=''; $('asoDialog').close();
+  asoLoadSeq++;asoLoadToken=null;asoLoadScope='';asoLoading=false;asoLoadError='';asoData=[];asoReady=false;asoEfetivo=null;asoSnapshot=null;asoRenderedSnapshot=null;asoFerias=[]; $('asoRows').innerHTML=''; $('asoDialog').close();
   localStorage.removeItem(AUTH_KEY);
   sessionStorage.clear();
   $('appShell').classList.add('hidden');
@@ -3560,10 +3560,11 @@ async function asoFreshDependencies(commit=true){
   return deps;
 }
 // v6.13.27 — painel e menu compartilham o mesmo cálculo e as mesmas RPCs autenticadas.
-function asoPodeLer(){return temPermissao('aso_ver')||podeVerDashboardItem('dashboard_proximos_exames')}
+function asoEscopoLeitura(){return temPermissao('aso_ver')?'completo':podeVerDashboardItem('dashboard_proximos_exames')?'dashboard':''}
+function asoPodeLer(){return !!asoEscopoLeitura()}
 function asoSnapshotAtual(){
   const token=usuarioAtual?.token,day=asoToday();
-  if(!asoPodeLer()||!asoReady||!token||asoLoadToken!==token)return null;
+  if(!asoPodeLer()||!asoReady||!token||asoLoadToken!==token||asoLoadScope!==asoEscopoLeitura())return null;
   if(!asoSnapshot||asoSnapshot.token!==token||asoSnapshot.day!==day)
     asoSnapshot={token,day,rows:asoSortByPlan(asoList(false)),at:new Date().toISOString()};
   return asoSnapshot;
@@ -3575,7 +3576,7 @@ function asoDashboardMeses(ref=asoToday()){
 function asoDashboardLinhas(rows,mes){
   return asoSortByPlan(rows.filter(r=>r.plan&&r.plan.slice(0,7)===mes&&r.end&&
     !['realizado','aguardando emissao do aso'].includes(normalizarTexto(r.a.status))&&
-    (!r.a.data_exame||r.plan>dataISOFlex(r.a.data_exame))));
+    !r.a.dashboard_ja_realizado&&(!r.a.data_exame||r.plan>dataISOFlex(r.a.data_exame))));
 }
 function asoDashboardStatus(r){
   const status=asoStatusAtual(r.a,r.n);
@@ -3591,7 +3592,7 @@ function renderizarExamesDashboard(){
   for(const m of asoDashboardExpanded)if(!meses.includes(m))asoDashboardExpanded.delete(m);
   let snapshot=null;
   try{snapshot=estaOnline()?asoSnapshotAtual():null}catch(e){console.error('Dashboard ASO:',e)}
-  const statusVazio=asoLoading?'Carregando exames…':!estaOnline()?'Conecte-se para consultar os exames.':asoLoadError?'Exames indisponíveis. Verifique a conexão ou a permissão de leitura.':'Aguardando sincronização…';
+  const statusVazio=asoLoading?'Carregando exames…':!estaOnline()?'Conecte-se para consultar os exames.':asoLoadError?(asoLoadError==='MIGRACAO'?'Atualização do Supabase necessária. Solicite ao administrador.':asoLoadError==='ACESSO'?'Acesso não autorizado. Confirme a permissão e entre novamente.':'Exames indisponíveis. Tente novamente.'):'Aguardando sincronização…';
   const markup=meses.map(m=>{
     const dt=new Date(m+'-01T12:00:00Z');
     const nome=dt.toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).replace(' de ','/');
@@ -3606,24 +3607,48 @@ function renderizarExamesDashboard(){
   }).join('');
   if(el.innerHTML!==markup)el.innerHTML=markup;
 }
+// v6.13.28 — leitura independente no servidor. O usuário restrito nunca
+// chama a RPC integral do ASO. Não há concessão implícita de aso_ver.
+function asoValidarRegras(data){
+  return !!data&&Number.isInteger(data.minDays)&&Number.isInteger(data.maxDays)&&data.minDays>=1&&data.maxDays>=data.minDays&&Number.isInteger(data.limit)&&data.limit>=1&&Array.isArray(data.strictTeams);
+}
+async function asoLerFonte(token,escopo){
+  if(escopo==='dashboard'){
+    const resp=await db.rpc('xcmg_aso_dashboard_ler',{p_token:token});
+    if(resp.error)throw resp.error;
+    const dados=resp.data;
+    if(!dados||!Array.isArray(dados.exames)||!asoValidarRegras(dados.regras))throw new Error('Resposta do painel inválida.');
+    return {exames:dados.exames,regras:dados.regras};
+  }
+  if(escopo!=='completo')throw new Error('Acesso negado');
+  const {data,error}=await db.rpc('xcmg_aso_listar',{p_token:token});if(error)throw error;
+  const rules=await db.rpc('xcmg_aso_regras_ler',{p_token:token});if(rules.error)throw rules.error;
+  if((data!=null&&!Array.isArray(data))||!asoValidarRegras(rules.data))throw new Error('Configuração ou resposta de exames inválida.');
+  return {exames:data||[],regras:rules.data};
+}
+function asoErroPainel(e){
+  const code=String(e?.code||'').toUpperCase(),msg=normalizarTexto(e?.message||'');
+  if(['PGRST202','42883'].includes(code)||msg.includes('xcmg_aso_dashboard_ler')&&(msg.includes('schema cache')||msg.includes('not find')||msg.includes('does not exist')))return 'MIGRACAO';
+  if(['42501','PGRST301','PGRST303'].includes(code)||msg.includes('acesso negado')||msg.includes('permission denied'))return 'ACESSO';
+  return 'INDISPONIVEL';
+}
 async function asoLoad(force=false){
-  const token=usuarioAtual?.token;if(!token||!asoPodeLer()||(asoLoading&&asoLoadToken===token&&!force))return;
-  const seq=++asoLoadSeq,valid=()=>usuarioAtual?.token===token&&asoPodeLer()&&seq===asoLoadSeq;
-  if(asoLoadToken!==token){asoReady=false;asoSnapshot=null;asoRenderedSnapshot=null;asoData=[];asoEfetivo=null;asoFerias=[];}
-  asoLoadToken=token;asoLoading=true;asoLoadError='';
+  const token=usuarioAtual?.token,escopo=asoEscopoLeitura();
+  if(!token||!escopo||(asoLoading&&asoLoadToken===token&&asoLoadScope===escopo&&!force))return;
+  const seq=++asoLoadSeq,valid=()=>usuarioAtual?.token===token&&asoEscopoLeitura()===escopo&&seq===asoLoadSeq;
+  if(asoLoadToken!==token||asoLoadScope!==escopo){asoReady=false;asoSnapshot=null;asoRenderedSnapshot=null;asoData=[];asoEfetivo=null;asoFerias=[];}
+  asoLoadToken=token;asoLoadScope=escopo;asoLoading=true;asoLoadError='';
   if(!asoReady)asoRender();else renderizarExamesDashboard();
   try{
     if(!db||!estaOnline())throw new Error('Conexão necessária.');
-    const {data,error}=await db.rpc('xcmg_aso_listar',{p_token:token});if(error)throw error;if(!valid())return;
-    const rules=await db.rpc('xcmg_aso_regras_ler',{p_token:token});if(rules.error)throw rules.error;if(!valid())return;
-    if((data!=null&&!Array.isArray(data))||!rules.data||!Number.isInteger(rules.data.minDays)||!Number.isInteger(rules.data.maxDays)||rules.data.minDays<1||rules.data.maxDays<rules.data.minDays||!Number.isInteger(rules.data.limit)||rules.data.limit<1||!Array.isArray(rules.data.strictTeams))throw new Error('Configuração ou resposta de exames inválida.');
+    const fonte=await asoLerFonte(token,escopo);if(!valid())return;
     const deps=await asoFreshDependencies(false);if(!valid())return;
-    asoData=data||[];asoRules={...asoDefaults,...rules.data};asoEfetivo=deps.cols;asoFerias=deps.ferias;
+    asoData=fonte.exames;asoRules={...asoDefaults,...fonte.regras};asoEfetivo=deps.cols;asoFerias=deps.ferias;
     asoSnapshot=null;asoReady=true;asoLoading=false;asoRender();
   }catch(e){
     if(!valid())return;
-    asoReady=false;asoSnapshot=null;asoRenderedSnapshot=null;asoData=[];asoEfetivo=null;asoFerias=[];asoLoading=false;asoLoadError=e.message||'erro de conexão';
-    asoRender();$('asoMsg').textContent='Datas dos exames indisponíveis. Verifique a conexão ou a permissão: '+asoLoadError;
+    asoReady=false;asoSnapshot=null;asoRenderedSnapshot=null;asoData=[];asoEfetivo=null;asoFerias=[];asoLoading=false;asoLoadError=asoErroPainel(e);
+    asoRender();if(escopo==='completo')$('asoMsg').textContent='Datas dos exames indisponíveis. Verifique a conexão ou a permissão: '+(e.message||'erro de conexão');
   }finally{if(seq===asoLoadSeq){asoLoading=false;renderizarExamesDashboard();}}
 }
 function asoRender(){asoRenderedSnapshot=null;try{asoRenderCore()}catch(e){console.error('ASO:',e);$('asoMsg').textContent='Erro ao exibir exames periódicos: '+e.message;$('asoRows').innerHTML='<tr><td colspan="10">Falha ao carregar. Clique em Atualizar.</td></tr>'}finally{renderizarExamesDashboard()}}
