@@ -1,0 +1,41 @@
+-- XCMG CONTROL 6.13.32 - Alterar responsáveis diretamente no EPI.
+-- Requer as atualizações 6.13.30 e 6.13.31. Execute todo este arquivo.
+BEGIN;
+SET LOCAL standard_conforming_strings = on;
+
+CREATE OR REPLACE FUNCTION public.xcmg_epi_responsaveis_ler(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS '
+BEGIN
+  PERFORM public.xcmg_epi_uid(p_token,ARRAY[]::text[]);
+  RETURN coalesce((SELECT jsonb_agg(jsonb_build_object(''id'',u.id,''nome'',u.nome,''login'',u.login,
+    ''selecionado'',coalesce(u.permissoes ? ''epi_receber'',false)) ORDER BY u.nome,u.id)
+    FROM public.xcmg_usuarios u WHERE u.ativo),''[]''::jsonb);
+END;
+';
+
+CREATE OR REPLACE FUNCTION public.xcmg_epi_responsaveis_salvar(p_token text,p_ids bigint[])
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS '
+BEGIN
+  PERFORM public.xcmg_epi_uid(p_token,ARRAY[]::text[]);
+  IF p_ids IS NULL OR cardinality(p_ids)<1 THEN
+    RAISE EXCEPTION ''Selecione pelo menos um responsável.'';
+  END IF;
+  LOCK TABLE public.xcmg_usuarios IN SHARE ROW EXCLUSIVE MODE;
+  PERFORM public.xcmg_epi_uid(p_token,ARRAY[]::text[]);
+  IF (SELECT count(*) FROM public.xcmg_usuarios u WHERE u.ativo AND u.id=ANY(p_ids))<>cardinality(p_ids) THEN
+    RAISE EXCEPTION ''Há usuários inválidos ou inativos na seleção. Atualize a lista.'';
+  END IF;
+  UPDATE public.xcmg_usuarios u
+  SET permissoes=CASE WHEN u.id=ANY(p_ids) THEN
+    (coalesce(u.permissoes,''[]''::jsonb)-''epi_receber''-''recados_ver'')||''["epi_receber","recados_ver"]''::jsonb
+    ELSE coalesce(u.permissoes,''[]''::jsonb)-''epi_receber''
+    END
+  WHERE u.id=ANY(p_ids) OR u.permissoes ? ''epi_receber'';
+END;
+';
+
+REVOKE ALL ON FUNCTION public.xcmg_epi_responsaveis_ler(text),public.xcmg_epi_responsaveis_salvar(text,bigint[]) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.xcmg_epi_responsaveis_ler(text),public.xcmg_epi_responsaveis_salvar(text,bigint[]) TO anon,authenticated;
+NOTIFY pgrst,'reload schema';
+COMMIT;
+SELECT 'OK - Alterar responsáveis de EPI habilitado' AS resultado;

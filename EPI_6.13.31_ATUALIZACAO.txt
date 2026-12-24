@@ -1,0 +1,36 @@
+-- XCMG CONTROL 6.13.31 - Mostrar destinatários padrão do EPI.
+-- Requer a migração 6.13.30 já instalada. Execute todo este arquivo.
+BEGIN;
+SET LOCAL standard_conforming_strings = on;
+
+CREATE OR REPLACE FUNCTION public.xcmg_epi_destinatarios(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS '
+BEGIN
+  PERFORM public.xcmg_epi_uid(p_token,ARRAY[''epi_solicitar'']);
+  RETURN coalesce((SELECT jsonb_agg(u.nome ORDER BY u.nome,u.id)
+    FROM public.xcmg_usuarios u WHERE u.ativo
+      AND u.permissoes ? ''epi_receber''
+      AND (u.administrador OR u.permissoes ? ''recados_ver'')),''[]''::jsonb);
+END;
+';
+
+CREATE OR REPLACE FUNCTION public.xcmg_epi_listar(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS '
+BEGIN
+  PERFORM public.xcmg_epi_uid(p_token,ARRAY[''epi_receber'']);
+  RETURN coalesce((SELECT jsonb_agg(jsonb_build_object(
+    ''id'',s.id,''criado'',s.criado,''matricula'',s.matricula,''nome'',s.nome,''funcao'',s.funcao,
+    ''itens'',s.itens,''observacao'',s.observacao,''status'',s.status,''atualizado'',s.atualizado,
+    ''atendente_nome'',s.atendente_nome,''nota'',s.nota,
+    ''destinatarios'',coalesce((SELECT jsonb_agg(u.nome ORDER BY u.nome,u.id)
+       FROM public.xcmg_recados_dest d JOIN public.xcmg_usuarios u ON u.id=d.usuario
+       WHERE d.id=s.recado_id),''[]''::jsonb)) ORDER BY s.criado DESC,s.id DESC)
+    FROM public.xcmg_epi_solicitacoes s),''[]''::jsonb);
+END;
+';
+
+REVOKE ALL ON FUNCTION public.xcmg_epi_destinatarios(text),public.xcmg_epi_listar(text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.xcmg_epi_destinatarios(text),public.xcmg_epi_listar(text) TO anon,authenticated;
+NOTIFY pgrst,'reload schema';
+COMMIT;
+SELECT 'OK - Destinatários EPI atualizados' AS resultado;

@@ -7757,3 +7757,56 @@ html[data-theme="dark"] #dashboard .dashboard-exame-person .dashboard-exame-aler
 /* v6.13.29 — campo de consulta legível, mas não interativo sem autorização. */
 #controleDataPainel.date-control-locked input:disabled{opacity:1!important;cursor:not-allowed!important;-webkit-text-fill-color:var(--text)!important;color:var(--text)!important}
 #controleDataPainel.date-control-locked input::-webkit-calendar-picker-indicator{opacity:.35;cursor:not-allowed}
+
+/* v6.13.30 — Solicitações de EPI */
+#epi [hidden]{display:none!important}
+#epi .epi-panel{max-width:1000px;margin-inline:auto}
+#epi .epi-tabs,#epi .epi-toolbar,#epi .epi-summary,#epi .epi-checks{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+#epi .epi-tabs button{flex:1 1 140px}
+#epi .epi-grid,#epi .epi-ident,#epi .epi-item,#epi .epi-edit{display:grid;gap:10px;align-items:end;margin-bottom:12px}
+#epi .epi-grid{grid-template-columns:1fr 1fr}
+#epi .epi-ident{grid-template-columns:minmax(0,1fr) auto}
+#epi .epi-item{grid-template-columns:minmax(0,2fr) minmax(65px,.5fr) minmax(0,1fr) auto;padding:12px;border:1px solid #41607866;border-radius:10px}
+#epi .epi-edit{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;margin-top:12px}
+#epi label{display:flex;flex-direction:column;gap:5px;margin:0;min-width:0}
+#epi .epi-checks label{flex-direction:row;align-items:center}
+#epi .epi-checks input{width:auto}
+#epi input,#epi select,#epi textarea{width:100%;min-width:0}
+#epi .epi-toolbar input{flex:2 1 230px;width:auto}
+#epi .epi-toolbar select{flex:1 1 145px;width:auto}
+#epi #epiForm>label{margin:14px 0}
+#epi #epiEnviar{width:100%;margin-top:4px}
+#epi .epi-msg{margin-top:12px;white-space:pre-wrap}
+#epi .epi-card{margin:10px 0;overflow-wrap:anywhere}
+#epi .epi-card-head,#epi .epi-cat-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#epi .epi-cat-row{padding:10px 0;border-bottom:1px solid #41607866}
+#epi .epi-pill{font-size:.78rem;font-weight:700;border-radius:14px;padding:4px 9px;background:#374151;color:white}
+#epi .epi-status-0{background:#73560b;color:#fff2b6}
+#epi .epi-status-1{background:#124e88;color:#dbeafe}
+#epi .epi-status-2{background:#175a39;color:#d9ffe6}
+#epi .epi-status-3{background:#7b2932;color:#ffe4e7}
+@media(max-width:720px){
+ #epi .epi-grid{grid-template-columns:1fr}
+ #epi .epi-item{grid-template-columns:minmax(0,1fr) 80px}
+ #epi .epi-edit{grid-template-columns:1fr}
+ #epi .epi-tabs button{flex:1 1 auto;font-size:.82rem}
+ .sidebar nav>.nav-item[data-page="epi"]:not(.hidden){display:flex!important;flex:1 1 auto!important;min-width:0!important;width:auto!important;justify-content:center!important;align-items:center!important;flex-direction:column!important;gap:2px!important;padding:4px 2px!important;margin:0!important;border-radius:12px!important}
+}
+
+/* v6.13.31 — Destinatários padrão e histórico de envio */
+#epi .epi-destino{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:12px 0 16px;border:1px solid #3c87d466;border-left:4px solid #3c87d4;border-radius:10px;background:#12447722}
+#epi .epi-destino>div{min-width:0;flex:1 1 220px;display:grid;gap:5px}
+#epi .epi-destino>div>span{font-size:.82rem;opacity:.85}
+#epi .epi-destino strong,#epi .epi-dest-historico{overflow-wrap:anywhere}
+#epi .epi-dest-historico{margin:10px 0;padding:8px 10px;border-left:3px solid #3c87d4;background:#12447722;border-radius:6px;font-size:.88rem}
+@media(max-width:720px){#epi .epi-destino button{flex:0 0 auto;width:auto}}
+
+/* v6.13.32 - Administração direta dos destinatários de EPI */
+#epi .epi-destino-acoes{display:flex;gap:8px;flex-wrap:wrap}
+#epi .epi-resp-box{padding:14px;margin:0 0 16px;border:1px solid #3c87d466;border-radius:10px;background:#12447715}
+#epi .epi-resp-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;max-height:300px;overflow:auto;padding:4px 2px}
+#epi label.epi-resp-opcao{display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0;padding:10px 12px;border:1px solid #41607866;border-radius:8px;cursor:pointer}
+#epi .epi-resp-opcao input{width:18px;height:18px;flex:none;accent-color:#327dde}
+#epi .epi-resp-opcao span{min-width:0;overflow-wrap:anywhere}
+#epi .epi-resp-box .epi-toolbar{margin-top:12px;margin-bottom:0}
+@media(max-width:720px){#epi .epi-resp-lista{grid-template-columns:1fr}#epi .epi-destino-acoes{width:100%}#epi .epi-destino-acoes button{flex:1 1 auto}#epi .epi-resp-box .epi-toolbar button{flex:1 1 auto}}

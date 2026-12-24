@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.29">
+  <link rel="stylesheet" href="css/style.css?v=6.13.32">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -81,6 +81,7 @@
       <button class="nav-item" data-page="registros"><span class="nav-icon">▤</span><span data-mobile-label="Registros">Registros</span></button>
       <button class="nav-item hidden" data-page="indicadoresAtestados"><span class="nav-icon">▥</span><span>Indicadores de Atestados</span></button>
       <button class="nav-item" data-page="mensagem"><span class="nav-icon">◉</span><span data-mobile-label="WhatsApp">WhatsApp</span></button>
+      <button class="nav-item hidden" data-page="epi"><span class="nav-icon">⛑</span><span data-mobile-label="EPI">Solicitar EPI</span></button>
       <button class="nav-item hidden" data-page="recados"><span class="nav-icon">✉</span><span>Recados <b id="recBadge"></b></span></button>
       <button class="nav-item" data-page="configuracoes"><span class="nav-icon">⚙</span><span data-mobile-label="Config.">Configurações</span></button>
       <button class="nav-item" data-page="usuarios" data-permission="usuarios_gerenciar"><span class="nav-icon">🔐</span><span data-mobile-label="Usuários">Usuários</span></button>
@@ -95,6 +96,7 @@
       <button type="button" data-mobile-go="registros"><span>▤</span><strong>Registros</strong></button>
       <button type="button" data-mobile-go="indicadoresAtestados" class="hidden"><span>▥</span><strong>Indicadores de Atestados</strong></button>
       <button type="button" data-mobile-go="mensagem"><span>◉</span><strong>WhatsApp</strong></button>
+      <button type="button" data-mobile-go="epi" hidden><span>⛑</span><strong>Solicitar EPI</strong></button>
       <button type="button" data-mobile-go="recados" hidden><span>✉</span><strong>Recados <b id="recBadgeMobile"></b></strong></button>
       <button type="button" data-mobile-go="configuracoes"><span>⚙</span><strong>Configurações</strong></button>
       <button type="button" data-mobile-go="usuarios"><span>🔐</span><strong>Usuários</strong></button>
@@ -705,6 +707,16 @@
               </div>
             </details>
             <details class="permission-group">
+              <summary><span>Solicitações de EPI</span><small>Solicitar, receber e atender</small></summary>
+              <div class="permission-items">
+                <label><input type="checkbox" value="epi_solicitar"><span>Solicitar EPI (colaboradores)</span></label>
+                <label><input type="checkbox" value="epi_receber"><span>Receber solicitações e avisos em Recados (destinatário)</span></label>
+                <label><input type="checkbox" value="epi_gerenciar"><span>Gerenciar atendimento (requer receber)</span></label>
+                <label><input type="checkbox" value="epi_exportar"><span>Exportar solicitações (requer receber)</span></label>
+                <label><input type="checkbox" value="epi_configurar"><span>Configurar catálogo de EPIs</span></label>
+              </div>
+            </details>
+            <details class="permission-group">
               <summary><span>Recados</span><small>Comunicação interna</small></summary>
               <div class="permission-items">
                 <label><input type="checkbox" value="recados_ver"><span>Acessar Recados</span></label>
@@ -729,6 +741,45 @@
       </article>
     </section>
 
+    <section id="epi" class="page">
+      <article class="panel epi-panel">
+        <div class="epi-tabs"><button type="button" id="epiTabSolicitar" class="secondary">Solicitar EPI</button><button type="button" id="epiTabReceber" class="secondary">Atendimento</button><button type="button" id="epiTabConfig" class="secondary">Catálogo de EPIs</button></div>
+        <div id="epiSolicitar" hidden>
+          <h2>Solicitar EPI</h2>
+          <p class="section-subtitle">Informe sua matrícula e escolha os itens necessários.</p>
+          <div class="epi-destino" aria-live="polite">
+            <div><span>Enviado automaticamente para</span><strong id="epiDestinoNomes">Consultando responsáveis...</strong></div>
+            <div class="epi-destino-acoes"><button type="button" class="secondary" id="epiDestinoAtualizar">Atualizar</button><button type="button" class="primary" id="epiRespEditar" hidden>Alterar responsáveis</button></div>
+          </div>
+          <div id="epiRespBox" class="epi-resp-box" hidden>
+            <h3>Responsáveis pelas solicitações de EPI</h3>
+            <p class="section-subtitle">Marque quem deve receber os próximos pedidos. Selecione contas individuais, não a conta compartilhada.</p>
+            <div id="epiRespLista" class="epi-resp-lista"></div>
+            <div class="status" id="epiRespMsg" role="status"></div>
+            <div class="epi-toolbar"><button type="button" class="primary" id="epiRespSalvar" disabled>Salvar responsáveis</button><button type="button" class="secondary" id="epiRespCancelar">Cancelar</button></div>
+          </div>
+          <form id="epiForm" autocomplete="off">
+            <div class="epi-ident"><label><span>Matrícula</span><input id="epiMatricula" required maxlength="40" placeholder="Digite sua matrícula"></label><button type="button" id="epiBuscar" class="secondary">Buscar</button></div>
+            <div class="epi-grid"><label><span>Nome completo</span><input id="epiNome" readonly placeholder="Preenchido pela matrícula"></label><label><span>Função</span><input id="epiFuncao" readonly></label></div>
+            <h3>Itens da solicitação</h3><div id="epiItens"></div>
+            <button type="button" class="secondary" id="epiAdicionar">+ Adicionar outro item</button>
+            <label><span>Observação (opcional)</span><textarea id="epiObs" maxlength="500" rows="2" placeholder="Ex.: troca por desgaste"></textarea></label>
+            <button type="submit" id="epiEnviar" class="primary">Enviar solicitação</button>
+          </form>
+          <div id="epiMsg" class="status epi-msg" role="status" aria-live="polite"></div>
+        </div>
+        <div id="epiReceber" hidden>
+          <h2>Solicitações de EPI</h2><div class="epi-summary" id="epiResumo"></div>
+          <div class="epi-toolbar"><input id="epiPesquisa" placeholder="Pesquisar nome, matrícula ou protocolo" aria-label="Pesquisar solicitações"><select id="epiFiltro" aria-label="Filtrar status"><option value="">Todos os status</option><option>Pendente</option><option>Em atendimento</option><option>Atendida</option><option>Cancelada</option></select><button type="button" class="secondary" id="epiAtualizar">Atualizar</button><button type="button" class="secondary" id="epiExportar">Exportar CSV</button></div>
+          <div id="epiFilaMsg" class="status" role="status"></div><div id="epiFila"></div>
+        </div>
+        <div id="epiConfig" hidden>
+          <h2>Catálogo de EPIs</h2><p class="section-subtitle">Cadastre os itens disponíveis e informe se exigem tamanho. Os responsáveis são definidos em Usuários e permissões.</p>
+          <form id="epiCatForm"><label><span>Nome do item</span><input id="epiCatNome" required maxlength="120"></label><div class="epi-checks"><label><input id="epiCatTamanho" type="checkbox"> Exigir tamanho</label><label><input id="epiCatAtivo" type="checkbox" checked> Ativo</label></div><div class="epi-toolbar"><button type="submit" class="primary" id="epiCatSalvar">Salvar item</button><button type="button" class="secondary" id="epiCatCancelar">Novo / cancelar edição</button></div></form>
+          <div id="epiCatMsg" class="status" role="status"></div><div id="epiCatalogo"></div>
+        </div>
+      </article>
+    </section>
     <section id="recados" class="page"><article class="panel"><h2>Recados</h2><div class="rec-actions"><button type="button" class="primary" id="recNovo">+ Novo recado</button><button class="secondary" id="recRecebidos">Recebidos</button><button class="secondary" id="recEnviados">Enviados</button><button class="secondary" id="recAtualizar">Atualizar</button></div><p id="recStatus" role="status"></p><form id="recForm" hidden><fieldset class="rec-dest-field"><legend>Destinatários</legend><div id="recDestCount" role="status" aria-live="polite">0 selecionados</div><label class="rec-choice rec-all"><input type="checkbox" id="recTodos"> <span>Todos os usuários autorizados</span></label><div id="recDest" class="rec-dest-list"></div></fieldset><label>Assunto<input id="recAssunto" maxlength="150" required></label><label>Mensagem<textarea id="recMensagem" maxlength="10000" required></textarea></label><label>Anexo opcional (até 2 MB)<input id="recArquivo" type="file"></label><div class="rec-actions"><button type="submit" class="primary" id="recEnviar" disabled>Enviar recado</button><button type="button" class="secondary" id="recCancelar">Cancelar</button></div></form><div id="recLista"></div></article></section>
     <section id="configuracoes" class="page">
       <article class="panel"><h2>Configurações</h2><p class="section-subtitle">Informações gerais usadas nos cálculos e mensagens.</p>
@@ -769,8 +820,8 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="js/pdf-lib.bundle.js"></script>
 <script src="js/atestados-pdf.js"></script>
-<script src="js/ferias-planejamento.js?v=6.13.29"></script>
-<script src="js/app.js?v=6.13.29"></script>
+<script src="js/ferias-planejamento.js?v=6.13.32"></script>
+<script src="js/app.js?v=6.13.32"></script>
 
 <script>
 (function(){
