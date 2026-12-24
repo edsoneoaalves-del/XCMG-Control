@@ -3899,9 +3899,31 @@ function exportCsv(){
   const rows=[['Protocolo','Data','Matrícula','Nome','Função','Itens','Observação','Enviado para','Status','Atendente','Nota'],...filtered().map(r=>[protocol(r.id),new Date(r.criado).toLocaleString('pt-BR'),r.matricula,r.nome,r.funcao,(r.itens||[]).map(i=>i.quantidade+' × '+i.nome+(i.tamanho?' — '+i.tamanho:'')).join('; '),r.observacao,recipientsText(r.destinatarios),r.status,r.atendente_nome,r.nota])];
   const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='solicitacoes-epi.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+async function deleteCatalogItem(c,b){
+  if(!allowed('Config')||b.disabled)return;
+  if(!confirm('Excluir "'+c.nome+'" do catálogo? Pedidos já registrados serão preservados.'))return;
+  const t=token;b.disabled=true;msg('epiCatMsg','Excluindo item...');
+  try{
+    await rpc('catalogo_excluir',{p_id:c.id});
+    if(t!==token||!allowed('Config'))return;
+    catSeq++;catalog=catalog.filter(x=>String(x.id)!==String(c.id));
+    if(String(catId)===String(c.id))resetCat();
+    renderCatalog();
+    document.querySelectorAll('#epiItens .epi-item-id').forEach(s=>{fillSelect(s);s.onchange()});
+    msg('epiCatMsg','Item excluído. As solicitações anteriores foram preservadas.');
+    await loadCatalog();
+  }catch(e){if(t===token&&allowed('Config'))msg('epiCatMsg',err(e))}
+  finally{b.disabled=false}
+}
 function renderCatalog(){
   if(!allowed('Config'))return;$('epiCatalogo').replaceChildren();
-  for(const c of catalog){const row=node('div','','epi-cat-row');row.append(node('span',c.nome+' · '+(c.ativo?'Ativo':'Inativo')+(c.tamanho_obrigatorio?' · exige tamanho':'')),button('Editar',()=>{catId=c.id;$('epiCatNome').value=c.nome;$('epiCatTamanho').checked=c.tamanho_obrigatorio;$('epiCatAtivo').checked=c.ativo;$('epiCatSalvar').textContent='Salvar alteração';$('epiCatNome').focus()}));$('epiCatalogo').append(row)}
+  for(const c of catalog){
+    const row=node('div','','epi-cat-row'),actions=node('div','','epi-cat-actions');
+    const edit=button('Editar',()=>{catId=c.id;$('epiCatNome').value=c.nome;$('epiCatTamanho').checked=c.tamanho_obrigatorio;$('epiCatAtivo').checked=c.ativo;$('epiCatSalvar').textContent='Salvar alteração';$('epiCatNome').focus()});
+    const del=button('Excluir',()=>deleteCatalogItem(c,del),'danger');
+    actions.append(edit,del);row.append(node('span',c.nome+' · '+(c.ativo?'Ativo':'Inativo')+(c.tamanho_obrigatorio?' · exige tamanho':'')),actions);$('epiCatalogo').append(row);
+  }
+  if(!catalog.length)$('epiCatalogo').append(node('p','Nenhum item cadastrado.'));
 }
 $('epiCatForm').onsubmit=async e=>{e.preventDefault();if(!allowed('Config'))return;const t=token,b=$('epiCatSalvar');b.disabled=true;try{await rpc('catalogo_salvar',{p_id:catId,p_nome:$('epiCatNome').value,p_tamanho:$('epiCatTamanho').checked,p_ativo:$('epiCatAtivo').checked});if(t!==token)return;resetCat();await loadCatalog();msg('epiCatMsg','Item salvo.')}catch(e){if(t===token)msg('epiCatMsg',err(e))}finally{b.disabled=false}};
 $('epiCatCancelar').onclick=resetCat;$('epiBuscar').onclick=lookup;$('epiMatricula').oninput=()=>{clearPerson();msg('epiMsg','')};$('epiMatricula').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup()}};
@@ -4224,7 +4246,7 @@ iaInicializar();vpInicializar();vpCalInicializar();
     var nav=document.querySelector('.sidebar nav');
     if(!trigger||!menu||!backdrop||!nav||trigger.dataset.menuFixo61101==='1') return;
     trigger.dataset.menuFixo61101='1';
-    var principais=['dashboard','colaboradores','ativos','homemfrota','ferias'];
+    var principais=['dashboard','colaboradores','homemfrota','ferias','epi'];
 
     function paginaAtiva(){
       var ativo=nav.querySelector('.nav-item.active[data-page]');

@@ -7810,3 +7810,57 @@ html[data-theme="dark"] #dashboard .dashboard-exame-person .dashboard-exame-aler
 #epi .epi-resp-opcao span{min-width:0;overflow-wrap:anywhere}
 #epi .epi-resp-box .epi-toolbar{margin-top:12px;margin-bottom:0}
 @media(max-width:720px){#epi .epi-resp-lista{grid-template-columns:1fr}#epi .epi-destino-acoes{width:100%}#epi .epi-destino-acoes button{flex:1 1 auto}#epi .epi-resp-box .epi-toolbar button{flex:1 1 auto}}
+
+/* v6.13.33 - ações de catálogo */
+#epi .epi-cat-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#epi .epi-cat-actions .danger{color:#ffd6d6;background:#7c2933;border:1px solid #b84e5b}
+#epi .epi-cat-actions .danger:disabled{opacity:.55}
+@media(max-width:720px){#epi .epi-cat-row>span{flex:1 1 100%}#epi .epi-cat-actions{margin-left:auto}}
+
+/* v6.13.34 — Barra inferior adaptativa: EPI não pode empurrar Mais para outra linha. */
+@media(max-width:720px){
+  #appShell .sidebar nav{
+    display:flex!important;
+    flex-wrap:nowrap!important;
+    align-items:stretch!important;
+    justify-content:space-between!important;
+    gap:2px!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    height:56px!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+  #appShell .sidebar nav>.nav-item,
+  #appShell .sidebar nav>.mobile-more-trigger{
+    flex:1 1 0%!important;
+    min-width:0!important;
+    width:auto!important;
+    max-width:none!important;
+    margin:0!important;
+    padding:4px 1px!important;
+    box-sizing:border-box!important;
+  }
+  #appShell .sidebar nav>.nav-item.hidden{display:none!important}
+  #appShell .sidebar nav>.mobile-more-trigger{
+    display:flex!important;
+    order:1!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+  #appShell .sidebar nav>.nav-item span[data-mobile-label]{
+    min-width:0!important;
+    max-width:100%!important;
+    white-space:nowrap!important;
+  }
+  #appShell .sidebar nav>.nav-item span[data-mobile-label]::after{
+    font-size:clamp(8px,2.3vw,10px)!important;
+    white-space:nowrap!important;
+  }
+  #appShell .sidebar nav>.mobile-more-trigger>span:last-child{
+    font-size:clamp(8px,2.3vw,10px)!important;
+    line-height:12px!important;
+    white-space:nowrap!important;
+  }
+}
