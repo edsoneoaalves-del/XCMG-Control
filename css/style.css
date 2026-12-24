@@ -7717,3 +7717,39 @@ html[data-theme="light"] #ferias [data-vp-tone="urgente"]{--vp-tone:#b91c1c}
 #permissoesUsuario .dashboard-permission-tools{display:flex;gap:8px;flex-wrap:wrap}
 #permissoesUsuario .dashboard-permission-tools button{flex:1;min-width:105px;font-size:.75rem;padding:8px}
 #permissoesUsuario .dashboard-permission-tools button:disabled{opacity:.5;cursor:not-allowed}
+
+/* v6.13.27 — exames abaixo das férias, com os dois meses sempre visíveis. */
+#dashboard .dashboard-right-stack{display:grid;gap:12px;align-content:start;align-self:start;min-width:0}
+#dashboard .dashboard-right-stack>.vacation-alert-panel{height:auto!important;min-height:0!important;max-height:none!important}
+#dashboard .dashboard-exames-panel{min-width:0;min-height:0;padding:12px 13px!important;background:var(--panel);border-color:var(--border)}
+#dashboard .dashboard-exames-heading{align-items:center;margin:0 0 9px!important}
+#dashboard .dashboard-exames-heading h2{font-size:.98rem!important;line-height:1.25;margin:0!important}
+#dashboard .dashboard-exames-heading .heading-icon{color:#60a5fa}
+#dashboard .dashboard-exames-list{display:grid;gap:12px}
+#dashboard .dashboard-exames-mes{min-width:0;display:grid;gap:5px}
+#dashboard .dashboard-exames-mes+.dashboard-exames-mes{border-top:1px solid var(--border);padding-top:10px}
+#dashboard .dashboard-exames-mes-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#dashboard .dashboard-exames-mes-heading h3{font-size:.8rem;line-height:1.2;margin:0;text-transform:capitalize;color:var(--text)}
+#dashboard .dashboard-exames-count{font-size:.66rem;font-weight:800;color:var(--muted);white-space:nowrap}
+#dashboard .dashboard-exames-rows{display:grid;gap:5px}
+#dashboard .dashboard-exame-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--border);border-left:3px solid #448edb;border-radius:8px;background:var(--surface-soft);padding:8px}
+#dashboard .dashboard-exame-person{min-width:0;overflow-wrap:anywhere}
+#dashboard .dashboard-exame-person strong{display:block;font-size:.75rem;line-height:1.25}
+#dashboard .dashboard-exame-person small{display:block;font-size:.66rem;line-height:1.3;margin-top:3px;color:var(--muted)}
+#dashboard .dashboard-exame-person b{font-weight:700;white-space:nowrap}
+#dashboard .dashboard-exame-person .dashboard-exame-alerta{color:#b45309}
+#dashboard .dashboard-exame-status{display:grid;justify-items:end;gap:4px}
+#dashboard .dashboard-exame-pill{font-size:.61rem;font-weight:800;text-transform:uppercase;border-radius:999px;padding:4px 7px;line-height:1.2;white-space:normal;text-align:center;max-width:110px}
+#dashboard .dashboard-exame-pill.green{background:#dcfce7;color:#166534}
+#dashboard .dashboard-exame-pill.yellow{background:#fef3c7;color:#92400e}
+#dashboard .dashboard-exame-pill.blue{background:#dbeafe;color:#1e40af}
+#dashboard .dashboard-exame-pill.red{background:#fee2e2;color:#991b1b}
+#dashboard .dashboard-exames-empty{font-size:.72rem;color:var(--muted);padding:8px 2px;overflow-wrap:anywhere}
+#dashboard .dashboard-exames-more{justify-self:stretch;border:1px solid var(--border);background:var(--surface-soft);color:var(--text);font-size:.72rem;font-weight:700;min-height:33px;padding:6px 10px;border-radius:7px;cursor:pointer}
+html[data-theme="dark"] #dashboard .dashboard-exame-pill.green{background:#164e35;color:#bbf7d0}
+html[data-theme="dark"] #dashboard .dashboard-exame-pill.yellow{background:#4b3615;color:#fde68a}
+html[data-theme="dark"] #dashboard .dashboard-exame-pill.blue{background:#16395e;color:#bfdbfe}
+html[data-theme="dark"] #dashboard .dashboard-exame-pill.red{background:#5e2027;color:#fecaca}
+html[data-theme="dark"] #dashboard .dashboard-exame-person .dashboard-exame-alerta{color:#fcd34d}
+@media(max-width:900px){#dashboard .dashboard-right-stack{gap:10px}#dashboard .dashboard-exames-panel{padding:10px!important}}
+@media(max-width:420px){#dashboard .dashboard-exame-row{gap:6px;padding:7px}#dashboard .dashboard-exame-pill{max-width:95px;padding:4px 6px;font-size:.58rem}}

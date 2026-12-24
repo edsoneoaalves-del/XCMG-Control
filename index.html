@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.26">
+  <link rel="stylesheet" href="css/style.css?v=6.13.27">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -106,7 +106,7 @@
     </div>
 
     <button id="btnInstalar" class="install-button hidden">Instalar aplicativo</button>
-    <div class="version"><strong>Versão 6.13.26</strong><span>Controle de férias</span></div>
+    <div class="version"><strong>Versão 6.13.27</strong><span>Controle de férias</span></div>
   </aside>
 
   <main>
@@ -158,12 +158,18 @@
         </article>
         </div>
 
+        <div class="dashboard-right-stack" data-dash-group="right" data-dashboard-hidden>
         <article class="panel vacation-alert-panel dashboard-primary-panel" data-dash-perm="dashboard_proximas_ferias" data-dashboard-hidden id="painelProximasFerias">
           <div class="panel-heading vacation-alert-heading">
             <div><h2><span class="heading-icon">☂</span> Próximas férias</h2><p></p></div>
           </div>
           <div id="listaProximasFerias" class="vacation-alert-list"></div>
         </article>
+        <article class="panel dashboard-exames-panel" data-dash-perm="dashboard_proximos_exames" data-dashboard-hidden id="painelProximosExames">
+          <div class="panel-heading dashboard-exames-heading"><h2><span class="heading-icon" aria-hidden="true">✚</span> Próximos exames periódicos</h2></div>
+          <div id="listaProximosExames" class="dashboard-exames-list" aria-live="polite"></div>
+        </article>
+        </div>
       </div>
 
       <div class="dashboard-summary-grid" data-dash-group="summary" data-dashboard-hidden>
@@ -624,6 +630,7 @@
                 <label><input type="checkbox" data-dashboard-item value="dashboard_ocorrencias_atuais"><span>Ocorrências atuais</span></label>
                 <label><input type="checkbox" data-dashboard-item value="dashboard_aniversariantes"><span>Aniversariantes do mês</span></label>
                 <label><input type="checkbox" data-dashboard-item value="dashboard_proximas_ferias"><span>Próximas férias</span></label>
+                <label><input type="checkbox" data-dashboard-item value="dashboard_proximos_exames"><span>Próximos exames periódicos</span></label>
                 <label><input type="checkbox" data-dashboard-item value="dashboard_disponibilidade"><span>Disponibilidade do efetivo</span></label>
                 <label><input type="checkbox" data-dashboard-item value="dashboard_distribuicao_local"><span>Distribuição por local</span></label>
                 <label><input type="checkbox" data-dashboard-item value="dashboard_distribuicao_categoria"><span>Distribuição por categoria</span></label>
@@ -762,8 +769,8 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="js/pdf-lib.bundle.js"></script>
 <script src="js/atestados-pdf.js"></script>
-<script src="js/ferias-planejamento.js?v=6.13.26"></script>
-<script src="js/app.js?v=6.13.26"></script>
+<script src="js/ferias-planejamento.js?v=6.13.27"></script>
+<script src="js/app.js?v=6.13.27"></script>
 
 <script>
 (function(){
