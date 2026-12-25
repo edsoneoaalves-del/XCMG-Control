@@ -7864,3 +7864,60 @@ html[data-theme="dark"] #dashboard .dashboard-exame-person .dashboard-exame-aler
     white-space:nowrap!important;
   }
 }
+
+/* v6.13.35 — Busca de colaboradores por nome no EPI */
+#epi .epi-busca-msg{font-size:.82rem;margin:-4px 0 8px;overflow-wrap:anywhere}
+#epi .epi-busca-msg:empty{display:none}
+#epi .epi-busca-resultados{display:grid;gap:6px;max-height:250px;overflow:auto;margin:0 0 12px;padding:6px;border:1px solid #41607866;border-radius:8px}
+#epi .epi-busca-opcao{display:grid;gap:3px;text-align:left;justify-items:start;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:10px 12px}
+#epi .epi-busca-opcao small{font-weight:400;opacity:.86;white-space:normal}
+#epi .epi-busca-opcao:focus-visible{outline:2px solid #4799ff;outline-offset:-2px}
+
+/* v6.13.36 — Fotos de EPI por item */
+#epi .epi-photo-box{grid-column:1/-1;display:grid;gap:7px;padding:9px;border:1px solid #41607866;border-radius:8px;min-width:0}
+#epi .epi-photo-box input[type=file]{font-size:.84rem;padding:7px;min-width:0;max-width:100%}
+#epi .epi-photo-box input[type=file]::file-selector-button{max-width:100%;white-space:normal;margin-right:6px}
+#epi .epi-photo-status{overflow-wrap:anywhere}
+#epi .epi-photo-status:empty{display:none}
+#epi .epi-photo-preview{max-width:100%;max-height:180px;object-fit:contain;border-radius:6px}
+#epi .epi-photo-clear,#epi .epi-foto-ver{justify-self:start;width:auto;min-width:0}
+#epi .epi-foto-atendimento{display:grid;gap:6px;margin:7px 0 10px;min-width:0}
+#epi .epi-foto-atendimento small:empty{display:none}
+#epi .epi-foto-recebida{max-width:100%;max-height:420px;object-fit:contain;border-radius:8px}
+
+/* v6.13.37 — Confirmação de entrega de EPI */
+#epi .epi-confirmar-entrega{width:100%;margin:10px 0 2px;background:#176b45;color:#fff;border:1px solid #258455;font-weight:700}
+#epi .epi-confirmar-entrega:disabled{opacity:.65}
+#epi .epi-entrega-registrada{display:block;color:#6be5a1;font-weight:600;margin-top:8px;overflow-wrap:anywhere}
+#epi .epi-summary button[aria-pressed="true"]{border-color:#4a90e2;box-shadow:inset 0 0 0 1px #4a90e2}
+
+/* v6.13.38 — Exclusão individual de histórico EPI */
+#epi .epi-excluir-historico{display:block;width:auto;max-width:100%;margin:10px 0 2px auto;background:#7c2933;color:#ffd6d6;border:1px solid #b84e5b}
+#epi .epi-excluir-historico:disabled{opacity:.55}
+
+/* v6.13.40 — Notificações independentes de EPI e Recados */
+#epiHeaderCount{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:10px;background:#b91c1c;color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center}
+#epiHeaderCount[hidden],.epi-nav-count[hidden]{display:none!important}
+[data-page="epi"]>.nav-icon,[data-mobile-go="epi"]>span{position:relative;overflow:visible!important}
+.epi-nav-count{position:absolute;top:-5px;right:-7px;min-width:15px;height:15px;padding:0 2px;box-sizing:border-box;border-radius:9px;background:#b91c1c;color:#fff;font-size:9px!important;font-weight:800;line-height:15px;text-align:center;z-index:1}
+@media(max-width:360px){
+ body:not(.records-fixed-mobile) .date-control,body:not(.records-fixed-mobile) .date-control input,
+ body.records-fixed-mobile .date-control,body.records-fixed-mobile .date-control input{width:108px!important;min-width:108px!important;max-width:108px!important}
+ .topbar-actions{gap:3px!important}
+ .topbar-actions .cloud-account{min-width:24px!important;max-width:37px!important;overflow:hidden}
+ .topbar-actions .cloud-account>span{overflow:hidden;text-overflow:ellipsis}
+}
+
+/* v6.13.41 — Dois atalhos independentes e identificados */
+.topbar-notifications{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-width:0}
+.topbar-notifications:not(:has(button:not(.hidden))){display:none}
+.topbar-notifications .rec-header-alert{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;flex:0 0 42px;width:42px;height:40px;min-height:40px;overflow:visible}
+.topbar-notifications .rec-header-alert svg{width:18px;height:18px;flex:0 0 auto}
+.notification-short-label{font-size:8px;font-weight:700;line-height:1;white-space:nowrap}
+@media(max-width:720px){
+ .topbar-notifications{gap:4px}
+ .topbar-notifications .rec-header-alert{flex:0 0 32px;width:32px;height:34px;min-height:34px;border-radius:8px}
+ .topbar-notifications .rec-header-alert svg{width:16px;height:16px}
+ .notification-short-label{font-size:7px}
+}
+@media(max-width:360px){.topbar-notifications{gap:3px}.topbar-notifications .rec-header-alert{flex-basis:29px;width:29px}}

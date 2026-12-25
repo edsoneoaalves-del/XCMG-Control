@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.34">
+  <link rel="stylesheet" href="css/style.css?v=6.13.41">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -81,7 +81,7 @@
       <button class="nav-item" data-page="registros"><span class="nav-icon">▤</span><span data-mobile-label="Registros">Registros</span></button>
       <button class="nav-item hidden" data-page="indicadoresAtestados"><span class="nav-icon">▥</span><span>Indicadores de Atestados</span></button>
       <button class="nav-item" data-page="mensagem"><span class="nav-icon">◉</span><span data-mobile-label="WhatsApp">WhatsApp</span></button>
-      <button class="nav-item hidden" data-page="epi"><span class="nav-icon">⛑</span><span data-mobile-label="EPI">Solicitar EPI</span></button>
+      <button class="nav-item hidden" data-page="epi"><span class="nav-icon">⛑<b id="epiBadge" class="epi-nav-count" hidden></b></span><span data-mobile-label="EPI">Solicitar EPI</span></button>
       <button class="nav-item hidden" data-page="recados"><span class="nav-icon">✉</span><span>Recados <b id="recBadge"></b></span></button>
       <button class="nav-item" data-page="configuracoes"><span class="nav-icon">⚙</span><span data-mobile-label="Config.">Configurações</span></button>
       <button class="nav-item" data-page="usuarios" data-permission="usuarios_gerenciar"><span class="nav-icon">🔐</span><span data-mobile-label="Usuários">Usuários</span></button>
@@ -96,7 +96,7 @@
       <button type="button" data-mobile-go="registros"><span>▤</span><strong>Registros</strong></button>
       <button type="button" data-mobile-go="indicadoresAtestados" class="hidden"><span>▥</span><strong>Indicadores de Atestados</strong></button>
       <button type="button" data-mobile-go="mensagem"><span>◉</span><strong>WhatsApp</strong></button>
-      <button type="button" data-mobile-go="epi" hidden><span>⛑</span><strong>Solicitar EPI</strong></button>
+      <button type="button" data-mobile-go="epi" hidden><span>⛑<b id="epiBadgeMobile" class="epi-nav-count" hidden></b></span><strong>Solicitar EPI</strong></button>
       <button type="button" data-mobile-go="recados" hidden><span>✉</span><strong>Recados <b id="recBadgeMobile"></b></strong></button>
       <button type="button" data-mobile-go="configuracoes"><span>⚙</span><strong>Configurações</strong></button>
       <button type="button" data-mobile-go="usuarios"><span>🔐</span><strong>Usuários</strong></button>
@@ -120,7 +120,10 @@
       <div class="topbar-actions">
         <button id="btnTema" class="theme-toggle" type="button" title="Alternar tema" aria-label="Alternar entre tema escuro e claro"><span class="theme-icon">☀</span><span class="theme-label">Claro</span></button>
         <div class="cloud-account"><span id="cloudStatus" class="cloud-syncing">● SINCRONIZANDO...</span><small id="cloudUser">Aguardando login</small></div>
-        <button id="recHeader" class="rec-header-alert hidden" type="button" aria-label="Abrir recados recebidos" title="Abrir recados recebidos"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span id="recHeaderCount" hidden></span></button>
+        <div class="topbar-notifications" aria-label="Atalhos de notificações">
+          <button id="epiHeader" class="rec-header-alert epi-header-alert hidden" type="button" title="Abrir atendimento de EPI" aria-label="Abrir atendimento de EPI"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16h18M5 16v-3a7 7 0 0 1 4-6m6 0a7 7 0 0 1 4 6v3M9 13V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7M3 16v2h18v-2"/></svg><span class="notification-short-label" aria-hidden="true">EPI</span><span id="epiHeaderCount" hidden></span></button>
+          <button id="recHeader" class="rec-header-alert hidden" type="button" aria-label="Abrir recados recebidos" title="Abrir recados recebidos"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="notification-short-label" aria-hidden="true">Recados</span><span id="recHeaderCount" hidden></span></button>
+        </div>
         <div id="usuarioConectado" class="logged-user topbar-user"><strong>—</strong><small>Usuário conectado</small></div>
         <button id="btnSair" class="logout-button topbar-logout" type="button" title="Encerrar sessão">↪ Sair</button>
       </div>
@@ -710,7 +713,7 @@
               <summary><span>Solicitações de EPI</span><small>Solicitar, receber e atender</small></summary>
               <div class="permission-items">
                 <label><input type="checkbox" value="epi_solicitar"><span>Solicitar EPI (colaboradores)</span></label>
-                <label><input type="checkbox" value="epi_receber"><span>Receber solicitações e avisos em Recados (destinatário)</span></label>
+                <label><input type="checkbox" value="epi_receber"><span>Receber solicitações de EPI (destinatário)</span></label>
                 <label><input type="checkbox" value="epi_gerenciar"><span>Gerenciar atendimento (requer receber)</span></label>
                 <label><input type="checkbox" value="epi_exportar"><span>Exportar solicitações (requer receber)</span></label>
                 <label><input type="checkbox" value="epi_configurar"><span>Configurar catálogo de EPIs</span></label>
@@ -746,7 +749,7 @@
         <div class="epi-tabs"><button type="button" id="epiTabSolicitar" class="secondary">Solicitar EPI</button><button type="button" id="epiTabReceber" class="secondary">Atendimento</button><button type="button" id="epiTabConfig" class="secondary">Catálogo de EPIs</button></div>
         <div id="epiSolicitar" hidden>
           <h2>Solicitar EPI</h2>
-          <p class="section-subtitle">Informe sua matrícula e escolha os itens necessários.</p>
+          <p class="section-subtitle">Busque seu nome e escolha os itens necessários.</p>
           <div class="epi-destino" aria-live="polite">
             <div><span>Enviado automaticamente para</span><strong id="epiDestinoNomes">Consultando responsáveis...</strong></div>
             <div class="epi-destino-acoes"><button type="button" class="secondary" id="epiDestinoAtualizar">Atualizar</button><button type="button" class="primary" id="epiRespEditar" hidden>Alterar responsáveis</button></div>
@@ -759,8 +762,10 @@
             <div class="epi-toolbar"><button type="button" class="primary" id="epiRespSalvar" disabled>Salvar responsáveis</button><button type="button" class="secondary" id="epiRespCancelar">Cancelar</button></div>
           </div>
           <form id="epiForm" autocomplete="off">
-            <div class="epi-ident"><label><span>Matrícula</span><input id="epiMatricula" required maxlength="40" placeholder="Digite sua matrícula"></label><button type="button" id="epiBuscar" class="secondary">Buscar</button></div>
-            <div class="epi-grid"><label><span>Nome completo</span><input id="epiNome" readonly placeholder="Preenchido pela matrícula"></label><label><span>Função</span><input id="epiFuncao" readonly></label></div>
+            <div class="epi-ident"><label><span>Nome do colaborador</span><input id="epiNome" required maxlength="120" placeholder="Digite o nome do colaborador" aria-controls="epiBuscaResultados" aria-describedby="epiBuscaMsg"></label><button type="button" id="epiBuscar" class="secondary">Buscar</button></div>
+            <div id="epiBuscaMsg" class="epi-busca-msg" role="status" aria-live="polite"></div>
+            <div id="epiBuscaResultados" class="epi-busca-resultados" aria-label="Colaboradores encontrados" hidden></div>
+            <div class="epi-grid"><label><span>Matrícula</span><input id="epiMatricula" readonly placeholder="Preenchida automaticamente"></label><label><span>Função</span><input id="epiFuncao" readonly placeholder="Preenchida automaticamente"></label></div>
             <h3>Itens da solicitação</h3><div id="epiItens"></div>
             <button type="button" class="secondary" id="epiAdicionar">+ Adicionar outro item</button>
             <label><span>Observação (opcional)</span><textarea id="epiObs" maxlength="500" rows="2" placeholder="Ex.: troca por desgaste"></textarea></label>
@@ -770,7 +775,7 @@
         </div>
         <div id="epiReceber" hidden>
           <h2>Solicitações de EPI</h2><div class="epi-summary" id="epiResumo"></div>
-          <div class="epi-toolbar"><input id="epiPesquisa" placeholder="Pesquisar nome, matrícula ou protocolo" aria-label="Pesquisar solicitações"><select id="epiFiltro" aria-label="Filtrar status"><option value="">Todos os status</option><option>Pendente</option><option>Em atendimento</option><option>Atendida</option><option>Cancelada</option></select><button type="button" class="secondary" id="epiAtualizar">Atualizar</button><button type="button" class="secondary" id="epiExportar">Exportar CSV</button></div>
+          <div class="epi-toolbar"><input id="epiPesquisa" placeholder="Pesquisar nome, matrícula ou protocolo" aria-label="Pesquisar solicitações"><select id="epiFiltro" aria-label="Filtrar status"><option value="Pendente" selected>Pendentes</option><option value="Entregue">Entregues</option><option value="">Todos os status</option><option value="Historico">Histórico anterior</option></select><button type="button" class="secondary" id="epiAtualizar">Atualizar</button><button type="button" class="secondary" id="epiExportar">Exportar CSV</button></div>
           <div id="epiFilaMsg" class="status" role="status"></div><div id="epiFila"></div>
         </div>
         <div id="epiConfig" hidden>
@@ -820,8 +825,8 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="js/pdf-lib.bundle.js"></script>
 <script src="js/atestados-pdf.js"></script>
-<script src="js/ferias-planejamento.js?v=6.13.34"></script>
-<script src="js/app.js?v=6.13.34"></script>
+<script src="js/ferias-planejamento.js?v=6.13.41"></script>
+<script src="js/app.js?v=6.13.41"></script>
 
 <script>
 (function(){
