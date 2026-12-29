@@ -8000,3 +8000,23 @@ html[data-theme="dark"] #dashboard .dashboard-exame-person .dashboard-exame-aler
   #appShell .sidebar nav[data-mobile-adaptive="1"]>.mobile-more-trigger{order:99!important}
   #appShell .sidebar nav>.mobile-more-trigger[hidden]{display:none!important}
 }
+
+/* v6.13.51 — Promoção de instalação PWA independente da navegação. */
+#pwaInstallBanner[hidden],#pwaInstallSteps[hidden],#pwaInstallAction[hidden],
+#pwaInstallLogin[hidden],#pwaInstallMore[hidden],#pwaInstallInline[hidden]{display:none!important}
+.pwa-install-banner{position:fixed;z-index:2147483000;bottom:calc(76px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 110px);overflow:auto;box-sizing:border-box;padding:16px;border:1px solid #3e6d94;border-radius:16px;background:#102a40;color:#f3f8ff;box-shadow:0 12px 38px #0009;font-size:14px}
+.pwa-install-heading{display:flex;align-items:center;gap:12px}
+.pwa-install-heading img{width:48px;height:48px;flex:none;border-radius:11px}
+.pwa-install-heading h2{font-size:17px;line-height:1.2;margin:0 0 5px;font-weight:800;color:inherit}
+.pwa-install-heading p{margin:0;color:#c2d6e7;font-size:13px;line-height:1.4}
+#pwaInstallSteps{margin:12px 0 0;padding-left:22px;line-height:1.45}
+#pwaInstallSteps li{margin:5px 0}
+.pwa-install-actions{display:grid;gap:6px;margin-top:13px}
+.pwa-install-actions button{min-height:44px;border:0;border-radius:9px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
+#pwaInstallAction{background:#176bd2;color:#fff}
+#pwaInstallLater{background:transparent;color:#c2d6e7}
+.pwa-install-link{border:0!important;background:transparent!important;color:#4a9df7!important;font-size:12px!important;font-weight:700!important;text-decoration:underline;min-height:36px;padding:6px 10px;cursor:pointer}
+#pwaInstallInline{display:block;margin:0 0 6px auto;max-width:max-content}
+#pwaInstallLogin{display:block;margin:8px auto 0}
+@media(max-width:720px){#pwaInstallMore:not([hidden]){display:flex!important}}
+@media(max-height:460px){.pwa-install-banner{bottom:calc(12px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 24px)}}

@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.50">
+  <link rel="stylesheet" href="css/style.css?v=6.13.51">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -59,6 +59,7 @@
     <label><span>Senha</span><div class="password-field"><input id="loginSenha" type="password" autocomplete="current-password" placeholder="Digite sua senha"><button id="btnVerSenhaLogin" type="button" class="password-toggle" aria-label="Mostrar senha" title="Mostrar senha">👁</button></div></label>
     <button id="btnEntrar" class="primary login-button">Entrar</button>
     <div id="loginStatus" class="status login-status"></div>
+    <button id="pwaInstallLogin" class="pwa-install-link" type="button" hidden>Instalar aplicativo</button>
   </div>
 </div>
 <div id="appShell" class="app-shell">
@@ -104,6 +105,7 @@
       <button type="button" data-mobile-go="recados" hidden><span>✉</span><strong>Recados <b id="recBadgeMobile"></b></strong></button>
       <button type="button" data-mobile-go="configuracoes"><span>⚙</span><strong>Configurações</strong></button>
       <button type="button" data-mobile-go="usuarios"><span>🔐</span><strong>Usuários</strong></button>
+      <button type="button" id="pwaInstallMore" hidden><span aria-hidden="true">⇩</span><strong>Instalar aplicativo</strong></button>
     </div>
 
     <div class="sidebar-update">
@@ -132,6 +134,7 @@
         <button id="btnSair" class="logout-button topbar-logout" type="button" title="Encerrar sessão">↪ Sair</button>
       </div>
     </header>
+    <button id="pwaInstallInline" class="pwa-install-link" type="button" hidden>⇩ Instalar aplicativo</button>
 
     <section id="dashboard" class="page active dashboard-page">
       <button type="button" data-dash-perm="dashboard_recados" data-dashboard-hidden id="recDashboardAlert" class="rec-dashboard-alert" hidden><span aria-hidden="true">✉</span><span id="recDashboardText" role="status" aria-live="polite"></span><span aria-hidden="true">›</span></button>
@@ -830,13 +833,25 @@
 
   </main>
 </div>
+<aside id="pwaInstallBanner" class="pwa-install-banner" role="region" aria-labelledby="pwaInstallTitle" hidden>
+  <div class="pwa-install-heading">
+    <img src="icons/icon-192-v61079.png" width="48" height="48" alt="">
+    <div><h2 id="pwaInstallTitle">Instale o XCMG CONTROL</h2><p id="pwaInstallText" aria-live="polite">Adicione o aplicativo à tela inicial para acessar com mais facilidade.</p></div>
+  </div>
+  <ol id="pwaInstallSteps" hidden></ol>
+  <div class="pwa-install-actions">
+    <button id="pwaInstallAction" type="button">Instalar aplicativo</button>
+    <button id="pwaInstallLater" type="button">Agora não</button>
+  </div>
+</aside>
+<script src="js/pwa-install.js?v=6.13.51"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="js/pdf-lib.bundle.js"></script>
 <script src="js/atestados-pdf.js"></script>
-<script src="js/ferias-planejamento.js?v=6.13.50"></script>
-<script src="js/app.js?v=6.13.50"></script>
+<script src="js/ferias-planejamento.js?v=6.13.51"></script>
+<script src="js/app.js?v=6.13.51"></script>
 
 <script>
 (function(){

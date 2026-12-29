@@ -1,0 +1,33 @@
+XCMG CONTROL — Versão 6.13.51 | Instalação do aplicativo web
+
+- Ao acessar pelo navegador do celular em HTTPS, o aplicativo exibe um
+  convite discreto para adicionar o XCMG CONTROL à tela inicial.
+- Android: se o navegador disponibilizar a instalação nativa, o botão
+  abre a confirmação. Caso contrário, são exibidas as instruções do Chrome.
+- iPhone: o botão orienta a instalação pelo Safari > Compartilhar >
+  Adicionar à Tela de Início > Adicionar (e Abrir como App da Web, se disponível).
+- Agora não/Entendi: dispensa a promoção, sem bloquear o uso. A opção
+  Instalar aplicativo permanece acessível no login e no menu Mais, ou
+  em um pequeno link abaixo do cabeçalho se o menu Mais estiver oculto.
+  Esse link não ocupa espaço na barra inferior inteligente.
+- Quando o aplicativo está aberto em modo instalado, ou a instalação foi
+  confirmada pelo navegador, o aviso não aparece. Navegadores que não
+  informam instalações feitas manualmente em outra aba podem não indicar
+  que já há um ícone na tela inicial; o aviso pode ser dispensado.
+- Instalação somente por gesto do usuário; não é possível adicionar o
+  ícone automaticamente sem sua confirmação.
+- A instalação requer abrir o endereço publicado em HTTPS. A versão local
+  file:// não exibe o aviso de instalação.
+- O menu de computador, os dados e permissões originais são preservados.
+
+ATUALIZAÇÃO
+Substitua/publique os arquivos deste ZIP, inclusive js/pwa-install.js,
+e recarregue o site. Não há nova migração SQL. O manifesto, os ícones e o
+service worker são usados para permitir instalação no navegador.
+
+TESTES
+Sintaxe JavaScript, estrutura HTML, manifesto, ícones e testes simulados
+de Android, iPhone, confirmação, adiamento, modo instalado, seleção no
+menu Mais, desktop e registro do service worker. A instalação real
+depende do navegador e deve ser conferida em aparelhos Android/iPhone
+com o endereço publicado. Esta preparação não altera dados do Supabase.
