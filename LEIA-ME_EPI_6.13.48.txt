@@ -1,0 +1,37 @@
+XCMG CONTROL — 6.13.48 | EPI — Link direto da foto
+
+ATUALIZAÇÃO
+1. Faça backup da versão atual e do banco de dados.
+2. No Supabase > SQL Editor > New query, abra o arquivo
+   EPI_6.13.48_LINK_FOTO.sql, copie TODO o conteúdo e execute uma única vez.
+   Pré-requisito: migração corrigida 6.13.42 e fotos de EPI já funcionando.
+   Resultado esperado: OK - EPI 6.13.48: links diretos de fotos habilitados.
+   O SQL não publica nenhuma foto e não altera a visibilidade do bucket.
+3. Substitua/publique os arquivos do aplicativo pelo conteúdo deste ZIP.
+4. Atualize o navegador (Ctrl+F5) e entre novamente, se necessário.
+5. No EPI > Histórico, selecione o período e Exportar Excel ou CSV.
+   Confirme a criação das cópias públicas caso existam fotos.
+   A coluna Foto contém o endereço integral HTTPS, clicável no Excel.
+   Se não houver foto, a célula ficará vazia. Não existe aba FOTOS.
+   O endereço é reutilizado nas exportações seguintes.
+   Funciona também ao abrir o aplicativo localmente, desde que haja internet.
+
+ACESSO
+Os originais continuam privados. Somente fotos de EPIs entregues e incluídos
+na exportação autorizada podem ser copiadas para o bucket público existente
+xcmg-ocorrencias, no prefixo epi-documentos/. O nome de cada objeto é aleatório.
+Qualquer pessoa que possua o link direto pode visualizar a cópia pública.
+Compartilhe o documento somente com pessoas autorizadas.
+Excluir um registro do histórico não remove a cópia já exportada. Para
+revogar seu link, o administrador deve remover o arquivo correspondente
+no Storage do Supabase, em xcmg-ocorrencias/epi-documentos/.
+Uma exportação posterior de uma entrega ainda existente pode recriar a cópia.
+Se o bucket não for público, a geração será interrompida; não modifique
+a visibilidade de outros buckets para contornar a restrição.
+
+TESTES
+Sintaxe JavaScript e simulação de exportação: link completo visível,
+hyperlink externo, aba única, EPIs entregues, sem anexo em branco,
+reutilização do endereço, permissões e confirmação antes da publicação.
+A instalação e os testes com o Supabase real devem ser realizados pelo
+administrador. Nenhuma foto de produção foi publicada durante a preparação.

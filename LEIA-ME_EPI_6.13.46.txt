@@ -1,0 +1,37 @@
+XCMG CONTROL — versão 6.13.46
+Correção de exportação Excel no aplicativo local
+
+A versão anterior exigia um endereço HTTP(S) publicado para gerar os links
+das fotos. Isso impedia a exportação quando o aplicativo era aberto como
+arquivo local (file://) ou em um ambiente local.
+
+Nesta versão:
+- No aplicativo local, a planilha de entregas mantém as sete colunas. A coluna
+  Foto exibe "Ver foto", com link interno para a imagem correspondente na aba
+  FOTOS do mesmo arquivo XLSX. A aba FOTOS inclui protocolo, item, foto e atalho
+  de retorno ao documento. O Excel exportado pode ser consultado sem precisar
+  publicar o sistema ou se conectar novamente após o download.
+- As fotos são consultadas no Supabase usando a sessão autorizada existente.
+  O aplicativo precisa estar conectado para buscar as fotos durante a exportação.
+  O arquivo gerado contém cópia das imagens; compartilhe-o apenas com pessoas
+  autorizadas.
+- Se uma foto falhar, o documento ainda é gerado, com "Foto indisponível" na
+  linha correspondente e aviso ao concluir. Itens sem anexo exibem "Sem foto".
+- Em um endereço web publicado, os links para o visualizador protegido do
+  aplicativo continuam disponíveis, como na versão 6.13.45.
+- O CSV local gera as sete colunas sem erro. Como CSV não aceita imagens e abas,
+  indica que a foto está disponível na exportação Excel.
+- Status de entrega, auditoria, permissões, histórico e demais módulos não
+  foram alterados.
+
+ATUALIZAÇÃO
+Não é necessário executar novo SQL se o SQL corrigido 6.13.42 já foi aplicado.
+Atualize os arquivos no mesmo local onde usa o XCMG CONTROL.
+Feche a versão antiga e abra a nova; em um navegador, recarregue a página.
+
+TESTES
+Sintaxe JavaScript e integridade ZIP conferidas. Teste simulado validou o modo
+file://, localhost, link interno Excel, imagens correspondentes, retorno ao
+documento, foto ausente ou com falha, CSV local e link publicado com login.
+A geração real pelo ExcelJS e a consulta ao banco real precisam ser confirmadas
+no dispositivo do usuário; não houve acesso aos dados de produção.

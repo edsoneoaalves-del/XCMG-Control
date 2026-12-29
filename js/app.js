@@ -74,7 +74,7 @@ function abrirAplicacaoComUsuario(usuario,mensagem='Acesso liberado.'){
   recadosBloqueadoToken=null;usuarioAtual=usuario;localStorage.setItem(AUTH_KEY,JSON.stringify(usuario));
   $('loginStatus').textContent=mensagem;$('loginScreen').classList.add('hidden');$('appShell').classList.remove('hidden');$('loginSenha').value='';$('loginSenha').type='password';$('btnVerSenhaLogin').textContent='👁';
   aplicarPermissoes();const primeira=Array.from(document.querySelectorAll('.nav-item:not(.hidden)'))[0];if(primeira)abrirPagina(primeira.dataset.page);else document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  setTimeout(()=>{carregarDepoisDoLogin();window.recadosAtualizar?.();},0);
+  setTimeout(()=>{carregarDepoisDoLogin();window.recadosAtualizar?.();window.epiAbrirLinkFoto?.();},0);
 }
 
 function gravarLocal(k,v){localStorage.setItem(k,JSON.stringify(v))}
@@ -3734,7 +3734,7 @@ function openInbox(){if(!podeAcessarRecados())return;sent=false;abrirPagina('rec
 el('recHeader').onclick=openInbox;el('recDashboardAlert').onclick=openInbox;
 function reset(){rows=[];reply=null;el('recForm').reset();el('recForm').hidden=true;el('recLista').replaceChildren();el('recDest').replaceChildren();syncDest();status('');updateUnread();}
 function node(tag,txt){const n=document.createElement(tag);n.textContent=txt;return n}function btn(txt,fn){const b=node('button',txt);b.type='button';b.className='secondary';b.onclick=async()=>{try{await fn()}catch(e){status(e.message)}};return b}
-function render(){if(!podeAcessarRecados()){reset();return}updateUnread();el('recRecebidos').setAttribute('aria-pressed',String(!sent));el('recEnviados').setAttribute('aria-pressed',String(sent));const list=el('recLista');list.replaceChildren();for(const r of rows.filter(r=>!r.epi_id&&r.enviado===sent)){const card=node('article','');card.className='rec-card';card.append(node('strong',r.assunto),node('small',(r.enviado?'Para: '+r.destinatarios:'De: '+r.autor)+' · '+new Date(r.criado).toLocaleString('pt-BR')+(!r.enviado&&!r.lido?' · Não lido':'')));const details=node('details','');details.append(node('summary','Visualizar recado'),node('p',r.mensagem));details.ontoggle=async()=>{if(details.open&&!r.enviado&&!r.lido){try{await rpc('ler',{p_id:r.id});r.lido=new Date().toISOString();card.querySelector('small').textContent=card.querySelector('small').textContent.replace(' · Não lido','');updateUnread();}catch(e){status(e.message)}}};if(!r.enviado)details.append(btn('Responder',()=>compose(r)));if(r.anexo_nome)details.append(btn('Baixar '+r.anexo_nome,async()=>{const data=await rpc('anexo',{p_id:r.id});if(!data)throw Error('Anexo indisponível');const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=r.anexo_nome;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}));card.append(details);list.append(card)}if(!list.children.length)list.append(node('p','Nenhum recado.'))}
+function render(){if(!podeAcessarRecados()){reset();return}updateUnread();el('recRecebidos').setAttribute('aria-pressed',String(!sent));el('recEnviados').setAttribute('aria-pressed',String(sent));const list=el('recLista');list.replaceChildren();for(const r of rows.filter(r=>!r.epi_id&&r.enviado===sent)){const card=node('article','');card.className='rec-card';card.append(node('strong',r.assunto),node('small',(r.enviado?'Para: '+r.destinatarios:'De: '+r.autor)+' · '+fmtDate(r.criado)+(!r.enviado&&!r.lido?' · Não lido':'')));const details=node('details','');details.append(node('summary','Visualizar recado'),node('p',r.mensagem));details.ontoggle=async()=>{if(details.open&&!r.enviado&&!r.lido){try{await rpc('ler',{p_id:r.id});r.lido=new Date().toISOString();card.querySelector('small').textContent=card.querySelector('small').textContent.replace(' · Não lido','');updateUnread();}catch(e){status(e.message)}}};if(!r.enviado)details.append(btn('Responder',()=>compose(r)));if(r.anexo_nome)details.append(btn('Baixar '+r.anexo_nome,async()=>{const data=await rpc('anexo',{p_id:r.id});if(!data)throw Error('Anexo indisponível');const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=r.anexo_nome;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}));card.append(details);list.append(card)}if(!list.children.length)list.append(node('p','Nenhum recado.'))}
 async function refresh(){const t=usuarioAtual?.token||null;if(t!==token){reset();token=t}if(!t||busy||!podeAcessarRecados())return;busy=true;try{const raw=await rpc('listar'),data=Array.isArray(raw)?raw.filter(r=>!r.epi_id):[];if(JSON.stringify(data)!==JSON.stringify(rows)||!el('recLista').children.length){rows=data;if(el('recados').classList.contains('active')&&el('recForm').hidden&&!el('recLista').querySelector('details[open]'))render();else{updateUnread();}}status('')}catch(e){if(t===usuarioAtual?.token&&podeAcessarRecados())status('Recados indisponíveis: '+e.message)}finally{busy=false}}
 function destChecks(){return Array.from(el('recDest').querySelectorAll('input[type=checkbox]'))}
 function syncDest(){const checks=destChecks(),n=checks.filter(c=>c.checked).length,all=el('recTodos');all.checked=checks.length>0&&n===checks.length&&!reply;all.indeterminate=!reply&&n>0&&n<checks.length;all.disabled=!!reply||!checks.length;setText('recDestCount',`${n} de ${checks.length} selecionado(s)`);el('recEnviar').disabled=!n;}
@@ -3744,11 +3744,18 @@ el('recNovo').onclick=()=>compose().catch(e=>status(e.message));el('recCancelar'
 // Solicitações de EPI — acesso por sessão, sem histórico na conta compartilhada.
 (function(){
 const perms={Solicitar:'epi_solicitar',Receber:'epi_receber',Config:'epi_configurar'};
-const statuses=['Pendente','Entregue'];
-const pendingStatus=s=>s==='Pendente'||s==='Em atendimento';
-const statusGroup=s=>pendingStatus(s)?'Pendente':s==='Entregue'?'Entregue':'Historico';
-const statusLabel=s=>pendingStatus(s)?'Pendente':s;
-const statusColor=s=>pendingStatus(s)?'epi-status-0':s==='Entregue'?'epi-status-2':s==='Cancelada'?'epi-status-3':'epi-status-1';
+const statuses=['Pendente','Recebido','Solicitado','Historico'];
+const groupNames={Pendente:'Pendentes',Recebido:'Recebidos',Solicitado:'Solicitados',Historico:'Histórico'};
+const statusGroup=s=>s==='Em atendimento'?'Pendente':['Pendente','Recebido','Solicitado'].includes(s)?s:'Historico';
+const pendingStatus=s=>statusGroup(s)!=='Historico';
+const statusLabel=s=>({Pendente:'Pendente','Em atendimento':'Pendente (anterior)',Recebido:'Recebido pelo TST',Solicitado:'Solicitado ao almoxarifado',Entregue:'Entregue ao colaborador'})[s]||s;
+const statusColor=s=>({Pendente:'epi-status-0',Recebido:'epi-status-1',Solicitado:'epi-status-almox',Historico:s==='Cancelada'?'epi-status-3':'epi-status-2'})[statusGroup(s)];
+const nextStep={Pendente:{status:'Recebido',label:'Confirmar recebimento pelo TST'},Recebido:{status:'Solicitado',label:'Confirmar solicitação ao almoxarifado'},Solicitado:{status:'Entregue',label:'Confirmar entrega ao colaborador'}};
+const auditSteps=[['recebido','Recebido pelo TST'],['solicitado','Solicitado ao almoxarifado'],['entregue','Entregue ao colaborador']];
+const dateFmt=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Belem'});
+const fmtDate=v=>v&&Number.isFinite(Date.parse(v))?dateFmt.format(new Date(v)):'';
+const localDay=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Belem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v)):'';
+const auditValue=(r,key)=>r.etapas?.[key]||null;
 let pendingCount=null,counterSeq=0,counterFlight=null,counterAllowed=false;
 const confirmingDelivery=new Set();
 const deletingHistory=new Set();
@@ -3805,7 +3812,7 @@ function renderCounter(){
   const visible=canOpenEpi(),countVisible=canCount(),n=countVisible&&pendingCount!==null?pendingCount:0,txt=n>99?'99+':n?String(n):'';
   const header=$('epiHeader');header.classList.toggle('hidden',!visible);header.classList.toggle('has-unread',n>0);
   for(const id of ['epiHeaderCount','epiBadge','epiBadgeMobile']){const b=$(id);b.hidden=!n;if(b.textContent!==txt)b.textContent=txt}
-  const label=countVisible&&pendingCount!==null?`Abrir atendimento de EPI: ${n} solicitação(ões) pendente(s)`:countVisible?'Abrir atendimento de EPI':'Abrir módulo de EPI';
+  const label=countVisible&&pendingCount!==null?`Abrir atendimento de EPI: ${n} solicitação(ões) em aberto`:countVisible?'Abrir atendimento de EPI':'Abrir módulo de EPI';
   header.setAttribute('aria-label',label);header.title=label;
 }
 function setCounterFromRows(rows,t){
@@ -3829,7 +3836,7 @@ async function refreshCounter(){
 function openPending(){
   if(!canOpenEpi())return;
   tab=allowed('Receber')?'Receber':allowed('Solicitar')?'Solicitar':'Config';
-  focusId=null;if(tab==='Receber'){$('epiFiltro').value='Pendente';$('epiPesquisa').value=''}
+  focusId=null;if(tab==='Receber'){$('epiFiltro').value='Aberto';$('epiPesquisa').value='';$('epiDataInicio').value='';$('epiDataFim').value=''}
   abrirPagina('epi');
 }
 function clearPerson(){
@@ -3842,7 +3849,7 @@ function resetRequest(){clearPerson();$('epiForm').reset();$('epiItens').replace
 function resetCat(){catId=null;$('epiCatForm').reset();$('epiCatSalvar').textContent='Salvar item'}
 function reset(){
   lookupSeq++;listSeq++;catSeq++;destSeq++;counterSeq++;counterFlight=null;pendingCount=null;counterAllowed=false;destNames=null;catalog=[];queue=[];focusId=null;tab='';sending=false;closeResponsible();
-  confirmingDelivery.clear();deletingHistory.clear();resetRequest();resetCat();$('epiPesquisa').value='';$('epiFiltro').value='Pendente';$('epiFila').replaceChildren();$('epiResumo').replaceChildren();$('epiCatalogo').replaceChildren();
+  closePhotoViewer();confirmingDelivery.clear();deletingHistory.clear();resetRequest();resetCat();$('epiPesquisa').value='';$('epiFiltro').value='Aberto';$('epiDataInicio').value='';$('epiDataFim').value='';$('epiFila').replaceChildren();$('epiResumo').replaceChildren();$('epiCatalogo').replaceChildren();
   ['epiMsg','epiFilaMsg','epiCatMsg'].forEach(id=>msg(id,''));$('epiEnviar').disabled=true;$('epiBuscar').disabled=false;msg('epiDestinoNomes','Consultando responsáveis...');$('epiDestinoAtualizar').disabled=false;
 }
 function reconcile(){
@@ -3850,9 +3857,9 @@ function reconcile(){
   const receive=canCount();if(receive!==counterAllowed){counterAllowed=receive;counterSeq++;counterFlight=null;pendingCount=null;if(receive)refreshCounter()}renderCounter();
   const label=allowed('Solicitar')?'Solicitar EPI':'Solicitações de EPI';const nav=document.querySelector('[data-page=epi] span:last-child');if(nav&&nav.textContent!==label)nav.textContent=label;const mobile=document.querySelector('[data-mobile-go=epi] strong');if(mobile&&mobile.textContent!==label)mobile.textContent=label;
   for(const k of Object.keys(perms)){$('epiTab'+k).hidden=!allowed(k);$('epi'+k).hidden=!allowed(k)||tab!==k}
-  $('epiExportar').hidden=!exportAllowed();
+  $('epiExportar').hidden=!exportAllowed();$('epiExportarExcel').hidden=!exportAllowed()||$('epiFiltro').value!=='Historico';
   $('epiRespEditar').hidden=!adminEpi();if(!adminEpi()&&!$('epiRespBox').hidden)closeResponsible();
-  if(!allowed('Receber')){queue=[];focusId=null;$('epiFila').replaceChildren();$('epiResumo').replaceChildren()}
+  if(!allowed('Receber')){if(photoViewerAuthorized)closePhotoViewer();queue=[];focusId=null;$('epiFila').replaceChildren();$('epiResumo').replaceChildren()}
   if(!allowed('Solicitar')){if(person||$('epiNome').value||lookupTimer!==null||!$('epiBuscaResultados').hidden)resetRequest();if(destNames!==null){destSeq++;destNames=null;msg('epiDestinoNomes','Consultando responsáveis...');$('epiEnviar').disabled=true}}
   if(!allowed('Config')){$('epiCatalogo').replaceChildren();if(catId!==null)resetCat()}
   if(!podeAcessarEpi()&&$('epi').classList.contains('active')){
@@ -4006,15 +4013,34 @@ async function submit(e){
 }
 function filtered(){
   const q=$('epiPesquisa').value.trim().toLocaleLowerCase('pt-BR'),s=$('epiFiltro').value;
-  return queue.filter(r=>(!s||statusGroup(r.status)===s)&&(!q||[r.nome,r.matricula,r.funcao,protocol(r.id)].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(q))));
+  const start=$('epiDataInicio').value,end=$('epiDataFim').value;
+  return queue.filter(r=>{
+    const inGroup=s==='Aberto'?pendingStatus(r.status):statusGroup(r.status)===s;
+    const day=localDay(auditValue(r,'entregue')?.em||r.atualizado||r.criado);
+    return inGroup&&(s!=='Historico'||((!start||day>=start)&&(!end||day<=end)))&&(!q||[r.nome,r.matricula,r.funcao,protocol(r.id),...(r.itens||[]).map(i=>i.nome)].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(q)));
+  });
 }
 function renderQueue(){
   if(!allowed('Receber'))return;
-  $('epiResumo').replaceChildren();for(const s of statuses){const b=button(s+' · '+queue.filter(r=>statusGroup(r.status)===s).length,()=>{$('epiFiltro').value=s;$('epiPesquisa').value='';renderQueue()},'secondary');b.setAttribute('aria-pressed',String($('epiFiltro').value===s));$('epiResumo').append(b)}
+  const isHistory=$('epiFiltro').value==='Historico';
+  $('epi').classList.toggle('epi-history-mode',isHistory);
+  $('epiHistoricoFiltros').hidden=!isHistory;
+  $('epiExportarExcel').hidden=!isHistory||!exportAllowed();
+  $('epiExportar').textContent='Exportar CSV';
+  $('epiResumo').replaceChildren();for(const s of statuses){
+    const b=button('',()=>{$('epiFiltro').value=s;renderQueue()},'secondary epi-resumo-'+s);
+    b.append(node('span',groupNames[s]),node('strong',String(queue.filter(r=>statusGroup(r.status)===s).length)));
+    b.setAttribute('aria-pressed',String($('epiFiltro').value===s));$('epiResumo').append(b)
+  }
   $('epiFila').replaceChildren();
-  for(const r of filtered()){
+  const records=filtered();
+  if(isHistory){renderHistory(records);return;}
+  for(const r of records)$('epiFila').append(requestCard(r));
+  if(!records.length)$('epiFila').append(node('p','Nenhuma solicitação encontrada.'));
+}
+function requestCard(r){
     const card=node('article','','rec-card epi-card');card.dataset.epiId=r.id;
-    const head=node('div','','epi-card-head');head.append(node('strong',protocol(r.id)+' · '+r.nome),node('span',statusLabel(r.status),'epi-pill '+statusColor(r.status)));card.append(head,node('small',r.matricula+' · '+r.funcao+' · '+new Date(r.criado).toLocaleString('pt-BR')));
+    const head=node('div','','epi-card-head');head.append(node('strong',protocol(r.id)+' · '+r.nome),node('span',statusLabel(r.status),'epi-pill '+statusColor(r.status)));card.append(head,node('small',r.matricula+' · '+r.funcao+' · '+fmtDate(r.criado)));
     const ul=node('ul');for(const i of r.itens||[]){
       const li=node('li',i.quantidade+' × '+i.nome+(i.tamanho?' — '+i.tamanho:''));
       if(i.tem_foto&&i.foto_posicao){
@@ -4039,10 +4065,27 @@ function renderQueue(){
     }card.append(ul);
     const dest=node('div','','epi-dest-historico');dest.append(node('strong','Enviado para: '),node('span',recipientsText(r.destinatarios)||'Destinatário não disponível'));card.append(dest);
     if(r.observacao)card.append(node('p','Observação: '+r.observacao));
-    if(r.atendente_nome)card.append(node('small',(r.status==='Entregue'?'Entrega confirmada por ':'Atualizado por ')+r.atendente_nome+' · '+new Date(r.atualizado).toLocaleString('pt-BR'),r.status==='Entregue'?'epi-entrega-registrada':''));
+    const timeline=node('ol','','epi-etapas');
+    for(const [key,label] of auditSteps){
+      const info=auditValue(r,key);
+      const legacy=key==='entregue'&&r.status==='Entregue'&&!info&&r.atendente_nome;
+      const done=!!info||!!legacy;
+      const li=node('li','',done?'epi-etapa-ok':'');
+      li.append(node('span',(done?'✓ ':'○ ')+label));
+      if(info)li.append(node('small',info.nome+' · '+fmtDate(info.em)));
+      else if(legacy)li.append(node('small',r.atendente_nome+' · '+fmtDate(r.atualizado)+' (registro anterior)'));
+      else if(historyStatus(r.status))li.append(node('small','Sem registro desta etapa'));
+      timeline.append(li);
+    }
+    card.append(timeline);
+    if(r.status==='Em atendimento')card.append(node('small','Pedido anterior: confirme o recebimento para iniciar o novo fluxo.'));
+    const anterior=auditValue(r,'anterior');
+    if(anterior?.nome&&r.status!=='Entregue')card.append(node('small','Registro anterior: '+anterior.nome+' · '+fmtDate(anterior.em)+' · '+anterior.status));
+    else if(r.atendente_nome&&!auditSteps.some(([key])=>auditValue(r,key))&&r.status!=='Entregue')card.append(node('small','Registro anterior: '+r.atendente_nome+' · '+fmtDate(r.atualizado)));
     if(r.nota)card.append(node('p','Atendimento: '+r.nota));
-    if(manage()&&pendingStatus(r.status)){
-      const b=button('Confirmar entrega',()=>confirmDelivery(r,b),'primary epi-confirmar-entrega');
+    const step=nextStep[statusGroup(r.status)];
+    if(manage()&&step){
+      const b=button(step.label,()=>confirmStep(r,b),'primary epi-confirmar-entrega epi-acao-'+step.status);
       b.disabled=confirmingDelivery.has(String(r.id));if(b.disabled)b.textContent='Confirmando...';
       card.append(b);
     }
@@ -4052,9 +4095,53 @@ function renderQueue(){
       if(b.disabled)b.textContent='Excluindo...';
       card.append(b);
     }
-    $('epiFila').append(card);
+    return card;
+}
+// Uma linha por item: histórico e exportação usam a mesma fonte, sem duplicar pedidos no banco.
+function historyItems(records){
+  const query=$('epiPesquisa').value.trim().toLocaleLowerCase('pt-BR');
+  const matches=v=>String(v??'').toLocaleLowerCase('pt-BR').includes(query);
+  return records.flatMap(r=>{
+    const all=!query||[r.nome,r.matricula,r.funcao,protocol(r.id)].some(matches);
+    return (r.itens?.length?r.itens:[{}]).map((i,index)=>({r,i,index})).filter(({i})=>all||matches(i.nome));
+  });
+}
+function deliveryInfo(r){
+  return auditValue(r,'entregue')||(r.status==='Entregue'&&r.atendente_nome?{nome:r.atendente_nome,em:r.atualizado}:null);
+}
+function renderHistory(records){
+  const list=$('epiFila'),items=historyItems(records);
+  if(!items.length){list.append(node('p','Nenhum registro encontrado no histórico.'));return}
+  list.append(node('p',records.length+' solicitação(ões) · '+items.length+' linha(s) de item','epi-history-count'));
+  const wrap=node('div','','epi-history-wrap'),table=node('table','','epi-history-table'),thead=node('thead'),header=node('tr'),tbody=node('tbody');
+  const labels=['Matrícula','Nome','Função','Item solicitado','Qtd.','Tamanho','Protocolo','Status','Entrega','Detalhes'];
+  for(const label of labels){const th=node('th',label);th.scope='col';header.append(th)}
+  thead.append(header);table.append(thead,tbody);wrap.append(table);list.append(wrap);
+  let opened=null;
+  function closeDetails(){
+    if(!opened)return;
+    opened.row.remove();opened.button.textContent='Detalhes';opened.button.setAttribute('aria-expanded','false');opened=null;
   }
-  if(!$('epiFila').children.length)$('epiFila').append(node('p','Nenhuma solicitação encontrada.'));
+  for(const {r,i} of items){
+    const tr=node('tr','','epi-history-row');tr.dataset.epiId=r.id;
+    const delivery=deliveryInfo(r);
+    const vals=[r.matricula,r.nome,r.funcao,i.nome,i.quantidade,i.tamanho,protocol(r.id),statusLabel(r.status),fmtDate(delivery?.em)];
+    vals.forEach((val,j)=>{
+      const td=node('td',String(val??'')||'—');td.dataset.label=labels[j];
+      if(j===7){td.replaceChildren(node('span',String(val||'—'),'epi-pill '+statusColor(r.status)))}
+      tr.append(td);
+    });
+    const actions=node('td','','epi-history-action');actions.dataset.label='Detalhes';
+    const b=button('Detalhes',()=>{
+      const same=opened?.button===b;closeDetails();if(same)return;
+      if(!allowed('Receber'))return;
+      const detail=node('tr','','epi-history-detail'),cell=node('td');cell.colSpan=10;cell.append(requestCard(r));detail.append(cell);
+      tr.after(detail);opened={row:detail,button:b};b.textContent='Fechar';b.setAttribute('aria-expanded','true');
+      if(window.matchMedia?.('(max-width:720px)').matches)detail.scrollIntoView({behavior:'smooth',block:'nearest'});
+    });
+    b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Detalhes de '+protocol(r.id)+' – '+String(i.nome||r.nome));
+    actions.append(b);tr.append(actions);tbody.append(tr);
+  }
 }
 async function deleteHistory(r,b){
   const id=String(r.id);
@@ -4069,33 +4156,248 @@ async function deleteHistory(r,b){
   }catch(e){if(t===token&&adminEpi()&&allowed('Receber'))msg('epiFilaMsg',err(e))}
   finally{if(t===token){deletingHistory.delete(id);b.disabled=false;b.textContent='Excluir histórico';if(b.isConnected)renderQueue()}}
 }
-async function confirmDelivery(r,b){
-  const id=String(r.id);
-  if(!manage()||!pendingStatus(r.status)||confirmingDelivery.has(id)||b.disabled)return;
+async function confirmStep(r,b){
+  const id=String(r.id),step=nextStep[statusGroup(r.status)];
+  if(!manage()||!step||confirmingDelivery.has(id)||b.disabled)return;
+  if(step.status==='Entregue'&&!confirm('Confirma que todos os itens de '+protocol(r.id)+' foram entregues ao colaborador '+r.nome+'? O pedido será arquivado no histórico.'))return;
   const t=token;confirmingDelivery.add(id);b.disabled=true;b.textContent='Confirmando...';msg('epiFilaMsg','');
   try{
-    const data=await rpc('confirmar_entrega',{p_id:r.id});
+    const data=await rpc('avancar_etapa',{p_id:r.id,p_status_esperado:r.status,p_proximo:step.status});
     if(t!==token||!allowed('Receber'))return;
-    if(!data||data.status!=='Entregue')throw Error('Não foi possível confirmar a entrega. Atualize e tente novamente.');
+    if(!data||data.status!==step.status)throw Error('Não foi possível confirmar a etapa. Atualize e tente novamente.');
     listSeq++;
     queue=queue.map(x=>String(x.id)===id?{...x,...data}:x);setCounterFromRows(queue,t);
-    confirmingDelivery.delete(id);renderQueue();msg('epiFilaMsg','Entrega confirmada: '+protocol(r.id)+'.');
+    confirmingDelivery.delete(id);renderQueue();
+    msg('epiFilaMsg',protocol(r.id)+' — '+statusLabel(data.status)+(data.status==='Entregue'?'. Arquivado no histórico.':'.'));
   }catch(e){
-    if(t===token&&allowed('Receber'))msg('epiFilaMsg',err(e));
+    if(t===token&&allowed('Receber')){
+      const message=err(e);await loadQueue();
+      if(t===token&&allowed('Receber'))msg('epiFilaMsg',message+' Confira a situação atual antes de tentar novamente.');
+    }
   }finally{
-    if(t===token){confirmingDelivery.delete(id);b.disabled=false;b.textContent='Confirmar entrega';if(b.isConnected)renderQueue()}
+    if(t===token){confirmingDelivery.delete(id);if(allowed('Receber'))renderQueue()}
   }
 }
 async function loadQueue(){
   if(!allowed('Receber'))return;const t=token,seq=++listSeq;msg('epiFilaMsg','Carregando solicitações...');
-  try{const data=await rpc('listar');if(t!==token||seq!==listSeq||!allowed('Receber'))return;queue=Array.isArray(data)?data:[];setCounterFromRows(queue,t);if(focusId!==null){$('epiFiltro').value='';$('epiPesquisa').value=protocol(focusId)}renderQueue();msg('epiFilaMsg','');if(focusId!==null){const card=[...$('epiFila').children].find(c=>String(c.dataset.epiId)===String(focusId));if(card)card.scrollIntoView({behavior:'smooth',block:'center'});else msg('epiFilaMsg','Solicitação não encontrada.');focusId=null}}
+  try{const data=await rpc('listar');if(t!==token||seq!==listSeq||!allowed('Receber'))return;queue=Array.isArray(data)?data:[];setCounterFromRows(queue,t);if(focusId!==null){const r=queue.find(x=>String(x.id)===String(focusId));$('epiFiltro').value=r?statusGroup(r.status):'Aberto';$('epiDataInicio').value='';$('epiDataFim').value='';$('epiPesquisa').value=protocol(focusId)}renderQueue();msg('epiFilaMsg','');if(focusId!==null){const card=[...$('epiFila').querySelectorAll('[data-epi-id]')].find(c=>String(c.dataset.epiId)===String(focusId));if(card)card.scrollIntoView({behavior:'smooth',block:'center'});else msg('epiFilaMsg','Solicitação não encontrada.');focusId=null}}
   catch(e){if(t===token&&seq===listSeq){queue=[];renderQueue();msg('epiFilaMsg',err(e))}}
 }
 function csvCell(v){let s=String(v??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
-function exportCsv(){
-  if(!exportAllowed())return;
-  const rows=[['Protocolo','Data','Matrícula','Nome','Função','Itens','Observação','Enviado para','Status','Atendente','Nota'],...filtered().map(r=>[protocol(r.id),new Date(r.criado).toLocaleString('pt-BR'),r.matricula,r.nome,r.funcao,(r.itens||[]).map(i=>i.quantidade+' × '+i.nome+(i.tamanho?' — '+i.tamanho:'')).join('; '),r.observacao,recipientsText(r.destinatarios),r.status,r.atendente_nome,r.nota])];
-  const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='solicitacoes-epi.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+// Documento de entrega: somente EPIs efetivamente entregues, sem as etapas de auditoria.
+const deliveryDocumentItems=()=>historyItems(filtered()).filter(({r})=>r.status==='Entregue');
+function documentItemDescription(i){
+  const nome=String(i.nome??'').trim();
+  const quantidade=String(i.quantidade??'').trim();
+  const tamanho=String(i.tamanho??'').trim();
+  const infos=[];
+  if(quantidade)infos.push('Quantidade: '+quantidade.padStart(2,'0'));
+  if(tamanho)infos.push((/^\d+(?:[.,]\d+)?(?:\s*[/–-]\s*\d+)?$/.test(tamanho)?'Numeração: ':'Tamanho: ')+tamanho);
+  return [nome,infos.join(' - ')].filter(Boolean).join('\n');
+}
+const historyColumns=[
+  ['Data da entrega',17,r=>deliveryInfo(r)?.em,'date'],
+  ['Protocolo',16,r=>protocol(r.id)],
+  ['Matrícula',14,r=>String(r.matricula??'')],
+  ['Nome',34,r=>r.nome],
+  ['Função',29,r=>r.funcao],
+  ['Item solicitado',39,(r,i)=>documentItemDescription(i)],
+  ['Foto',49,()=> '']
+];
+const dateOnly=iso=>iso&&Number.isFinite(Date.parse(iso))?new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Belem'}).format(new Date(iso)):'';
+const historyValues=(item,dateConvert=dateOnly)=>historyColumns.map(([, ,get,type])=>{
+  const val=get(item.r,item.i);
+  if(type==='date')return val?dateConvert(val):'';
+  return String(val??'');
+});
+function excelLocalDate(iso){
+  if(!Number.isFinite(Date.parse(iso)))return '';
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Belem',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(iso)).map(x=>[x.type,x.value]));
+  return new Date(Date.UTC(+parts.year,+parts.month-1,+parts.day));
+}
+// Em instalação local, usa um link interno no XLSX; no endereço publicado, link protegido do app.
+function epiCanUseWebPhotoLinks(){
+  const url=new URL(window.location.href);
+  if(!['http:','https:'].includes(url.protocol))return false;
+  const h=url.hostname.toLowerCase().replace(/^\[|\]$/g,'');
+  if(h==='localhost'||h.endsWith('.localhost')||h.endsWith('.local')||h.endsWith('.lan')||!/[.:]/.test(h)||h==='0.0.0.0'||h==='::1'||/^127\.|^10\.|^192\.168\.|^172\.(1[6-9]|2[0-9]|3[01])\.|^169\.254\.|^(fc|fd|fe[89ab])[0-9a-f]*:/i.test(h))return false;
+  return true;
+}
+// Link permanente para o aplicativo, nunca para uma imagem pública ou para um token.
+function epiPhotoRef(id,pos){
+  const sid=String(id??''),position=String(pos??'');
+  if(!/^[1-9]\d{0,18}$/.test(sid)||!/^([1-9]|1[0-9]|20)$/.test(position))return null;
+  return {id:sid,pos:Number(position)};
+}
+function epiPhotoUrl(id,pos){
+  const ref=epiPhotoRef(id,pos);
+  if(!ref)throw Error('Foto sem referência válida em '+protocol(id)+'.');
+  const url=new URL(window.location.href);
+  if(!epiCanUseWebPhotoLinks())throw Error('Endereço local: use o link interno da planilha Excel.');
+  url.search='';url.hash='';url.username='';url.password='';
+  url.searchParams.set('epi_foto',ref.id);url.searchParams.set('pos',String(ref.pos));
+  return url.href;
+}
+let photoViewerSeq=0,photoViewerAuthorized=false;
+function closePhotoViewer(){
+  photoViewerSeq++;photoViewerAuthorized=false;
+  const dlg=$('epiFotoDialog'),img=$('epiFotoImagem');
+  img.hidden=true;img.removeAttribute('src');img.alt='Foto do EPI';
+  msg('epiFotoStatus','');msg('epiFotoTitulo','Foto do EPI');
+  if(dlg.open)dlg.close();
+}
+function clearPhotoLink(){
+  const url=new URL(window.location.href);
+  if(!url.searchParams.has('epi_foto'))return;
+  url.searchParams.delete('epi_foto');url.searchParams.delete('pos');
+  try{window.history.replaceState(null,'',url.href)}catch(_){}
+}
+async function openPhotoLink(){
+  const url=new URL(window.location.href);
+  if(!url.searchParams.has('epi_foto')||!usuarioAtual?.token)return;
+  const dlg=$('epiFotoDialog'),img=$('epiFotoImagem');
+  if(dlg.open)return;
+  const ref=epiPhotoRef(url.searchParams.get('epi_foto'),url.searchParams.get('pos'));
+  const t=usuarioAtual.token,seq=++photoViewerSeq;
+  const valid=()=>seq===photoViewerSeq&&t===usuarioAtual?.token&&allowed('Receber')&&dlg.open;
+  img.hidden=true;img.removeAttribute('src');img.alt='Foto do EPI';
+  msg('epiFotoTitulo','Foto do EPI');msg('epiFotoStatus','Carregando foto...');
+  photoViewerAuthorized=allowed('Receber');dlg.showModal();
+  if(!photoViewerAuthorized){msg('epiFotoStatus','Acesso não autorizado. Entre com um usuário habilitado para receber solicitações de EPI.');return}
+  if(!ref){msg('epiFotoStatus','Link da foto inválido.');return}
+  try{
+    // Verifica também se o pedido continua acessível no Histórico, inclusive exclusão lógica.
+    const records=await rpc('listar');
+    if(!valid())return;
+    const record=Array.isArray(records)?records.find(r=>String(r.id)===ref.id&&r.status==='Entregue'):null;
+    const item=record?.itens?.find(i=>i.tem_foto&&Number(i.foto_posicao)===ref.pos);
+    if(!item)throw Error('Foto indisponível ou solicitação não localizada no histórico.');
+    const data=await rpc('foto_ler',{p_id:ref.id,p_posicao:ref.pos});
+    if(!valid())return;
+    const encoded=String(data||'').replace(/\s/g,'');
+    if(!encoded||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)||photoBytes(encoded)>MAX_PHOTO_BYTES)throw Error('Foto indisponível.');
+    msg('epiFotoTitulo',protocol(ref.id)+' · '+String(item.nome||'EPI'));
+    img.alt='Foto anexada: '+String(item.nome||'EPI');img.src='data:image/jpeg;base64,'+encoded;img.hidden=false;
+    msg('epiFotoStatus','');
+  }catch(e){if(valid())msg('epiFotoStatus',err(e))}
+}
+// Somente o ato explícito de exportar com confirmação gera uma cópia pública.
+// O original permanece privado e o objeto do Storage usa um nome aleatório.
+const epiExportBucket='xcmg-ocorrencias';
+function approvePhotoExport(items){
+  if(!items.some(({i})=>i.tem_foto))return true;
+  return confirm('Gerar links diretos das fotos selecionadas? Como nos anexos de Registros, qualquer pessoa que possuir o endereço poderá abrir essa foto. As demais fotos e o histórico permanecem privados. Compartilhe a planilha somente com pessoas autorizadas.');
+}
+async function exportPhotoUrl(item,t){
+  const ref=epiPhotoRef(item.r.id,item.i.foto_posicao);
+  if(!ref)throw Error('Referência da foto indisponível.');
+  const check=()=>{if(t!==token||!exportAllowed())throw Error('Sessão ou permissão alterada.')};
+  check();
+  const args={p_id:ref.id,p_posicao:ref.pos};
+  let result=await rpc('link_preparar',args);check();
+  const path=String(result?.objeto||'');
+  if(!/^epi-documentos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/i.test(path))throw Error('Endereço da foto inválido.');
+  const bucket=db.storage.from(epiExportBucket);
+  if(result.pronto!==true){
+    const data=await rpc('foto_ler',args);check();
+    const encoded=String(data||'').replace(/\s/g,'');
+    if(!encoded||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)||photoBytes(encoded)>MAX_PHOTO_BYTES)throw Error('Foto indisponível.');
+    const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+    if(bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)throw Error('Formato da foto inválido.');
+    const {error}=await bucket.upload(path,new Blob([bytes],{type:'image/jpeg'}),{cacheControl:'3600',upsert:false,contentType:'image/jpeg'});
+    check();
+    // Confirma a existência pelo servidor. Também cobre dois usuários exportando ao mesmo tempo.
+    result=await rpc('link_preparar',args);check();
+    if(result?.objeto!==path||result.pronto!==true)throw Error(error?.message||'O Storage não confirmou a criação da foto.');
+  }
+  const {data}=bucket.getPublicUrl(path);
+  const link=String(data?.publicUrl||'');
+  const expected=new URL('/storage/v1/object/public/'+epiExportBucket+'/'+path,SUPABASE_URL).href;
+  if(link!==expected)throw Error('Endereço público inválido.');
+  return link;
+}
+async function deliveryExportRows(items,t,dateConvert,onProgress){
+  const rows=[];let errors=0,done=0,total=items.filter(({i})=>i.tem_foto).length;
+  for(const item of items){
+    if(t!==token||!exportAllowed())throw Error('Sessão ou permissão alterada.');
+    const values=historyValues(item,dateConvert);
+    if(item.i.tem_foto){
+      onProgress?.(++done,total);
+      try{values[6]=await exportPhotoUrl(item,t)}
+      catch(e){
+        if(t!==token||!exportAllowed())throw e;
+        if(/Atualização do EPI pendente|bucket de anexos/i.test(err(e)))throw e;
+        errors++;console.warn('Link de foto não gerado:',protocol(item.r.id),err(e));
+      }
+    }
+    rows.push(values);
+  }
+  return {rows,errors};
+}
+let exportingHistory=false;
+async function exportHistoryExcel(){
+  if(!exportAllowed()||$('epiFiltro').value!=='Historico'||exportingHistory)return;
+  const items=deliveryDocumentItems();
+  if(!items.length){msg('epiFilaMsg','Não há EPIs entregues neste filtro para exportar.');return}
+  if(!window.ExcelJS){msg('epiFilaMsg','Excel indisponível. Verifique a conexão ou use Exportar CSV.');return}
+  if(!approvePhotoExport(items))return;
+  const t=token,b=$('epiExportarExcel');exportingHistory=true;b.disabled=true;b.textContent='Gerando Excel...';
+  msg('epiFilaMsg','');
+  try{
+    const wb=new window.ExcelJS.Workbook();wb.creator='XCMG Control';wb.subject='Registro de entregas de EPI';wb.calcProperties={...wb.calcProperties,fullCalcOnLoad:true};
+    const ws=wb.addWorksheet('ENTREGAS DE EPI',{views:[{state:'frozen',ySplit:1}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.2,right:0.2,top:0.35,bottom:0.35,header:0.15,footer:0.15}}});
+    ws.columns=historyColumns.map(([,width])=>({width}));
+    const head=ws.addRow(historyColumns.map(([label])=>label));head.height=34;
+    head.eachCell({includeEmpty:true},c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF28C65B'}};c.font={name:'Aptos',size:10,bold:true,color:{argb:'FF071E13'}};c.alignment={vertical:'middle',horizontal:'center',wrapText:true};c.border={bottom:{style:'medium',color:{argb:'FF167C38'}}};});
+    const exported=await deliveryExportRows(items,t,excelLocalDate,(done,total)=>msg('epiFilaMsg','Gerando link da foto '+done+' de '+total+'...'));
+    if(t!==token||!exportAllowed())return;
+    const photoErrors=exported.errors;
+    for(let index=0;index<exported.rows.length;index++){
+      const values=exported.rows[index],photoLink=values[6];
+      const lineCount=Math.max(1,...values.map((v,j)=>typeof v==='string'?v.split(/\n/).reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/(historyColumns[j][1]-2))),0):1));
+      if(photoLink)values[6]={text:photoLink,hyperlink:photoLink,tooltip:photoLink};
+      const row=ws.addRow(values);
+      row.height=Math.min(300,Math.max(42,lineCount*14+8));
+      row.eachCell({includeEmpty:true},(c,j)=>{
+        const type=historyColumns[j-1]?.[3];
+        c.font={name:'Aptos',size:10,color:{argb:'FF172B40'},bold:j===4||j===6};
+        c.alignment={vertical:'middle',horizontal:j<=3?'center':'left',wrapText:true};
+        c.fill={type:'pattern',pattern:'solid',fgColor:{argb:index%2?'FFEAF2F8':'FFFFFFFF'}};
+        c.border={bottom:{style:'hair',color:{argb:'FFD8E3ED'}}};
+        c.numFmt=type==='date'?'dd/mm/yyyy':'@';
+        if(j===7&&photoLink){c.numFmt='General';c.font={name:'Aptos',size:10,bold:true,underline:true,color:{argb:'FF0563C1'}};}
+      });
+    }
+    ws.autoFilter={from:{row:1,column:1},to:{row:items.length+1,column:historyColumns.length}};
+    ws.printTitlesRow='1:1';
+    ws.headerFooter.oddHeader='&LXCMG CONTROL&CENTREGAS DE EPI';
+    ws.headerFooter.oddFooter='&LXCMG CONTROL&RPágina &P de &N';
+    ws.pageSetup.printArea='A1:G'+(items.length+1);
+    msg('epiFilaMsg','Finalizando documento Excel...');
+    const buffer=await wb.xlsx.writeBuffer();
+    if(t!==token||!exportAllowed())return;
+    const url=URL.createObjectURL(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');
+    a.href=url;a.download='XCMG_Entregas_EPI_'+localDay(new Date().toISOString())+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    msg('epiFilaMsg','Excel gerado: '+items.length+' linha(s) de item.'+(photoErrors?' Atenção: '+photoErrors+' link(s) não gerado(s). Confira os anexos no sistema.':''));
+  }catch(e){if(t===token&&exportAllowed())msg('epiFilaMsg','Não foi possível gerar o Excel: '+err(e))}
+  finally{exportingHistory=false;b.disabled=false;b.textContent='Exportar Excel'}
+}
+async function exportCsv(){
+  if(!exportAllowed()||exportingHistory)return;
+  const isHistory=$('epiFiltro').value==='Historico',items=isHistory?deliveryDocumentItems():[];
+  if(isHistory&&!approvePhotoExport(items))return;
+  const t=token,b=$('epiExportar');exportingHistory=true;b.disabled=true;
+  try{
+    let rows,errors=0;
+    if(isHistory){
+      const data=await deliveryExportRows(items,t,dateOnly,(done,total)=>msg('epiFilaMsg','Gerando link da foto '+done+' de '+total+'...'));
+      rows=[historyColumns.map(([label])=>label),...data.rows];errors=data.errors;
+    }else rows=[['Protocolo','Data','Matrícula','Nome','Função','Itens','Observação','Enviado para','Status','Atendente','Nota',...auditSteps.flatMap(([,label])=>[label+' - responsável',label+' - data/hora'])],...filtered().map(r=>[protocol(r.id),fmtDate(r.criado),r.matricula,r.nome,r.funcao,(r.itens||[]).map(i=>i.quantidade+' × '+i.nome+(i.tamanho?' — '+i.tamanho:'')).join('; '),r.observacao,recipientsText(r.destinatarios),statusLabel(r.status),r.atendente_nome,r.nota,...auditSteps.flatMap(([key])=>{const a=auditValue(r,key);return a?[a.nome,fmtDate(a.em)]:key==='entregue'&&r.status==='Entregue'&&r.atendente_nome?[r.atendente_nome,fmtDate(r.atualizado)]:['','']})])];
+    if(t!==token||!exportAllowed())return;
+    const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=isHistory?'XCMG_Entregas_EPI.csv':'solicitacoes-epi.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    if(isHistory)msg('epiFilaMsg','CSV gerado.'+(errors?' Atenção: '+errors+' link(s) não gerado(s).':''));
+  }catch(e){if(t===token&&exportAllowed())msg('epiFilaMsg','Não foi possível exportar o CSV: '+err(e))}
+  finally{exportingHistory=false;b.disabled=false}
 }
 async function deleteCatalogItem(c,b){
   if(!allowed('Config')||b.disabled)return;
@@ -4125,7 +4427,7 @@ function renderCatalog(){
 }
 $('epiCatForm').onsubmit=async e=>{e.preventDefault();if(!allowed('Config'))return;const t=token,b=$('epiCatSalvar');b.disabled=true;try{await rpc('catalogo_salvar',{p_id:catId,p_nome:$('epiCatNome').value,p_tamanho:$('epiCatTamanho').checked,p_ativo:$('epiCatAtivo').checked});if(t!==token)return;resetCat();await loadCatalog();msg('epiCatMsg','Item salvo.')}catch(e){if(t===token)msg('epiCatMsg',err(e))}finally{b.disabled=false}};
 $('epiCatCancelar').onclick=resetCat;$('epiBuscar').onclick=lookup;$('epiNome').oninput=onNameInput;$('epiNome').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup()}};
-$('epiRespEditar').onclick=openResponsible;$('epiRespSalvar').onclick=saveResponsible;$('epiRespCancelar').onclick=closeResponsible;$('epiDestinoAtualizar').onclick=loadRecipients;$('epiForm').onsubmit=submit;$('epiAdicionar').onclick=addItem;$('epiPesquisa').oninput=renderQueue;$('epiFiltro').onchange=renderQueue;$('epiAtualizar').onclick=loadQueue;$('epiExportar').onclick=exportCsv;
+$('epiRespEditar').onclick=openResponsible;$('epiRespSalvar').onclick=saveResponsible;$('epiRespCancelar').onclick=closeResponsible;$('epiDestinoAtualizar').onclick=loadRecipients;$('epiForm').onsubmit=submit;$('epiAdicionar').onclick=addItem;$('epiPesquisa').oninput=renderQueue;$('epiFiltro').onchange=renderQueue;$('epiDataInicio').onchange=renderQueue;$('epiDataFim').onchange=renderQueue;$('epiAtualizar').onclick=loadQueue;$('epiExportar').onclick=exportCsv;$('epiExportarExcel').onclick=exportHistoryExcel;
 for(const k of Object.keys(perms))$('epiTab'+k).onclick=()=>selectTab(k);
 $('epiHeader').onclick=openPending;
 window.epiAtualizarContador=refreshCounter;
@@ -4135,7 +4437,11 @@ window.addEventListener('online',()=>refreshCounter());
 window.epiAplicarPermissoes=reconcile;
 window.epiAbrir=()=>{reconcile();const k=focusId!==null&&allowed('Receber')?'Receber':allowed(tab)?tab:Object.keys(perms).find(allowed);if(k)selectTab(k)};
 window.epiAbrirSolicitacao=id=>{if(!allowed('Receber'))return;focusId=id;abrirPagina('epi')};
-if(usuarioAtual?.token)queueMicrotask(reconcile);
+window.epiAbrirLinkFoto=openPhotoLink;
+$('epiFotoFechar').onclick=()=>closePhotoViewer();
+$('epiFotoDialog').addEventListener('close',()=>{photoViewerSeq++;photoViewerAuthorized=false;$('epiFotoImagem').hidden=true;$('epiFotoImagem').removeAttribute('src');clearPhotoLink()});
+$('epiFotoImagem').addEventListener('error',()=>{if($('epiFotoDialog').open&&!$('epiFotoImagem').hidden){$('epiFotoImagem').hidden=true;msg('epiFotoStatus','Não foi possível exibir a foto.')}});
+if(usuarioAtual?.token)queueMicrotask(()=>{reconcile();openPhotoLink()});
 })();
 
 // Evita ciclo infinito: aplicarPermissoes altera textos e isso também gera mutações.
@@ -4450,7 +4756,7 @@ iaInicializar();vpInicializar();vpCalInicializar();
     var nav=document.querySelector('.sidebar nav');
     if(!trigger||!menu||!backdrop||!nav||trigger.dataset.menuFixo61101==='1') return;
     trigger.dataset.menuFixo61101='1';
-    var principais=['dashboard','colaboradores','homemfrota','ferias','epi'];
+    var principais=['dashboard','colaboradores','homemfrota','ferias','escala'];
 
     function paginaAtiva(){
       var ativo=nav.querySelector('.nav-item.active[data-page]');

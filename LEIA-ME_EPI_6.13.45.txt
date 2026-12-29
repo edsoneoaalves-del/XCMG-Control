@@ -1,0 +1,34 @@
+XCMG CONTROL — versão 6.13.45
+Documento de entrega de EPI com link da foto
+
+ATUALIZAÇÃO
+Não requer um novo SQL se a migração corrigida 6.13.42 já estiver instalada.
+Publique os arquivos desta versão no mesmo projeto/endereço usado atualmente.
+O SQL corrigido da 6.13.42 continua incluído para instalações pendentes.
+
+HISTÓRICO / DOCUMENTO
+- Mantém as sete colunas da versão anterior: data da entrega, protocolo,
+  matrícula, nome, função, item solicitado com quantidade e numeração/tamanho,
+  e Foto.
+- A coluna Foto contém um hiperlink clicável "Ver foto" no Excel. No CSV,
+  contém o endereço do link. Se o item não tiver foto, aparece "Sem foto".
+- As imagens deixam de ser incorporadas ao arquivo, reduzindo o tamanho do Excel.
+- O endereço é criado a partir do endereço HTTP(S) do próprio XCMG CONTROL
+  em uso. Gere a planilha no aplicativo publicado, não em um endereço local.
+- Ao abrir o link, quem não estiver conectado deverá entrar no XCMG CONTROL.
+  É exigida a permissão existente de recebimento de solicitações de EPI.
+  O aplicativo verifica se o pedido está entregue e ainda disponível no
+  histórico, então consulta a foto específica com o RPC autorizado.
+- Nenhum token, senha, chave de API ou dado pessoal é colocado no link.
+- Os arquivos originais continuam no banco privado. Não são criados URLs
+  públicos de armazenamento. Se o pedido for excluído do histórico ou a foto
+  não estiver mais disponível, o link não abrirá a imagem.
+- Não altera os demais módulos, as permissões, o fluxo sequencial nem a
+  auditoria do atendimento. A geração da planilha respeita os filtros.
+
+VALIDAÇÃO
+Sintaxe JavaScript e ZIP conferidos. Teste simulado verificou as sete colunas,
+hiperlink Excel, URL no CSV, ausência de credenciais no URL, login necessário,
+bloqueio de acesso sem permissão, consulta da foto e registro indisponível.
+A abertura real do Excel e a consulta ao Supabase de produção devem ser
+validadas no aplicativo publicado.

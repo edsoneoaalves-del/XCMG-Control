@@ -1,0 +1,30 @@
+XCMG CONTROL — versão 6.13.47
+Correção do hiperlink interno de fotos no Excel
+
+A versão 6.13.46 exibia uma fórmula HYPERLINK/HIPERLINK na célula.
+Algumas instalações do Excel não abriram o destino pelo clique.
+A versão 6.13.47 utiliza hiperlinks internos nativos do formato XLSX
+(location), sem fórmulas e sem links externos para a aba FOTOS.
+
+- Na instalação local, clique em Ver foto na coluna Foto para ir à imagem
+  correspondente na aba FOTOS. Voltar ao documento é também hiperlink nativo.
+- A fotografia original permanece incorporada na aba FOTOS; o documento
+  principal continua com as sete colunas e não contém a foto exibida em linha.
+- No aplicativo publicado, preserva-se o link protegido da versão anterior.
+- Não altera o Supabase, o histórico, as permissões, as etapas ou outras funções.
+- A biblioteca local de compactação é incluída no ZIP, sem dependência de
+  outro serviço externo; os avisos de licença estão em EPI-ZIP-LICENSES.txt.
+
+ATUALIZAÇÃO
+Não execute outro SQL se o SQL corrigido 6.13.42 já estiver instalado.
+Substitua TODOS os arquivos do aplicativo pelos da nova versão, inclusive os
+novos scripts na pasta js. Feche a instalação antiga e abra a nova.
+Gere uma nova planilha; o arquivo Excel gerado pela versão anterior não muda.
+
+VALIDAÇÃO
+JavaScript conferido. Teste simulado de exportação local/web, links por item,
+falha de foto e acesso autorizado aprovado. Também foi criado um XLSX de teste
+com imagem e filtros, aplicado o mesmo processo de hiperlinks internos e
+reaberto para verificar as localizações nativas, a imagem e os filtros.
+Não foi possível clicar nos links no Excel real do usuário ou consultar seu
+Supabase de produção neste ambiente.

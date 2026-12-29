@@ -1,0 +1,43 @@
+XCMG CONTROL — versão 6.13.44
+Documento de entrega de EPI
+
+Atualização visual e de exportação, sem nova migração SQL.
+Se o SQL corrigido da versão 6.13.42 já foi executado com sucesso, publique
+somente os arquivos desta versão no projeto atual. Caso contrário, execute
+o SQL corrigido 6.13.42 já incluído neste ZIP, conforme instruções anteriores.
+Faça backup antes de publicar.
+
+ATENDIMENTO E HISTÓRICO
+O fluxo, permissões, registros antigos e detalhes de auditoria continuam iguais.
+Após confirmação de entrega, o pedido permanece no histórico. O documento de
+entrega (Excel) inclui somente pedidos com status Entregue, respeitando o filtro.
+Registros antigos Atendida ou Cancelada continuam visíveis no sistema, mas não
+são presumidos como entregas para o documento.
+
+O Excel tem apenas sete colunas:
+1. Data da entrega (horário local de Belém, data sem horário)
+2. Protocolo
+3. Matrícula (texto para preservar zeros à esquerda)
+4. Nome
+5. Função
+6. Item solicitado: nome do EPI, quantidade e numeração/tamanho na mesma célula.
+   Ex.: Bota / Quantidade: 01 - Numeração: 43 (uma linha por item).
+7. Foto: a imagem anexada originalmente ao item é incorporada ao XLSX e ajustada
+   à linha mantendo a proporção. Se não foi anexada, aparece "Sem foto".
+
+O documento não inclui etapas, responsáveis, notas ou observações do atendimento.
+Fotos são consultadas pelo RPC já existente e somente por usuário autorizado.
+Se uma foto anexada não puder ser consultada, a exportação informa o erro e não
+gera um documento incompleto. Refaça a exportação após corrigir a falha.
+O botão Exportar CSV (sem fotos) continua disponível, com as mesmas sete colunas;
+CSV não suporta imagens. Use Exportar Excel para o documento com fotos.
+
+Layout corporativo: cabeçalho verde, linhas alternadas, filtro por coluna,
+cabeçalho fixo, impressão paisagem, cabeçalho de impressão XCMG CONTROL.
+
+VALIDAÇÃO
+Sintaxe JavaScript e integridade do ZIP verificadas. Teste simulado do fluxo,
+documento de sete colunas, datas, quantidade/numeração, consulta e incorporação
+de imagens, tratamento de falha e permissões foi aprovado.
+A geração do arquivo pelo ExcelJS real e a consulta ao Supabase de produção
+não foram executadas neste ambiente. Confira o Excel após publicar.

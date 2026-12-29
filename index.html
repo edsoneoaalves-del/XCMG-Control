@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.41">
+  <link rel="stylesheet" href="css/style.css?v=6.13.49">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -91,7 +91,6 @@
     <div id="mobileMoreMenu" class="mobile-more-menu" aria-hidden="true">
       <button type="button" data-mobile-go="aso"><span>✚</span><strong>Exame Periódico</strong></button>
       <button type="button" data-mobile-go="ativos"><span>🚜</span><strong>Ativos</strong></button>
-      <button type="button" data-mobile-go="escala"><span>📅</span><strong>Escala</strong></button>
       <button type="button" data-mobile-go="ocorrencias"><span>▣</span><strong>Ocorrências</strong></button>
       <button type="button" data-mobile-go="registros"><span>▤</span><strong>Registros</strong></button>
       <button type="button" data-mobile-go="indicadoresAtestados" class="hidden"><span>▥</span><strong>Indicadores de Atestados</strong></button>
@@ -775,8 +774,9 @@
         </div>
         <div id="epiReceber" hidden>
           <h2>Solicitações de EPI</h2><div class="epi-summary" id="epiResumo"></div>
-          <div class="epi-toolbar"><input id="epiPesquisa" placeholder="Pesquisar nome, matrícula ou protocolo" aria-label="Pesquisar solicitações"><select id="epiFiltro" aria-label="Filtrar status"><option value="Pendente" selected>Pendentes</option><option value="Entregue">Entregues</option><option value="">Todos os status</option><option value="Historico">Histórico anterior</option></select><button type="button" class="secondary" id="epiAtualizar">Atualizar</button><button type="button" class="secondary" id="epiExportar">Exportar CSV</button></div>
-          <div id="epiFilaMsg" class="status" role="status"></div><div id="epiFila"></div>
+          <div class="epi-toolbar"><input id="epiPesquisa" placeholder="Pesquisar nome, matrícula, protocolo ou EPI" aria-label="Pesquisar solicitações"><select id="epiFiltro" aria-label="Filtrar status"><option value="Aberto" selected>Em aberto</option><option value="Pendente">Pendentes</option><option value="Recebido">Recebidos</option><option value="Solicitado">Solicitados</option><option value="Historico">Histórico</option></select><button type="button" class="secondary" id="epiAtualizar">Atualizar</button><button type="button" class="primary" id="epiExportarExcel" hidden>Exportar Excel</button><button type="button" class="secondary" id="epiExportar">Exportar CSV</button></div>
+          <div id="epiHistoricoFiltros" class="epi-grid" hidden><label><span>Histórico de</span><input type="date" id="epiDataInicio"></label><label><span>Até</span><input type="date" id="epiDataFim"></label></div>
+          <div id="epiFilaMsg" class="status" role="status" aria-live="polite"></div><div id="epiFila"></div>
         </div>
         <div id="epiConfig" hidden>
           <h2>Catálogo de EPIs</h2><p class="section-subtitle">Cadastre os itens disponíveis e informe se exigem tamanho. Os responsáveis são definidos em Usuários e permissões.</p>
@@ -785,6 +785,11 @@
         </div>
       </article>
     </section>
+    <dialog id="epiFotoDialog" aria-labelledby="epiFotoTitulo">
+      <div class="epi-foto-link-header"><h3 id="epiFotoTitulo">Foto do EPI</h3><button type="button" class="secondary" id="epiFotoFechar">Fechar</button></div>
+      <p id="epiFotoStatus" role="status" aria-live="polite"></p>
+      <img id="epiFotoImagem" alt="Foto do EPI" hidden>
+    </dialog>
     <section id="recados" class="page"><article class="panel"><h2>Recados</h2><div class="rec-actions"><button type="button" class="primary" id="recNovo">+ Novo recado</button><button class="secondary" id="recRecebidos">Recebidos</button><button class="secondary" id="recEnviados">Enviados</button><button class="secondary" id="recAtualizar">Atualizar</button></div><p id="recStatus" role="status"></p><form id="recForm" hidden><fieldset class="rec-dest-field"><legend>Destinatários</legend><div id="recDestCount" role="status" aria-live="polite">0 selecionados</div><label class="rec-choice rec-all"><input type="checkbox" id="recTodos"> <span>Todos os usuários autorizados</span></label><div id="recDest" class="rec-dest-list"></div></fieldset><label>Assunto<input id="recAssunto" maxlength="150" required></label><label>Mensagem<textarea id="recMensagem" maxlength="10000" required></textarea></label><label>Anexo opcional (até 2 MB)<input id="recArquivo" type="file"></label><div class="rec-actions"><button type="submit" class="primary" id="recEnviar" disabled>Enviar recado</button><button type="button" class="secondary" id="recCancelar">Cancelar</button></div></form><div id="recLista"></div></article></section>
     <section id="configuracoes" class="page">
       <article class="panel"><h2>Configurações</h2><p class="section-subtitle">Informações gerais usadas nos cálculos e mensagens.</p>
@@ -825,8 +830,8 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="js/pdf-lib.bundle.js"></script>
 <script src="js/atestados-pdf.js"></script>
-<script src="js/ferias-planejamento.js?v=6.13.41"></script>
-<script src="js/app.js?v=6.13.41"></script>
+<script src="js/ferias-planejamento.js?v=6.13.49"></script>
+<script src="js/app.js?v=6.13.49"></script>
 
 <script>
 (function(){

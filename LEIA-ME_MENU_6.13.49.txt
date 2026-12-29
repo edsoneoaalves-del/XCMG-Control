@@ -1,0 +1,12 @@
+XCMG CONTROL — 6.13.49
+Ajuste de navegação no celular:
+- Barra inferior: Início, Efetivo, H×Frota, Férias, Escala e Mais.
+- EPI permanece no topo (contador de pendências) e no menu Mais.
+- Escala não fica duplicada dentro de Mais.
+- Atalhos continuam sujeitos às permissões existentes.
+- Menu de computador inalterado.
+- Não há nova migração SQL nesta versão. Se a migração 6.13.48 não
+  foi aplicada, ela continua necessária para gerar os links de fotos.
+Atualize os arquivos e recarregue o aplicativo.
+Validação: sintaxe JavaScript, estrutura HTML, regras responsivas e
+referências de permissões; teste visual em aparelho real ainda necessário.

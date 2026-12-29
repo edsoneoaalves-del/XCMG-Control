@@ -1,0 +1,53 @@
+XCMG CONTROL — versão 6.13.42 | Fluxo sequencial de EPI
+
+ATUALIZAÇÃO (instalação existente 6.13.41)
+1. Faça um backup do projeto Supabase e guarde o ZIP da versão anterior.
+2. No mesmo projeto Supabase, abra SQL Editor > New query.
+3. Abra EPI_6.13.42_ATUALIZACAO.sql, copie TODO o conteúdo e execute uma única vez.
+   O último resultado deve ser: OK - EPI 6.13.42: fluxo sequencial habilitado.
+   A migração pressupõe que o módulo da versão 6.13.41 está instalado, incluindo
+   o SQL de EPI 6.13.40. Se ocorrer erro, não publique a versão nova; envie o erro
+   para análise. Não execute os scripts históricos novamente.
+4. Publique os arquivos da pasta deste ZIP no mesmo local da instalação existente
+   (por exemplo, no repositório conectado ao Vercel). Não crie outro projeto.
+5. Abra o aplicativo atualizado; se estiver instalado no celular, feche e abra
+   novamente com internet. Se necessário, recarregue a página.
+6. Entre com um usuário autorizado a receber EPI e gerenciar atendimento.
+   Teste com uma solicitação real apenas quando cada ação tiver ocorrido.
+   Para simulação, use um ambiente de homologação, não confirme entrega fictícia
+   na produção.
+
+COMO FUNCIONA
+- Pendente: Confirmar recebimento pelo TST.
+- Recebido: Confirmar solicitação ao almoxarifado.
+- Solicitado: Confirmar entrega ao colaborador (confirmação adicional).
+- Entregue: vai automaticamente ao Histórico, sem outro botão de atendimento.
+O pedido permanece em aberto nas três primeiras etapas. As quatro categorias
+permitem filtrar a lista. Em aberto mostra as três primeiras juntas.
+A etapa de entrega representa todos os itens do pedido; confirme somente quando
+todos tiverem sido entregues. O sistema registra ID, nome do usuário e data/hora
+do servidor para cada ação. A tela usa horário de Belém/PA (UTC-3).
+A solicitação ao almoxarifado é uma confirmação de ação já realizada; não envia
+uma requisição a outro sistema externo.
+O histórico mantém busca por nome/matrícula/protocolo/EPI, filtro por período
+(data da entrega ou última atualização de registros antigos) e exportação CSV
+com os dados das etapas, para os usuários que já têm permissão de exportar.
+A exclusão do histórico continua reservada ao administrador, por exclusão lógica.
+A conta compartilhada de solicitação continua sem acesso ao atendimento.
+
+DADOS ANTIGOS
+- Pendente permanece Pendente.
+- Em atendimento permanece preservado no banco, exibido como Pendente (anterior);
+  confirme o recebimento para iniciar as novas etapas, sem presumir ações antigas.
+- Entregue, Atendida e Cancelada continuam no Histórico, sem inventar datas ou
+  responsáveis de etapas que não existiam.
+- Não são apagados pedidos, fotos, catálogo, usuários ou recados pela migração.
+- A RPC antiga de entrega direta é bloqueada. Depois de executar o SQL, publique
+  a versão nova; a versão antiga não poderá confirmar entrega diretamente.
+
+VALIDAÇÃO
+Sintaxe JavaScript verificada; teste de fluxo com DOM e RPC simulados verificou
+as três etapas, duplo clique, falha/retry, contador, histórico, filtros,
+exportação e controle de acesso na interface. CSS responsivo para telas pequenas.
+Não houve execução contra o Supabase de produção nem validação visual em celular
+real neste ambiente. Recomenda-se homologar após executar a migração.

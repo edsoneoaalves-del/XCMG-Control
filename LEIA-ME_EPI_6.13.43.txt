@@ -1,0 +1,46 @@
+XCMG CONTROL — versão 6.13.43
+Histórico de EPI em formato de planilha
+
+INSTALAÇÃO
+Se o SQL corrigido 6.13.42 já foi executado com sucesso no Supabase:
+  publique somente os arquivos da versão 6.13.43, no projeto atual.
+  NÃO é necessário executar um novo SQL.
+Se ainda não foi executado:
+  antes de publicar, faça backup e execute o arquivo EPI_6.13.42_ATUALIZACAO.sql
+  incluído neste ZIP (é a versão corrigida, sem SELECT INTO ou dollar quotes).
+  Execute o conteúdo integral em uma nova consulta. Não reaplique os SQL antigos.
+Em seguida atualize a página do aplicativo com internet e entre novamente.
+
+HISTÓRICO
+- Após a confirmação de entrega, o pedido sai da fila e fica na aba Histórico.
+- No computador, tabela com uma linha por item solicitado: matrícula, nome,
+  função, EPI, quantidade, tamanho, protocolo, status e data da entrega.
+- No celular, cada linha é apresentada em formato de ficha responsiva.
+- Detalhes abre a solicitação original, incluindo etapas, observações, fotos e
+  a ação de exclusão lógica do histórico para o administrador autorizado.
+- Pesquisar por nome, matrícula, função ou protocolo retorna os itens do pedido.
+  Pesquisar pelo nome do EPI retorna apenas as linhas daquele item.
+- O período utiliza a data de entrega (última atualização nos registros antigos).
+- A planilha é uma visualização do banco de dados: não cria registros duplicados.
+
+EXPORTAÇÃO
+- Exportar Excel (XLSX) no Histórico: cabeçalho verde, linhas alternadas,
+  colunas ajustadas, filtros, cabeçalho e duas primeiras colunas fixos.
+- Matrículas são texto (preservam zeros à esquerda); quantidades são numéricas;
+  datas/horários são células de data Excel no horário de Belém/PA.
+- Inclui todas as informações de cada item e as etapas, nomes dos responsáveis,
+  datas e horários, destinatários, observações, nota de atendimento, última
+  atualização e registros legados. Indica se há foto, sem inserir as imagens
+  no arquivo; elas permanecem disponíveis em Detalhes.
+- Exportação respeita os filtros aplicados e a permissão epi_exportar.
+- Exportar CSV permanece disponível, inclusive para os atendimentos em aberto.
+- Excel utiliza a biblioteca ExcelJS já existente no XCMG Control; se ela não
+  carregar, conecte-se/recarregue a página ou use o CSV.
+- Status históricos anteriores continuam visíveis, sem inventar etapas antigas.
+
+VALIDAÇÃO
+Sintaxe de JavaScript e arquivo ZIP verificados. Testes simulados do DOM,
+RPC e ExcelJS validaram o fluxo, histórico por item, detalhes, filtro por EPI,
+CSV, composição das colunas/valores/formatação Excel e permissões.
+Não foi executado no Supabase real nem gerado XLSX com a biblioteca real
+neste ambiente; validar o download do Excel e o layout no dispositivo real.
