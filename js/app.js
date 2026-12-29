@@ -3852,11 +3852,17 @@ function reset(){
   closePhotoViewer();confirmingDelivery.clear();deletingHistory.clear();resetRequest();resetCat();$('epiPesquisa').value='';$('epiFiltro').value='Aberto';$('epiDataInicio').value='';$('epiDataFim').value='';$('epiFila').replaceChildren();$('epiResumo').replaceChildren();$('epiCatalogo').replaceChildren();
   ['epiMsg','epiFilaMsg','epiCatMsg'].forEach(id=>msg(id,''));$('epiEnviar').disabled=true;$('epiBuscar').disabled=false;msg('epiDestinoNomes','Consultando responsáveis...');$('epiDestinoAtualizar').disabled=false;
 }
+// A navegação de EPI só é necessária quando existem duas ou mais seções autorizadas.
+function syncEpiTabs(){
+  const keys=Object.keys(perms),visible=keys.filter(allowed);
+  $('epiTabs').hidden=visible.length<2;
+  for(const k of keys){$('epiTab'+k).hidden=!visible.includes(k);$('epi'+k).hidden=!visible.includes(k)||tab!==k}
+}
 function reconcile(){
   const t=usuarioAtual?.token||null;if(t!==token){token=t;reset()}
   const receive=canCount();if(receive!==counterAllowed){counterAllowed=receive;counterSeq++;counterFlight=null;pendingCount=null;if(receive)refreshCounter()}renderCounter();
   const label=allowed('Solicitar')?'Solicitar EPI':'Solicitações de EPI';const nav=document.querySelector('[data-page=epi] span:last-child');if(nav&&nav.textContent!==label)nav.textContent=label;const mobile=document.querySelector('[data-mobile-go=epi] strong');if(mobile&&mobile.textContent!==label)mobile.textContent=label;
-  for(const k of Object.keys(perms)){$('epiTab'+k).hidden=!allowed(k);$('epi'+k).hidden=!allowed(k)||tab!==k}
+  syncEpiTabs();
   $('epiExportar').hidden=!exportAllowed();$('epiExportarExcel').hidden=!exportAllowed()||$('epiFiltro').value!=='Historico';
   $('epiRespEditar').hidden=!adminEpi();if(!adminEpi()&&!$('epiRespBox').hidden)closeResponsible();
   if(!allowed('Receber')){if(photoViewerAuthorized)closePhotoViewer();queue=[];focusId=null;$('epiFila').replaceChildren();$('epiResumo').replaceChildren()}
@@ -4434,7 +4440,14 @@ window.epiAtualizarContador=refreshCounter;
 setInterval(()=>{if(!document.hidden&&canCount())refreshCounter()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCounter()});
 window.addEventListener('online',()=>refreshCounter());
-window.epiAplicarPermissoes=reconcile;
+window.epiAplicarPermissoes=()=>{
+  reconcile();
+  // Se a permissão da seção atual mudar enquanto o EPI está aberto, abre
+  // a primeira seção autorizada sem exigir um botão de navegação.
+  if($('epi').classList.contains('active')&&!allowed(tab)){
+    const k=Object.keys(perms).find(allowed);if(k)selectTab(k)
+  }
+};
 window.epiAbrir=()=>{reconcile();const k=focusId!==null&&allowed('Receber')?'Receber':allowed(tab)?tab:Object.keys(perms).find(allowed);if(k)selectTab(k)};
 window.epiAbrirSolicitacao=id=>{if(!allowed('Receber'))return;focusId=id;abrirPagina('epi')};
 window.epiAbrirLinkFoto=openPhotoLink;

@@ -1,0 +1,12 @@
+XCMG CONTROL — 6.13.52 | Navegação simplificada do EPI
+
+- Se o usuário possui acesso somente a uma seção do EPI, a barra de
+  abas é ocultada. Ao abrir o menu, aparece diretamente a seção autorizada.
+- O botão Solicitar EPI redundante não aparece para o solicitante.
+- O botão Enviar solicitação do formulário continua funcionando normalmente.
+- Usuários com duas ou mais seções continuam com as abas autorizadas
+  (Solicitar EPI, Atendimento e/ou Catálogo de EPIs).
+- Ajuste aplicado tanto ao celular quanto ao computador.
+- Permissões, dados e os demais recursos permanecem inalterados.
+- Nenhuma nova migração SQL é necessária. Atualize os arquivos e recarregue.
+Teste: sintaxe JS, HTML e simulação de todas as combinações das permissões.
