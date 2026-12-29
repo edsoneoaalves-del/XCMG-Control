@@ -1,0 +1,21 @@
+XCMG CONTROL — 6.13.50 | Barra inferior inteligente no celular
+
+- A barra inferior exibe todos os menus autorizados quando há espaço.
+- Limite de até seis botões; mínimo de 56 px por botão e 2 px de intervalo.
+- Quando existem mais menus do que o espaço comporta, reserva-se uma
+  posição para Mais. Apenas os menus restantes aparecem nesse painel.
+- Prioridade: Início, Efetivo, Homem x Frota, Férias, Escala. Se houver
+  espaço, incluem-se outros menus autorizados, sem duplicá-los em Mais.
+- Permissões originais são preservadas; atualização automática ao
+  mudar permissões, entrar com outro usuário ou mudar a largura da tela.
+- EPI e Recados permanecem no topo como atalhos de notificações.
+- Menu do computador, exportações, históricos e dados permanecem iguais.
+
+Instalação: substitua os arquivos pelo conteúdo do ZIP e recarregue.
+Nenhuma nova migração SQL é necessária. As migrações antigas continuam
+necessárias caso ainda não tenham sido aplicadas.
+
+Validação: testes de código, estrutura HTML, regras CSS e simulação
+de 229.376 combinações de larguras/permissões, troca de usuário,
+seleção do menu e redimensionamento. Não foi possível testar em navegador
+real neste ambiente. Confira visualmente no celular após atualizar.

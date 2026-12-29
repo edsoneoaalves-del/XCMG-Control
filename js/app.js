@@ -4747,7 +4747,7 @@ iaInicializar();vpInicializar();vpCalInicializar();
   else instalarBloqueioHorizontalDefinitivo();
 })();
 
-/* v6.11.02 — menu mobile fixo com navegação robusta: Início, Efetivo, H×Frota, Férias e Mais */
+/* v6.13.50 — Barra mobile adaptativa, preservando navegação e permissões. */
 (function(){
   function instalarMenuMobileFixo(){
     var trigger=document.getElementById('mobileMoreTrigger');
@@ -4758,23 +4758,59 @@ iaInicializar();vpInicializar();vpCalInicializar();
     trigger.dataset.menuFixo61101='1';
     var principais=['dashboard','colaboradores','homemfrota','ferias','escala'];
 
+    var origens=Array.from(nav.querySelectorAll('.nav-item[data-page]'));
+    var opcoes=Array.from(menu.querySelectorAll('[data-mobile-go]'));
+    var ordem=principais.concat(opcoes.map(function(btn){return btn.dataset.mobileGo;}).filter(function(p){return principais.indexOf(p)===-1;}));
+    // A mesma fonte de permissão da navegação original: .hidden.
+    // Até 6 atalhos, com 56 px de largura mínima e 2 px de intervalo.
+    function calcularMenus(largura,permitidos){
+      var capacidade=Math.max(2,Math.min(6,Math.floor((largura+2)/58)));
+      var ordenados=ordem.filter(function(p){return permitidos.indexOf(p)!==-1;});
+      var limite=ordenados.length>capacidade?capacidade-1:ordenados.length;
+      return {diretos:ordenados.slice(0,limite),extras:ordenados.slice(limite)};
+    }
     function paginaAtiva(){
       var ativo=nav.querySelector('.nav-item.active[data-page]');
       return ativo?ativo.dataset.page:'';
     }
+    function fecharMenuVisual(){
+      menu.classList.remove('is-open');
+      backdrop.classList.remove('is-open');
+      menu.setAttribute('aria-hidden','true');
+      backdrop.setAttribute('aria-hidden','true');
+      trigger.setAttribute('aria-expanded','false');
+    }
     function sincronizarOpcoes(){
-      menu.querySelectorAll('[data-mobile-go]').forEach(function(btn){
-        var pagina=btn.dataset.mobileGo;
-        var origem=nav.querySelector('.nav-item[data-page="'+pagina+'"]');
-        var indisponivel=!origem || origem.classList.contains('hidden');
-        btn.hidden=indisponivel;
-        btn.classList.toggle('is-active',pagina===paginaAtiva());
+      var celular=window.innerWidth<=720;
+      var largura=nav.clientWidth||window.innerWidth;
+      var permitidos=origens.filter(function(btn){return !btn.classList.contains('hidden');}).map(function(btn){return btn.dataset.page;});
+      var distribuicao=calcularMenus(largura,permitidos);
+      if(celular)nav.dataset.mobileAdaptive='1';else delete nav.dataset.mobileAdaptive;
+      var ativo=paginaAtiva();
+      origens.forEach(function(btn){
+        var pagina=btn.dataset.page;
+        var pos=distribuicao.diretos.indexOf(pagina);
+        if(celular&&pos!==-1){
+          btn.dataset.mobileDirect='1';
+          btn.style.setProperty('--mobile-nav-order',String(pos));
+        }else{
+          delete btn.dataset.mobileDirect;
+          btn.style.removeProperty('--mobile-nav-order');
+        }
       });
-      var secundaria=paginaAtiva() && principais.indexOf(paginaAtiva())===-1;
-      trigger.classList.toggle('is-active',!!secundaria);
+      opcoes.forEach(function(btn){
+        var pagina=btn.dataset.mobileGo;
+        btn.hidden=!celular||distribuicao.extras.indexOf(pagina)===-1;
+        btn.classList.toggle('is-active',!btn.hidden&&pagina===ativo);
+      });
+      var temMais=celular&&distribuicao.extras.length>0;
+      trigger.hidden=!temMais;
+      trigger.classList.toggle('is-active',temMais&&distribuicao.extras.indexOf(ativo)!==-1);
+      if(!temMais)fecharMenuVisual();
+      return temMais;
     }
     function abrirMenu(){
-      sincronizarOpcoes();
+      if(!sincronizarOpcoes())return;
       menu.classList.add('is-open');
       backdrop.classList.add('is-open');
       menu.setAttribute('aria-hidden','false');
@@ -4782,11 +4818,7 @@ iaInicializar();vpInicializar();vpCalInicializar();
       trigger.setAttribute('aria-expanded','true');
     }
     function fecharMenu(){
-      menu.classList.remove('is-open');
-      backdrop.classList.remove('is-open');
-      menu.setAttribute('aria-hidden','true');
-      backdrop.setAttribute('aria-hidden','true');
-      trigger.setAttribute('aria-expanded','false');
+      fecharMenuVisual();
       sincronizarOpcoes();
     }
     function alternarMenu(e){
@@ -4838,6 +4870,12 @@ iaInicializar();vpInicializar();vpCalInicializar();
     /* Permissões e troca de página alteram classes dos itens originais. */
     var observer=new MutationObserver(function(){sincronizarOpcoes();});
     nav.querySelectorAll('.nav-item').forEach(function(item){observer.observe(item,{attributes:true,attributeFilter:['class']});});
+
+    if(typeof ResizeObserver==='function'){
+      var dimensoes=new ResizeObserver(function(){sincronizarOpcoes();});
+      dimensoes.observe(nav);
+    }
+    sincronizarOpcoes();
 
     /* O menu deixou de ser rolável; qualquer scrollLeft legado é neutralizado. */
     function zerarRolagemMenu(){if(window.innerWidth<=720 && nav.scrollLeft!==0) nav.scrollLeft=0;}
