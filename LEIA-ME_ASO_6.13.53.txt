@@ -1,0 +1,32 @@
+XCMG CONTROL — 6.13.53 | Exame Periódico: data manual com confirmação
+
+- Ao definir uma data manual fora do primeiro dia de serviço da turma,
+  o sistema mostra um aviso e pede confirmação (OK ou Cancelar).
+- Caso a antecedência esteja fora do padrão de 15 a 60 dias, também
+  é exibido um aviso na mesma confirmação. Exemplo: 04/01/2027 para
+  vencimento em 12/01/2027 (8 dias).
+- Após confirmar, a data é enviada para gravação e, quando salva,
+  permanece fixada, com sinalização de exceção no menu.
+- Datas fixadas por exceção não são excluídas da exportação mensal por
+  essas duas regras. O Excel inclui a informação em nota.
+- A sugestão automática continua aplicando as regras originais.
+- Folga, domingos, feriados, férias, vencimento, limites de vagas,
+  conflitos de função e permissões continuam com as validações originais.
+- Demais módulos e configurações preservados.
+
+Atualização: substitua os arquivos pelo pacote e publique a versão,
+depois recarregue o sistema.
+
+Validação local: fluxo de OK/Cancelar, caso de 04/01/2027, datas
+regulares, bloqueios preservados e exportação mensal.
+A função RPC xcmg_aso_salvar do Supabase não acompanha o pacote,
+portanto sua implementação no banco não foi alterada nem testada
+em produção. Se o banco recusar uma exceção autorizada pela tela,
+consulte a definição da RPC no SQL Editor (consulta somente leitura):
+
+SELECT pg_get_functiondef(p.oid)
+FROM pg_proc p
+JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public' AND p.proname = 'xcmg_aso_salvar';
+
+Envie o resultado para analisar a validação no servidor.
