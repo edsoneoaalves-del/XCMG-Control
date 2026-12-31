@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.66">
+  <link rel="stylesheet" href="css/style.css?v=6.13.67">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -89,27 +89,6 @@
       <button class="nav-item" data-page="usuarios" data-permission="usuarios_gerenciar"><span class="nav-icon">🔐</span><span data-mobile-label="Usuários">Usuários</span></button>
       <button id="mobileMoreTrigger" class="mobile-more-trigger" aria-label="Mais menus" type="button" aria-expanded="false" aria-controls="mobileMoreMenu"><span class="nav-icon">•••</span><span>Mais</span></button>
     </nav>
-    <div id="mobileMoreBackdrop" class="mobile-more-backdrop" aria-hidden="true"></div>
-    <div id="mobileMoreMenu" class="mobile-more-menu" aria-hidden="true">
-      <button type="button" data-mobile-go="dashboard" hidden><span>⌂</span><strong>Início</strong></button>
-      <button type="button" data-mobile-go="colaboradores" hidden><span>👥</span><strong>Efetivo</strong></button>
-      <button type="button" data-mobile-go="homemfrota" hidden><span>⚙️</span><strong>Homem × Frota</strong></button>
-      <button type="button" data-mobile-go="ferias" hidden><span>▦</span><strong>Férias</strong></button>
-      <button type="button" data-mobile-go="escala" hidden><span>📅</span><strong>Escala</strong></button>
-      <button type="button" data-mobile-go="treinamentos"><span>▤</span><strong>Treinamentos</strong></button>
-      <button type="button" data-mobile-go="aso"><span>✚</span><strong>Exame Periódico</strong></button>
-      <button type="button" data-mobile-go="ativos"><span>🚜</span><strong>Ativos</strong></button>
-      <button type="button" data-mobile-go="ocorrencias"><span>▣</span><strong>Ocorrências</strong></button>
-      <button type="button" data-mobile-go="registros"><span>▤</span><strong>Registros</strong></button>
-      <button type="button" data-mobile-go="indicadoresAtestados" hidden><span>▥</span><strong>Indicadores de Atestados</strong></button>
-      <button type="button" data-mobile-go="mensagem"><span>◉</span><strong>WhatsApp</strong></button>
-      <button type="button" data-mobile-go="epi" hidden><span>⛑<b id="epiBadgeMobile" class="epi-nav-count" hidden></b></span><strong>Solicitar EPI</strong></button>
-      <button type="button" data-mobile-go="recados" hidden><span>✉</span><strong>Recados <b id="recBadgeMobile"></b></strong></button>
-      <button type="button" data-mobile-go="configuracoes"><span>⚙</span><strong>Configurações</strong></button>
-      <button type="button" data-mobile-go="usuarios"><span>🔐</span><strong>Usuários</strong></button>
-      <button type="button" id="pwaInstallMore" hidden><span aria-hidden="true">⇩</span><strong>Instalar aplicativo</strong></button>
-    </div>
-
     <div class="sidebar-update">
       <span>◷ Última atualização</span>
       <strong id="ultimaAtualizacao">—</strong>
@@ -853,6 +832,35 @@
 
   </main>
 </div>
+<div id="mobileMoreBackdrop" class="mobile-more-backdrop" aria-hidden="true"></div>
+<dialog id="mobileMoreMenu" class="mobile-more-menu" aria-hidden="true" aria-labelledby="mobileMoreTitle">
+ <header class="mobile-more-header"><h2 id="mobileMoreTitle">Mais menus</h2><button id="mobileMoreClose" class="mobile-more-close" type="button" aria-label="Fechar menu" autofocus><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+ <div class="mobile-more-body" id="mobileMoreBody" tabindex="0" aria-label="Atalhos disponíveis">
+<section class="mobile-more-group" hidden><h3>Gestão de pessoas</h3><div class="mobile-more-grid">
+<button type="button" data-mobile-go="colaboradores" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5v2"/></svg></span><strong>Efetivo</strong></button>
+<button type="button" data-mobile-go="ferias" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0H3Zm9-9v18a2 2 0 0 0 4 0"/></svg></span><strong>Férias</strong></button>
+<button type="button" data-mobile-go="escala" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h2m4 0h2m-8 4h2m4 0h2"/></svg></span><strong>Escala</strong></button>
+<button type="button" data-mobile-go="treinamentos" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 10 10-5 10 5-10 5-10-5ZM6 12v5c3 3 9 3 12 0v-5m4-2v6"/></svg></span><strong>Treinamentos</strong></button>
+<button type="button" data-mobile-go="aso" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M4 12h4l2-4 3 7 2-3h5"/></svg></span><strong>Exame Periódico</strong></button>
+<button type="button" data-mobile-go="ocorrencias" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 11h8m-8 5h8"/></svg></span><strong>Ocorrências</strong></button>
+<button type="button" data-mobile-go="indicadoresAtestados" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 17v-5m5 5V8m5 9V5"/></svg></span><strong>Indicadores de Atestados</strong></button>
+</div></section>
+<section class="mobile-more-group" hidden><h3>Gestão operacional</h3><div class="mobile-more-grid">
+<button type="button" data-mobile-go="dashboard" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3Z"/></svg></span><strong>Início</strong></button>
+<button type="button" data-mobile-go="homemfrota" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM7 19h10M12 16v3"/><path d="M6 9h3m3 0h6M6 12h12"/></svg></span><strong>Homem × Frota</strong></button>
+<button type="button" data-mobile-go="ativos" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></span><strong>Ativos</strong></button>
+<button type="button" data-mobile-go="registros" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l4 4v14H3V3h4ZM16 3v5h5M7 12h10m-10 4h10"/></svg></span><strong>Registros</strong></button>
+<button type="button" data-mobile-go="epi" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16h18v3H3zM5 16V12a7 7 0 0 1 14 0v4M12 5v7"/></svg><b id="epiBadgeMobile" class="epi-nav-count" hidden></b></span><strong>Solicitar EPI</strong></button>
+<button type="button" data-mobile-go="mensagem" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9.5 9.5 0 0 1-13.8 8.4L3 21l1.1-4.2A9.5 9.5 0 1 1 21 11.5Z"/><path d="M8 11h8m-8 4h5"/></svg></span><strong>WhatsApp</strong></button>
+</div></section>
+<section class="mobile-more-group" hidden><h3>Administração</h3><div class="mobile-more-grid">
+<button type="button" data-mobile-go="recados" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></svg></span><strong>Recados <b id="recBadgeMobile"></b></strong></button>
+<button type="button" data-mobile-go="configuracoes" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3M8 16l-3 3"/></svg></span><strong>Configurações</strong></button>
+<button type="button" data-mobile-go="usuarios" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3"/><path d="M17 11h5v7h-5zM18 11V9a1.5 1.5 0 0 1 3 0v2"/></svg></span><strong>Usuários</strong></button>
+</div></section>
+<section class="mobile-more-group" hidden><h3>Aplicativo</h3><div class="mobile-more-grid"><button type="button" id="pwaInstallMore" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></span><strong>Instalar aplicativo</strong></button></div></section>
+ </div>
+</dialog>
 <aside id="pwaInstallBanner" class="pwa-install-banner" role="region" aria-labelledby="pwaInstallTitle" hidden>
   <div class="pwa-install-heading">
     <img src="icons/icon-192-v61079.png" width="48" height="48" alt="">
@@ -874,7 +882,7 @@
 <script src="js/epi-zip.bundle.js"></script>
 <script src="js/treinamentos-catalogo.js?v=6.13.54"></script>
 <script src="js/treinamentos.js?v=6.13.66"></script>
-<script src="js/app.js?v=6.13.54"></script>
+<script src="js/app.js?v=6.13.67"></script>
 
 <script>
 (function(){

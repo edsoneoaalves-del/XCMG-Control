@@ -4770,20 +4770,23 @@ iaInicializar();vpInicializar();vpCalInicializar();
   else instalarBloqueioHorizontalDefinitivo();
 })();
 
-/* v6.13.50 — Barra mobile adaptativa, preservando navegação e permissões. */
+/* v6.13.67 — Mais menus em diálogo nativo, fora da hierarquia do Dashboard. */
 (function(){
   function instalarMenuMobileFixo(){
     var trigger=document.getElementById('mobileMoreTrigger');
     var menu=document.getElementById('mobileMoreMenu');
     var backdrop=document.getElementById('mobileMoreBackdrop');
     var nav=document.querySelector('.sidebar nav');
+    var close=document.getElementById('mobileMoreClose'),body=document.getElementById('mobileMoreBody'),shell=document.getElementById('appShell'),install=document.getElementById('pwaInstallMore');
     if(!trigger||!menu||!backdrop||!nav||trigger.dataset.menuFixo61101==='1') return;
     trigger.dataset.menuFixo61101='1';
     var principais=['dashboard','colaboradores','homemfrota','ferias','escala'];
 
     var origens=Array.from(nav.querySelectorAll('.nav-item[data-page]'));
     var opcoes=Array.from(menu.querySelectorAll('[data-mobile-go]'));
-    var ordem=principais.concat(opcoes.map(function(btn){return btn.dataset.mobileGo;}).filter(function(p){return principais.indexOf(p)===-1;}));
+    var ordem=principais.concat(['treinamentos','aso','ativos','ocorrencias','registros','indicadoresAtestados','mensagem','epi','recados','configuracoes','usuarios']);
+    var grupos=Array.from(menu.querySelectorAll('.mobile-more-group'));
+    function atualizarGrupos(){grupos.forEach(function(g){g.hidden=!Array.from(g.querySelectorAll('button')).some(function(b){return !b.hidden;});});}
     // A mesma fonte de permissão da navegação original: .hidden.
     // Até 6 atalhos, com 56 px de largura mínima e 2 px de intervalo.
     function calcularMenus(largura,permitidos){
@@ -4797,6 +4800,8 @@ iaInicializar();vpInicializar();vpCalInicializar();
       return ativo?ativo.dataset.page:'';
     }
     function fecharMenuVisual(){
+      if(menu.open&&typeof menu.close==='function')menu.close();
+      document.body.classList.remove('mobile-more-open');
       menu.classList.remove('is-open');
       backdrop.classList.remove('is-open');
       menu.setAttribute('aria-hidden','true');
@@ -4805,6 +4810,7 @@ iaInicializar();vpInicializar();vpCalInicializar();
     }
     function sincronizarOpcoes(){
       var celular=window.innerWidth<=720;
+      var logado=!shell||!shell.classList.contains('hidden');
       var largura=nav.clientWidth||window.innerWidth;
       var permitidos=origens.filter(function(btn){return !btn.classList.contains('hidden');}).map(function(btn){return btn.dataset.page;});
       var distribuicao=calcularMenus(largura,permitidos);
@@ -4823,10 +4829,12 @@ iaInicializar();vpInicializar();vpCalInicializar();
       });
       opcoes.forEach(function(btn){
         var pagina=btn.dataset.mobileGo;
-        btn.hidden=!celular||distribuicao.extras.indexOf(pagina)===-1;
+        var oculto=!celular||!logado||distribuicao.extras.indexOf(pagina)===-1;
+        if(btn.hidden!==oculto)btn.hidden=oculto;
         btn.classList.toggle('is-active',!btn.hidden&&pagina===ativo);
       });
-      var temMais=celular&&distribuicao.extras.length>0;
+      atualizarGrupos();
+      var temMais=celular&&logado&&distribuicao.extras.length>0;
       trigger.hidden=!temMais;
       trigger.classList.toggle('is-active',temMais&&distribuicao.extras.indexOf(ativo)!==-1);
       if(!temMais)fecharMenuVisual();
@@ -4834,11 +4842,17 @@ iaInicializar();vpInicializar();vpCalInicializar();
     }
     function abrirMenu(){
       if(!sincronizarOpcoes())return;
-      menu.classList.add('is-open');
-      backdrop.classList.add('is-open');
       menu.setAttribute('aria-hidden','false');
-      backdrop.setAttribute('aria-hidden','false');
+      menu.classList.add('is-open');
+      var modal=false;
+      if(typeof menu.showModal==='function'){
+        try{if(!menu.open)menu.showModal();modal=menu.open;}catch(_){}
+      }
+      if(!modal){backdrop.classList.add('is-open');backdrop.setAttribute('aria-hidden','false');}
+      document.body.classList.add('mobile-more-open');
       trigger.setAttribute('aria-expanded','true');
+      if(body)body.scrollTop=0;
+      if(close)try{close.focus({preventScroll:true});}catch(_){close.focus();}
     }
     function fecharMenu(){
       fecharMenuVisual();
@@ -4851,6 +4865,15 @@ iaInicializar();vpInicializar();vpCalInicializar();
 
     trigger.addEventListener('click',alternarMenu);
     backdrop.addEventListener('click',fecharMenu);
+    if(close)close.addEventListener('click',fecharMenu);
+    if(install)install.addEventListener('click',fecharMenu);
+    menu.addEventListener('cancel',function(e){e.preventDefault();fecharMenu();});
+    menu.addEventListener('close',function(){if(!menu.open&&menu.classList.contains('is-open'))fecharMenu();});
+    menu.addEventListener('click',function(e){
+      if(e.target!==menu)return;
+      var r=menu.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)fecharMenu();
+    });
     function navegarPeloMais(btn,e){
       if(e){e.preventDefault();e.stopPropagation();}
       if(!btn || btn.hidden) return;
@@ -4860,39 +4883,24 @@ iaInicializar();vpInicializar();vpCalInicializar();
       /* Usa exatamente o mesmo botão de navegação do sistema para preservar permissões e comandos. */
       if(origem && !origem.classList.contains('hidden')){
         origem.click();
-      }else if(typeof abrirPagina==='function'){
-        abrirPagina(pagina);
       }
       requestAnimationFrame(sincronizarOpcoes);
     }
     menu.querySelectorAll('[data-mobile-go]').forEach(function(btn){
       btn.style.pointerEvents='auto';
       btn.addEventListener('click',function(e){navegarPeloMais(btn,e);});
-      /* Fallback específico para iOS/PWA caso o click sintetizado seja perdido. */
-      var tx=0,ty=0,movido=false;
-      btn.addEventListener('touchstart',function(e){
-        if(!e.touches||!e.touches[0]) return;
-        tx=e.touches[0].clientX;ty=e.touches[0].clientY;movido=false;
-      },{passive:true});
-      btn.addEventListener('touchmove',function(e){
-        if(!e.touches||!e.touches[0]) return;
-        var dx=Math.abs(e.touches[0].clientX-tx),dy=Math.abs(e.touches[0].clientY-ty);
-        if(dx>8||dy>8) movido=true;
-      },{passive:true});
-      btn.addEventListener('touchend',function(e){
-        if(movido) return;
-        navegarPeloMais(btn,e);
-      },{passive:false});
     });
     nav.querySelectorAll('.nav-item').forEach(function(btn){
       btn.addEventListener('click',function(){fecharMenu();requestAnimationFrame(sincronizarOpcoes);});
     });
-    document.addEventListener('keydown',function(e){if(e.key==='Escape') fecharMenu();});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.classList.contains('is-open')){e.preventDefault();fecharMenu();}});
     window.addEventListener('resize',function(){if(window.innerWidth>720) fecharMenu();sincronizarOpcoes();},{passive:true});
 
     /* Permissões e troca de página alteram classes dos itens originais. */
     var observer=new MutationObserver(function(){sincronizarOpcoes();});
     nav.querySelectorAll('.nav-item').forEach(function(item){observer.observe(item,{attributes:true,attributeFilter:['class']});});
+    if(shell)observer.observe(shell,{attributes:true,attributeFilter:['class']});
+    if(install)new MutationObserver(atualizarGrupos).observe(install,{attributes:true,attributeFilter:['hidden']});
 
     if(typeof ResizeObserver==='function'){
       var dimensoes=new ResizeObserver(function(){sincronizarOpcoes();});

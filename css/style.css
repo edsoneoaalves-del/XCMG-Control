@@ -8270,3 +8270,55 @@ main>#treinamentos.active{display:flex!important;flex:1 1 0%!important;min-heigh
 #treinamentos .tr-delete-choice button:disabled{opacity:.45;cursor:not-allowed}
 #treinamentos .tr-delete-dialog .tr-actions{justify-content:flex-end;margin:12px 0 0}
 #treinamentos .tr-row-buttons .tr-delete{border-radius:8px;font-weight:650}
+
+/* XCMG 6.13.67 — Mais menus: diálogo nativo em camada superior, exclusivo do celular. */
+#mobileMoreMenu [hidden]{display:none!important}
+@media(max-width:720px){
+ html:has(body.mobile-more-open),body.mobile-more-open{overflow:hidden!important}
+ #mobileMoreBackdrop.is-open{position:fixed!important;inset:0!important;z-index:2147482000!important;background:rgba(0,0,0,.48)!important}
+ #mobileMoreMenu{
+   --more-panel:#0d2537;--more-card:#123149;--more-line:#345368;--more-text:#edf5fc;--more-muted:#afc1d1;--more-icon:#75bffc;
+   position:fixed!important;inset:auto 8px calc(68px + env(safe-area-inset-bottom,0px)) 8px!important;margin:0!important;
+   width:auto!important;max-width:none!important;height:auto!important;
+   max-height:calc(100vh - 80px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+   max-height:calc(100dvh - 80px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+   min-width:0!important;min-height:0!important;z-index:2147482001!important;
+   flex-direction:column!important;gap:0!important;padding:0!important;
+   background:var(--more-panel)!important;color:var(--more-text)!important;
+   border:1px solid var(--more-line)!important;border-radius:16px!important;
+   overflow:hidden!important;box-shadow:0 16px 56px #0008!important;
+   touch-action:pan-y!important;white-space:normal!important;overscroll-behavior:contain!important;
+ }
+ html[data-theme="light"] #mobileMoreMenu{
+   --more-panel:#f9fbfe;--more-card:#edf4fa;--more-line:#cfdeea;--more-text:#18334b;--more-muted:#526c80;--more-icon:#1768a6;
+ }
+ #mobileMoreMenu.is-open{display:flex!important}
+ #mobileMoreMenu::backdrop{background:rgba(0,0,0,.48)}
+ #mobileMoreMenu:not(.is-open){display:none!important}
+ #mobileMoreMenu .mobile-more-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;padding:11px 13px;border-bottom:1px solid var(--more-line)}
+ #mobileMoreMenu .mobile-more-header h2{font-size:17px;color:var(--more-text);margin:0;line-height:1.2}
+ #mobileMoreMenu .mobile-more-header .mobile-more-close{display:grid!important;place-items:center;flex:none;width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;border:1px solid var(--more-line)!important;background:var(--more-card)!important;color:var(--more-text)!important;border-radius:9px!important}
+ #mobileMoreMenu .mobile-more-body{flex:1 1 auto;min-height:0;min-width:0;padding:10px 12px 13px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+ #mobileMoreMenu .mobile-more-group{margin:0 0 11px;min-width:0}
+ #mobileMoreMenu .mobile-more-group:last-child{margin-bottom:0}
+ #mobileMoreMenu .mobile-more-group h3{font-size:10px;line-height:1.35;font-weight:700;text-transform:uppercase;letter-spacing:.055em;color:var(--more-muted);margin:0 0 6px}
+ #mobileMoreMenu .mobile-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #mobileMoreMenu .mobile-more-grid button{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;width:100%!important;min-height:47px!important;height:auto!important;padding:7px 8px!important;border:1px solid var(--more-line)!important;border-radius:9px!important;color:var(--more-text)!important;background:var(--more-card)!important;box-shadow:none!important;text-align:left!important;touch-action:pan-y!important;}
+ #mobileMoreMenu .mobile-more-grid button[hidden]{display:none!important}
+ #mobileMoreMenu .mobile-more-grid button>strong{font-size:12px!important;font-weight:650;line-height:1.2!important;min-width:0;overflow-wrap:anywhere}
+ #mobileMoreMenu .mobile-more-icon{position:relative;flex:0 0 23px!important;width:23px;display:grid;place-items:center;color:var(--more-icon)}
+ #mobileMoreMenu .mobile-more-icon svg{height:21px;width:21px}
+ #mobileMoreMenu .mobile-more-grid button.is-active{background:#1768a6!important;color:white!important;border-color:#3986c1!important}
+ #mobileMoreMenu .mobile-more-grid button.is-active .mobile-more-icon{color:#d6edff}
+ #mobileMoreMenu button:focus-visible,#mobileMoreBody:focus-visible{outline:2px solid #55aaff;outline-offset:-2px}
+ #mobileMoreMenu #recBadgeMobile:empty{display:none!important}
+ #mobileMoreMenu #recBadgeMobile{min-width:0;font-size:11px}
+ @media(max-width:350px){
+  #mobileMoreMenu .mobile-more-body{padding:8px}
+  #mobileMoreMenu .mobile-more-grid{gap:5px}
+  #mobileMoreMenu .mobile-more-grid button{gap:5px!important;padding:6px!important}
+  #mobileMoreMenu .mobile-more-grid button>strong{font-size:11px!important}
+  #mobileMoreMenu .mobile-more-icon{flex-basis:19px!important;width:19px}
+  #mobileMoreMenu .mobile-more-icon svg{height:18px;width:18px}
+ }
+}

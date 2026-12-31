@@ -1,0 +1,8 @@
+XCMG CONTROL 6.13.67 — Menu Mais no celular
+
+Publicar no mesmo projeto. Não há novo SQL.
+O menu Mais foi retirado da hierarquia da barra lateral e passou a usar dialog.showModal() no celular, na camada superior nativa do navegador, acima de Dashboard e cabeçalhos fixos. Há fallback para navegadores antigos.
+Atalhos agrupados em Gestão de pessoas, Gestão operacional e Administração, com ícones de linha, duas colunas, título fixo, botão de fechar e rolagem independente. O painel fica acima da barra inferior, com área segura do dispositivo respeitada.
+A distribuição adaptativa de atalhos inferiores, ordem de prioridade, permissões, navegação original e aviso de instalação PWA foram mantidos. O menu Mais continua oculto quando todos os atalhos cabem diretamente na barra. Grupos sem opções autorizadas não aparecem.
+Todos os demais módulos, exportações e banco de dados estão intactos.
+Validação: testes simulados em larguras de 320, 390 e 800 px, visibilidade por permissão, navegação, fechamento, mudança de largura e logout. A conferência visual e gestual no iPhone/Android oficial deve ser feita após publicar.
