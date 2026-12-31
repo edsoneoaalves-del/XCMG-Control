@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.67">
+  <link rel="stylesheet" href="css/style.css?v=6.13.69">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -572,14 +572,23 @@
     </section>
 
 
-    <section id="usuarios" class="page">
+    <section id="usuarios" class="page"><dialog id="colabAcessosDialog" class="colab-acessos-dialog" aria-labelledby="colabAcessosTitulo">
+ <header><h2 id="colabAcessosTitulo">Gerar usuários pelo efetivo</h2><button id="colabAcessosFechar" class="secondary" type="button">Fechar</button></header>
+ <p>Login igual à matrícula. Senhas individuais geradas automaticamente; contas existentes não serão alteradas.</p>
+ <details open><summary>Perfil Colaborador — revisar permissões</summary><p id="colabAcessosOrigem"></p><div id="colabAcessosPerms" class="colab-acessos-perms"></div></details>
+ <div class="colab-acessos-tools"><input id="colabAcessosBusca" placeholder="Buscar nome ou matrícula" aria-label="Buscar colaborador"><button type="button" id="colabAcessosTodos" class="secondary">Selecionar todos pendentes</button><button type="button" id="colabAcessosNenhum" class="secondary">Limpar seleção</button></div>
+ <p id="colabAcessosTotal"></p><div id="colabAcessosLista"></div>
+ <label class="colab-acessos-confirm"><input type="checkbox" id="colabAcessosConfirmar"> Confirmo as permissões selecionadas.</label>
+ <button type="button" id="colabAcessosGerar" class="success" disabled>Gerar acessos selecionados</button><p id="colabAcessosStatus" role="status" aria-live="polite"></p>
+ <section id="colabAcessosResultados" hidden><h3>Acessos gerados</h3><p>Copie e envie individualmente. As senhas não serão exibidas novamente após fechar; use Redefinir senha se necessário.</p><div id="colabAcessosCredenciais"></div></section>
+ </dialog>
       <article class="panel users-admin-panel">
         <div class="panel-heading users-admin-heading">
           <div>
             <h2>Usuários e permissões</h2>
             <p>Gerencie acessos por perfil e ajuste permissões individuais quando necessário.</p>
           </div>
-          <button id="btnNovoUsuario" class="primary" type="button">+ Novo usuário</button>
+          <div class="users-bulk-actions"><button id="btnNovoUsuario" class="primary" type="button">+ Novo usuário</button><button id="btnGerarAcessos" class="success" type="button" hidden>+ Gerar usuários pelo efetivo</button></div>
         </div>
 
         <div class="users-summary" aria-label="Resumo de usuários">
@@ -882,7 +891,7 @@
 <script src="js/epi-zip.bundle.js"></script>
 <script src="js/treinamentos-catalogo.js?v=6.13.54"></script>
 <script src="js/treinamentos.js?v=6.13.66"></script>
-<script src="js/app.js?v=6.13.67"></script>
+<script src="js/app.js?v=6.13.69"></script>
 
 <script>
 (function(){

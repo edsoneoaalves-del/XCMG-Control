@@ -8322,3 +8322,27 @@ main>#treinamentos.active{display:flex!important;flex:1 1 0%!important;min-heigh
   #mobileMoreMenu .mobile-more-icon svg{height:18px;width:18px}
  }
 }
+
+/* Usuários 6.13.68 — geração em lote, escopo exclusivo do menu Usuários. */
+#usuarios .users-bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#usuarios [hidden]{display:none!important}
+#usuarios .colab-acessos-dialog{width:min(800px,94vw);max-width:94vw;max-height:90dvh;overflow:auto;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 18px 60px #0008}
+#usuarios .colab-acessos-dialog::backdrop{background:#0009}
+#usuarios .colab-acessos-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+#usuarios .colab-acessos-dialog h2{font-size:18px;margin:0}
+#usuarios .colab-acessos-dialog p{font-size:12px;line-height:1.5;margin:8px 0}
+#usuarios .colab-acessos-dialog details{border:1px solid var(--border);padding:10px;border-radius:10px;margin:8px 0}
+#usuarios .colab-acessos-dialog summary{font-size:14px;font-weight:700;cursor:pointer}
+#usuarios .colab-acessos-perms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#usuarios .colab-acessos-perms label,#usuarios .colab-acessos-confirm{display:flex;align-items:center;gap:7px;font-size:12px}
+#usuarios .colab-acessos-dialog input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#2084d5}
+#usuarios .colab-acessos-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#usuarios .colab-acessos-tools input{flex:1 1 170px;min-width:0}
+#usuarios #colabAcessosLista{max-height:270px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+#usuarios .colab-acessos-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--border);font-size:12px}
+#usuarios .colab-acessos-row strong,#usuarios .colab-acessos-row small,#usuarios .colab-acessos-credential small,#usuarios .colab-acessos-credential code{display:block;overflow-wrap:anywhere}
+#usuarios .colab-acessos-state{font-size:11px;font-weight:650}
+#usuarios .colab-acessos-confirm{margin:12px 0}
+#usuarios .colab-acessos-credential{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--border)}
+#usuarios .colab-acessos-credential code{margin-top:5px;font-size:14px;user-select:all}
+@media(max-width:600px){#usuarios .users-bulk-actions{width:100%}#usuarios .users-bulk-actions button{flex:1 1 auto;font-size:12px}#usuarios .colab-acessos-dialog{padding:12px}#usuarios .colab-acessos-perms{grid-template-columns:1fr}#usuarios #colabAcessosLista{max-height:32dvh}#usuarios .colab-acessos-row{grid-template-columns:auto minmax(0,1fr)}#usuarios .colab-acessos-state{grid-column:2}#usuarios .colab-acessos-tools button{flex:1 1 auto}}

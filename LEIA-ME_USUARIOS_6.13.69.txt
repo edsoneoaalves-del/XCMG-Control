@@ -1,0 +1,5 @@
+XCMG CONTROL 6.13.69 — Correção da exibição do cadastro em lote
+O módulo de acessos individuais agora é inicializado dentro do escopo da sessão do aplicativo. Ao entrar no sistema e abrir Usuários, o botão + Gerar usuários pelo efetivo é habilitado para o administrador autenticado.
+Publique os arquivos no mesmo projeto e atualize a página (Ctrl+F5). No celular, feche e reabra o aplicativo.
+Não há SQL novo. Se ainda não executou USUARIOS_6.13.68.sql, execute-o integralmente antes de gerar contas.
+Os demais menus, dados, permissões e fluxos permanecem inalterados. 

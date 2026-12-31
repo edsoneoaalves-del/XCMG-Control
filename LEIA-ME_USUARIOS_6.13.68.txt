@@ -1,0 +1,11 @@
+XCMG CONTROL 6.13.68 — Usuários individuais pelo efetivo
+
+1. Execute integralmente USUARIOS_6.13.68.sql no SQL Editor do Supabase. A migração verifica a assinatura da função oficial de criação de usuários antes de alterar qualquer objeto. Se a assinatura for incompatível, a transação é interrompida: envie a mensagem exibida.
+2. Publique os arquivos desta versão no mesmo projeto.
+3. Como administrador, acesse Usuários > Gerar usuários pelo efetivo. Confira as permissões propostas, selecione todos os pendentes ou apenas alguns, confirme e gere.
+4. Copie as senhas de cada colaborador antes de fechar. Após fechar, use Redefinir senha para recuperá-los mediante nova senha. Não é criada planilha de senhas nem armazenado segredo em texto claro no aplicativo.
+O login é a matrícula; as senhas são aleatórias e distintas. Contas pré-existentes, inclusive Turma D, não são alteradas nem vinculadas automaticamente; conflitos de login/matrícula são ignorados.
+O perfil é baseado nas permissões permitidas da Turma D, sem poderes administrativos, edição de dados ou funções sensíveis. Se o modelo não existir, sugere escala, férias e solicitar EPI. O administrador revisa antes de gerar. Permissões individuais continuam ajustáveis no editor existente.
+Novos efetivos ativos aparecem automaticamente como pendentes. A emissão do usuário/senha precisa ser confirmada por administrador; não são criadas contas ativas com segredo desconhecido. Inativar, excluir ou mudar matrícula de colaborador vinculado bloqueia a conta gerada e revoga sessões no banco. Reativação é manual se efetivo válido. O acesso individual exige conexão para login/restauração; dados já carregados na tela não são apagados instantaneamente por uma revogação remota.
+Não altera registros, Treinamentos, Exames, Férias, Dashboard ou outros menus. Apenas Usuários e tratamento de sessão das novas contas.
+Validação: estrutura, sintaxe JS e criação simulada em lote testadas. SQL não executado no banco real: validar a assinatura e a migração antes de publicar. Testar com um colaborador primeiro.
