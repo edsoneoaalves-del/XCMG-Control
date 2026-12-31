@@ -52,7 +52,7 @@ const db=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL
 
 window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao,open:abrirPagina,escape:escapar,today:hoje});
 
-/* XCMG Control — acesso individual por matrícula. Nenhuma senha é persistida no navegador. */
+/* XCMG Control — acesso individual por matrícula e consulta administrativa de senhas iniciais. Nenhuma senha é persistida no navegador. */
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
@@ -65,16 +65,17 @@ window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao
  ['dashboard_distribuicao_local','Distribuição por local'],['homem_frota_ver','Consultar Homem × Frota'],['ativos_ver','Consultar ativos']
  ];
  let rows=[],selected=new Set(),issued=[],busy=false,scopeToken=null,ctx;
- const el=$('colabAcessosDialog'),button=$('btnGerarAcessos');
+ const el=$('colabAcessosDialog'),button=$('btnGerarAcessos'),vault=$('colabSenhaDialog'),vaultButton=$('btnSenhasColaboradores');
+ let vaultRows=[],vaultToken=null,vaultEpoch=0,vaultBusy=false,revealed=null;
  if(!el||!button)return;
  const admin=()=>!!ctx?.admin()&&!!ctx.token();
  const status=t=>{$('colabAcessosStatus').textContent=t};
  function clear(){
-  rows=[];selected.clear();issued=[];scopeToken=null;busy=false;
+  rows=[];selected.clear();issued=[];scopeToken=null;busy=false;closeVault();
   $('colabAcessosLista').replaceChildren();$('colabAcessosCredenciais').replaceChildren();
   $('colabAcessosConfirmar').checked=false;status('');if(el.open)el.close();
  }
- function permissions(){button.hidden=!admin();if(!admin()||scopeToken&&scopeToken!==ctx.token())clear()}
+ function permissions(){button.hidden=!admin();if(vaultButton)vaultButton.hidden=!admin();if(!admin()||(scopeToken&&scopeToken!==ctx.token())||(vaultToken&&vaultToken!==ctx.token()))clear()}
  async function rpc(name,args={}){
   if(!admin()||scopeToken!==ctx.token())throw Error('Sessão alterada.');
   const t=scopeToken,{data,error}=await ctx.db.rpc(name,{p_token:t,...args});
@@ -160,9 +161,62 @@ window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao
   }catch(e){if(scopeToken===t){status('Operação interrompida: '+e.message+'. '+done+' acesso(s) confirmado(s). Se houve falha de rede, consulte a lista antes de repetir.');try{await load();await ctx.refreshUsers()}catch{}}}
   finally{if(scopeToken===t){busy=false;$('colabAcessosConfirmar').checked=false;render()}}
  }
- function close(){if(busy)return;if(issued.length&&!confirm('As senhas iniciais só aparecem nesta janela. Já copiou os acessos necessários?'))return;clear()}
+ function close(){if(busy)return;clear()}
+ function closeVault(){
+  vaultEpoch++;vaultToken=null;vaultRows=[];revealed=null;vaultBusy=false;
+  if(!vault)return;$('colabSenhaLista').replaceChildren();$('colabSenhaBusca').value='';$('colabSenhaStatus').textContent='';if(vault.open)vault.close();
+ }
+ const vaultCurrent=(epoch)=>admin()&&vault?.open&&vaultToken===ctx.token()&&epoch===vaultEpoch;
+ function vaultStatus(message){$('colabSenhaStatus').textContent=message}
+ async function vaultRpc(name,args,epoch){
+  if(!vaultCurrent(epoch))throw Error('Sessão alterada.');
+  const {data,error}=await ctx.db.rpc(name,{p_token:vaultToken,...args});
+  if(!vaultCurrent(epoch))throw Error('Sessão alterada.');
+  if(error)throw Error(error.message||'Falha de comunicação.');return data;
+ }
+ function renderVault(){
+  const list=$('colabSenhaLista'),q=$('colabSenhaBusca').value.trim().toLowerCase();list.replaceChildren();
+  $('colabSenhaAtualizar').disabled=vaultBusy;$('colabSenhaBusca').disabled=vaultBusy;
+  const matches=vaultRows.filter(r=>(r.nome+' '+r.matricula).toLowerCase().includes(q));
+  if(!matches.length){list.append(text('p','Nenhum acesso encontrado.'));return}
+  for(const a of matches){
+   const row=document.createElement('div');row.className='colab-acessos-credential colab-senha-row';
+   const info=document.createElement('div'),shown=revealed&&revealed.id===a.id;
+   info.append(text('strong',a.nome),text('small','Matrícula: '+a.matricula),text('code',shown?revealed.senha:a.disponivel?'••••••••••••':'Senha inicial indisponível'));
+   const actions=document.createElement('div');actions.className='colab-senha-actions';
+   const action=(label,fn,cls='secondary')=>{const b=text('button',label,cls);b.type='button';b.disabled=vaultBusy;b.onclick=fn;actions.append(b);return b};
+   if(a.disponivel||shown)action(shown?'Ocultar':'Mostrar',()=>{if(shown){revealed=null;renderVault()}else vaultOperate(a,false)});
+   if(shown)action('Copiar acesso',async()=>{try{await navigator.clipboard.writeText('XCMG CONTROL\nUsuário: '+a.matricula+'\nSenha: '+revealed.senha);vaultStatus('Acesso copiado. Envie apenas ao colaborador.')}catch{vaultStatus('Não foi possível copiar.')}});
+   action(a.disponivel?'Redefinir senha':'Gerar nova senha',()=>vaultOperate(a,true),a.disponivel?'secondary':'success');
+   row.append(info,actions);list.append(row);
+  }
+ }
+ async function loadVault(){
+  if(vaultBusy||!vaultCurrent(vaultEpoch))return;
+  const epoch=++vaultEpoch;revealed=null;vaultBusy=true;vaultStatus('Consultando acessos…');renderVault();
+  try{const data=await vaultRpc('xcmg_colab_senhas_listar',{},epoch);if(!Array.isArray(data))throw Error('Resposta inválida.');vaultRows=data.map(a=>({...a,id:String(a.id)}));vaultStatus(vaultRows.length+' colaborador(es) com acesso individual.')}
+  catch(e){if(vaultCurrent(epoch)){vaultRows=[];vaultStatus('Não foi possível consultar: '+e.message)}}
+  finally{if(vaultCurrent(epoch)){vaultBusy=false;renderVault()}}
+ }
+ async function vaultOperate(a,reset){
+  if(vaultBusy||!vaultCurrent(vaultEpoch))return;
+  if(reset&&!confirm('Gerar uma nova senha para '+a.nome+'? A senha anterior deixará de funcionar e as sessões serão encerradas.'))return;
+  const epoch=++vaultEpoch;revealed=null;vaultBusy=true;renderVault();vaultStatus(reset?'Gerando nova senha…':'Consultando senha inicial…');
+  try{const senha=await vaultRpc(reset?'xcmg_colab_senha_nova':'xcmg_colab_senha_revelar',{p_uid:a.id},epoch);if(typeof senha!=='string'||!senha)throw Error('Senha indisponível.');a.disponivel=true;revealed={id:a.id,senha};vaultStatus(reset?'Nova senha gerada. Copie e envie individualmente.':'Senha inicial exibida.')}
+  catch(e){if(vaultCurrent(epoch))vaultStatus('Não foi possível concluir: '+e.message+' Atualize a lista antes de tentar novamente.')}
+  finally{if(vaultCurrent(epoch)){vaultBusy=false;renderVault()}}
+ }
+ function openVault(){
+  if(!admin()||!vault||vault.open)return;if(!navigator.onLine)return alert('Conecte-se à internet para consultar senhas.');
+  closeVault();vaultToken=ctx.token();vault.showModal();loadVault();
+ }
  function init(api){
-  ctx=api;button.onclick=open;$('colabAcessosFechar').onclick=close;
+  ctx=api;button.onclick=open;
+  if(vault&&vaultButton){
+   vaultButton.onclick=openVault;$('colabSenhaFechar').onclick=closeVault;
+   vault.addEventListener('cancel',e=>{e.preventDefault();closeVault()});
+   $('colabSenhaBusca').oninput=()=>{revealed=null;renderVault()};$('colabSenhaAtualizar').onclick=loadVault;
+  }$('colabAcessosFechar').onclick=close;
   el.addEventListener('cancel',e=>{e.preventDefault();close()});
   $('colabAcessosBusca').oninput=render;$('colabAcessosTodos').onclick=()=>{if(!busy){rows.filter(r=>r.status==='Pendente').forEach(r=>selected.add(r.id));render()}};
   $('colabAcessosNenhum').onclick=()=>{if(!busy){selected.clear();render()}};

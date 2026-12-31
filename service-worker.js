@@ -1,4 +1,4 @@
-const CACHE='xcmg-control-aso-v6.13.69';
+const CACHE='xcmg-control-aso-v6.13.70';
 const APP_SHELL=['./','./index.html','./css/style.css','./js/app.js','./js/treinamentos.js','./js/treinamentos-catalogo.js','./js/epi-zip.bundle.js','./js/pwa-install.js','./js/ferias-planejamento.js','./js/pdf-lib.bundle.js','./js/atestados-pdf.js','./manifest.json','./logo-3d.png','./icons/icon-192-v61079.png','./icons/icon-512-v61079.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('xcmg-control-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

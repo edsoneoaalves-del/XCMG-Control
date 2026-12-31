@@ -1,0 +1,12 @@
+XCMG CONTROL 6.13.70 — Senhas dos colaboradores
+
+1. Se USUARIOS_6.13.68.sql ainda não foi executado, execute-o primeiro.
+2. Execute integralmente USUARIOS_6.13.70.sql no SQL Editor do Supabase.
+   A migração exige pgcrypto e verifica as estruturas esperadas antes de alterar o banco. Se aparecer erro, envie a mensagem completa. Não publique antes de confirmar o SQL.
+3. Publique os arquivos desta versão no mesmo projeto e atualize a página (Ctrl+F5).
+4. Menu Usuários > Senhas dos colaboradores. Busque pelo nome ou matrícula e clique Mostrar/Copiar acesso. Ocultar ou fechar elimina a senha exibida da tela.
+5. Para usuários criados na versão anterior, a senha inicial não foi guardada e não pode ser recuperada a partir do hash. Clique Gerar nova senha individualmente e confirme. A senha anterior e as sessões daquele usuário são invalidadas.
+6. A geração em lote nesta versão salva automaticamente a senha inicial cifrada no banco; a consulta é exclusiva para sessões de administradores. Em caso de alteração da credencial, bloqueio ou promoção administrativa, a senha guardada é invalidada. Não há exportação ou gravação de senhas em texto claro no navegador. Não compartilhe credenciais em grupo.
+7. Contas manuais e demais menus são preservados. O recurso abrange contas individuais vinculadas ao efetivo.
+
+Validação local: sintaxe JavaScript e simulação de exibição, consulta, cópia, confirmação, nova senha, nova abertura e ocultação sem autorização. O SQL não foi executado no Supabase real. Teste inicialmente uma única matrícula.

@@ -8346,3 +8346,10 @@ main>#treinamentos.active{display:flex!important;flex:1 1 0%!important;min-heigh
 #usuarios .colab-acessos-credential{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--border)}
 #usuarios .colab-acessos-credential code{margin-top:5px;font-size:14px;user-select:all}
 @media(max-width:600px){#usuarios .users-bulk-actions{width:100%}#usuarios .users-bulk-actions button{flex:1 1 auto;font-size:12px}#usuarios .colab-acessos-dialog{padding:12px}#usuarios .colab-acessos-perms{grid-template-columns:1fr}#usuarios #colabAcessosLista{max-height:32dvh}#usuarios .colab-acessos-row{grid-template-columns:auto minmax(0,1fr)}#usuarios .colab-acessos-state{grid-column:2}#usuarios .colab-acessos-tools button{flex:1 1 auto}}
+
+/* Usuários: consulta individual de senhas iniciais */
+#usuarios #colabSenhaLista{display:grid;gap:8px;max-height:58dvh;overflow:auto}
+#usuarios .colab-senha-row{align-items:center}
+#usuarios .colab-senha-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#usuarios .colab-senha-row code{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:600px){#usuarios .colab-senha-row{display:flex;flex-direction:column;align-items:stretch}#usuarios .colab-senha-actions{justify-content:flex-start}#usuarios .colab-senha-actions button{flex:1 1 auto}}
