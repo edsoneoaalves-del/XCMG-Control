@@ -1,0 +1,1 @@
+XCMG CONTROL 6.13.71 — pesquisa na lista de usuários por nome, login ou matrícula, sem distinção de acentos ou maiúsculas. Os indicadores permanecem globais. Não há novo SQL. Publique e atualize a página. Demais menus preservados.

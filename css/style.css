@@ -8353,3 +8353,12 @@ main>#treinamentos.active{display:flex!important;flex:1 1 0%!important;min-heigh
 #usuarios .colab-senha-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #usuarios .colab-senha-row code{overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:600px){#usuarios .colab-senha-row{display:flex;flex-direction:column;align-items:stretch}#usuarios .colab-senha-actions{justify-content:flex-start}#usuarios .colab-senha-actions button{flex:1 1 auto}}
+
+/* Usuários: pesquisa rápida, sem alterar os indicadores gerais. */
+#usuarios .users-overview{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#usuarios .users-overview .users-summary{flex:1 1 390px}
+#usuarios .users-search{display:grid;gap:4px;flex:0 1 420px;min-width:220px;margin:10px 0}
+#usuarios .users-search label{font-size:.78rem;font-weight:700;color:var(--text)}
+#usuarios .users-search input{width:100%;min-width:0;box-sizing:border-box}
+#usuarios .users-search small{font-size:.73rem;color:var(--muted,#8fa7ba);min-height:1em}
+@media(max-width:760px){#usuarios .users-overview{display:block}#usuarios .users-search{margin:8px 0 14px;min-width:0;width:100%}}

@@ -3407,7 +3407,7 @@ async function sair(){
   const token=usuarioAtual?.token||'';
   const botao=$('btnSair');
   if(botao){botao.disabled=true;botao.textContent='Saindo...'}
-  usuarioAtual=null;window.XCMGTreinamentos?.clear();window.XCMGAcessos?.clear();recadosBloqueadoToken=null;window.epiAplicarPermissoes?.();aplicarPermissoesDashboard();aplicarPermissaoEscalaPDF();
+  usuarioAtual=null;pesquisaUsuariosToken=null;if($('buscaUsuarios'))$('buscaUsuarios').value='';if($('usuariosResultadoBusca'))$('usuariosResultadoBusca').textContent='';window.XCMGTreinamentos?.clear();window.XCMGAcessos?.clear();recadosBloqueadoToken=null;window.epiAplicarPermissoes?.();aplicarPermissoesDashboard();aplicarPermissaoEscalaPDF();
   fecharPdfRegistros();
   limparCompartilhamentoAtestados();
   window.recadosAtualizar?.();
@@ -3425,9 +3425,20 @@ async function sair(){
   if(token){Promise.race([db.rpc('xcmg_logout',{p_token:token}),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});}
   setTimeout(()=>{if(botao){botao.disabled=false;botao.textContent='↪ Sair'}saindo=false;$('loginUsuario').focus()},0);
 }
-async function carregarUsuarios(){if(!temPermissao('usuarios_gerenciar'))return;const {data,error}=await db.rpc('xcmg_listar_usuarios',{p_token:usuarioAtual.token});if(error){$('listaUsuarios').innerHTML='<div class="empty">Não foi possível carregar os usuários.</div>';return}const lista=data||[];window.__xcmgUsuarios=lista;
+let pesquisaUsuariosToken=null;
+function normalizarBuscaUsuarios(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+async function carregarUsuarios(){if(!temPermissao('usuarios_gerenciar'))return;const token=usuarioAtual.token;const {data,error}=await db.rpc('xcmg_listar_usuarios',{p_token:token});if(usuarioAtual?.token!==token||!temPermissao('usuarios_gerenciar'))return;if(error){pesquisaUsuariosToken=null;$('listaUsuarios').innerHTML='<div class="empty">Não foi possível carregar os usuários.</div>';if($('usuariosResultadoBusca'))$('usuariosResultadoBusca').textContent='';return}const lista=data||[];window.__xcmgUsuarios=lista;pesquisaUsuariosToken=token;
   if($('usuariosResumoTotal'))$('usuariosResumoTotal').textContent=lista.length;if($('usuariosResumoAtivos'))$('usuariosResumoAtivos').textContent=lista.filter(u=>u.ativo).length;if($('usuariosResumoAdmins'))$('usuariosResumoAdmins').textContent=lista.filter(u=>u.administrador&&u.ativo).length;
-  $('listaUsuarios').innerHTML=lista.length?lista.map(u=>{const perfil=inferirPerfilUsuario(u),qtd=(u.permissoes||[]).length;return `<div class="user-row user-row-v2"><div class="user-row-main"><div class="user-avatar">${escapar(siglaUsuario(u.nome))}</div><div class="user-row-info"><strong>${escapar(u.nome)}</strong><small>Login: ${escapar(u.login)}</small><div class="user-badges"><span class="user-badge profile">${escapar(perfil)}</span><span class="user-badge ${u.ativo?'active':'inactive'}">${u.ativo?'Ativo':'Inativo'}</span>${u.administrador?'':`<span class="user-badge">${qtd} permissão(ões)</span>`}</div></div></div><details class="user-actions-menu"><summary>Ações ▾</summary><div class="user-actions-dropdown"><button class="secondary" data-edit-user="${u.id}">Editar acesso</button><button class="secondary" data-reset-user="${u.id}">Redefinir senha</button><button class="${u.ativo?'danger':'success'}" data-toggle-user="${u.id}" data-active="${u.ativo}">${u.ativo?'Desativar usuário':'Ativar usuário'}</button></div></details></div>`}).join(''):'<div class="empty">Nenhum usuário cadastrado.</div>'}
+  renderizarBuscaUsuarios();
+}
+function renderizarBuscaUsuarios(){
+  if(!temPermissao('usuarios_gerenciar')||!pesquisaUsuariosToken||pesquisaUsuariosToken!==usuarioAtual?.token)return;
+  const todos=window.__xcmgUsuarios||[],busca=normalizarBuscaUsuarios($('buscaUsuarios')?.value);
+  const termos=busca.split(/\s+/).filter(Boolean);
+  const lista=todos.filter(u=>{const texto=normalizarBuscaUsuarios([u.nome,u.login,u.matricula].filter(x=>x!=null).join(' '));return termos.every(t=>texto.includes(t))});
+  const total=$('usuariosResultadoBusca');if(total)total.textContent=busca?lista.length+' de '+todos.length+' usuário(s)':todos.length+' usuário(s) cadastrado(s)';
+  $('listaUsuarios').innerHTML=lista.length?lista.map(u=>{const perfil=inferirPerfilUsuario(u),qtd=(u.permissoes||[]).length;return `<div class="user-row user-row-v2"><div class="user-row-main"><div class="user-avatar">${escapar(siglaUsuario(u.nome))}</div><div class="user-row-info"><strong>${escapar(u.nome)}</strong><small>Login: ${escapar(u.login)}</small><div class="user-badges"><span class="user-badge profile">${escapar(perfil)}</span><span class="user-badge ${u.ativo?'active':'inactive'}">${u.ativo?'Ativo':'Inativo'}</span>${u.administrador?'':`<span class="user-badge">${qtd} permissão(ões)</span>`}</div></div></div><details class="user-actions-menu"><summary>Ações ▾</summary><div class="user-actions-dropdown"><button class="secondary" data-edit-user="${u.id}">Editar acesso</button><button class="secondary" data-reset-user="${u.id}">Redefinir senha</button><button class="${u.ativo?'danger':'success'}" data-toggle-user="${u.id}" data-active="${u.ativo}">${u.ativo?'Desativar usuário':'Ativar usuário'}</button></div></details></div>`}).join(''):'<div class="empty">'+(busca?'Nenhum usuário encontrado.':'Nenhum usuário cadastrado.')+'</div>'}
+$('buscaUsuarios')?.addEventListener('input',renderizarBuscaUsuarios);
 async function salvarUsuario(){
   if(!exigirPermissao('usuarios_gerenciar'))return;
   const btn=$('btnCriarUsuario'),status=$('statusUsuario');
