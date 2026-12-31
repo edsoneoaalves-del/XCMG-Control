@@ -1,0 +1,11 @@
+XCMG CONTROL 6.13.59 — Painel corporativo de Treinamentos
+
+- Indicadores compactos, fundo neutro, ícones e cores dos faróis.
+- Total de colaboradores ativos atualizado pelo sistema.
+- Cabeçalho, ações e filtros compactos; layout adaptado aos temas claro e escuro e ao celular.
+- Clique em A vencer para abrir a consulta. O filtro Até 30, 60 ou 90 dias
+  é cumulativo (a partir de amanhã) e o indicador principal mantém o total
+  dos próximos 90 dias. Pesquisa e filtro de função/treinamento continuam disponíveis.
+- A ficha mantém as 25 categorias do modelo, inserção, edição, exclusão e histórico.
+- Nenhuma mudança de banco, permissões, planilha ou outros menus.
+- Se o SQL da versão 6.13.56 já foi executado, basta publicar esta versão.

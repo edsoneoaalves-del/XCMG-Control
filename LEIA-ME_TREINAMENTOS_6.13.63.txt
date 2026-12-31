@@ -1,0 +1,12 @@
+XCMG CONTROL 6.13.63 — Ações visíveis em todos os treinamentos
+
+Publicar esta versão no aplicativo existente. Nenhum SQL novo, desde que a migração TREINAMENTOS_6.13.61.sql já esteja aplicada.
+Na ficha do colaborador, Editar e Excluir ficam visíveis mesmo nos treinamentos não cadastrados, conforme permissões:
+- Editar: informa datas quando não há registro ou modifica as datas existentes.
+- Excluir em item com datas: elimina somente o registro individual, mantendo o histórico e a categoria.
+- Excluir em item sem datas: pede confirmação para desobrigar o treinamento para todos da mesma função; requer permissão de configuração.
+- Não se aplica, em item com registro: permite desobrigar a função preservando datas.
+- Tornar obrigatório: restabelece a exigência da função; itens sem datas tornam-se pendentes.
+Itens já não aplicáveis sem registro mantêm os botões Editar e Excluir desabilitados até a reativação. ASO continua com Abrir ASO.
+O catálogo, as colunas originais e as categorias adicionais permanecem no Excel, com N/A para a função desobrigada.
+Nenhum outro menu ou tabela foi alterado. Testes simulados realizados com sucesso; publicação e teste final no ambiente real ficam a cargo da implantação.

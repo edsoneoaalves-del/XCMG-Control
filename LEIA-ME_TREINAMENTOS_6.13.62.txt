@@ -1,0 +1,14 @@
+XCMG CONTROL 6.13.62 — Aplicabilidade dos treinamentos por função
+
+Publicar os arquivos desta versão no projeto existente. Não é necessário executar novo SQL se TREINAMENTOS_6.13.61.sql já foi executado.
+Na ficha de cada colaborador:
+- Inserir: registra datas de realização (se prevista no modelo) e vencimento.
+- Editar: modifica as datas do registro existente.
+- Excluir: exclui o registro individual, com confirmação e histórico; a categoria permanece no catálogo.
+- Não se aplica: desobriga o treinamento para todos os colaboradores da mesma função; exige confirmação e permissão de configuração.
+- Tornar obrigatório: reativa a exigência na função; sem vencimento registrado, o item fica pendente.
+O formulário de inserção/edição também contém as ações de aplicabilidade e, para registros existentes, exclusão.
+A marcação Não aplicável preserva os dados existentes, não afeta outras funções e não entra nos indicadores; no Excel, o farol fica N/A.
+ASO permanece integrado ao Exame Periódico. As 76 colunas originais e categorias adicionais do Excel são preservadas.
+Configurações por função e menus existentes permanecem disponíveis.
+Validação: testes simulados da edição/exclusão, cadastro, regras por função e exportação Excel executados com sucesso. Banco de produção não alterado.

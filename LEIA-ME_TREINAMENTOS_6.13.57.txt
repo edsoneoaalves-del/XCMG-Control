@@ -1,0 +1,3 @@
+XCMG CONTROL 6.13.57 — Data de realização visível
+
+Correção restrita ao formulário de Treinamentos. A data de realização aparece desde a abertura; fica habilitada e obrigatória quando um treinamento que possui realização é selecionado. CNH, formulário de saúde RAC e audiometria (categorias somente com vencimento no modelo oficial) mantêm a data de realização visível e desabilitada, com explicação. Nenhuma alteração no banco de dados. Se a migração 6.13.56 já foi aplicada, basta publicar esta versão.

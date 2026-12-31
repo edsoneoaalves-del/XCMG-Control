@@ -1,0 +1,28 @@
+XCMG CONTROL 6.13.56 — Controle de validade de treinamentos
+
+Instalação: com a migração 6.13.54 já aplicada, execute o arquivo
+TREINAMENTOS_6.13.56.sql no Supabase (SQL Editor). Após o resultado
+"OK - Treinamentos 6.13.56", publique este pacote no mesmo projeto e recarregue.
+Não execute novamente os SQLs antigos.
+
+Alterações restritas ao módulo Treinamentos:
+- Tela inicial: colaboradores ativos, três faróis, busca por nome/matrícula e função.
+- Ficha: somente treinamentos cadastrados e obrigatórios por função, mais ASO
+  integrado (somente consulta). Inclui inserir, editar e excluir.
+- Inserir: lista de categorias originais ainda não cadastradas, sem duplicidade.
+  Data de realização e vencimento são obrigatórias quando a categoria
+  possui realização na planilha; CNH e documentos que só possuem vencimento
+  mantêm o modelo oficial.
+- Registro de exclusão com confirmação, histórico, data e usuário responsável.
+  Usuário com a permissão existente de edição pode inserir, editar e excluir.
+  Excluído fica pendente se a categoria for obrigatória, e pode ser recadastrado.
+- Farol automático: vencimento hoje ou anterior (vermelho), de 1 a 90 dias
+  (amarelo), acima de 90 dias (verde). Configuração N/A é mantida.
+- Sem aba, campo ou botão de programação. Valores antigos de programação e
+  observação ficam preservados no banco enquanto o registro não for excluído.
+  O menu Exame Periódico continua exatamente como anteriormente.
+- Atualizações individuais e importação Excel; removida a seleção em lote
+  para simplificar a ficha.
+- Exportação integral preserva as 76 colunas e fórmulas do arquivo oficial.
+  Excluir de uma ficha zera os campos de datas do registro na exportação,
+  sem remover a coluna.

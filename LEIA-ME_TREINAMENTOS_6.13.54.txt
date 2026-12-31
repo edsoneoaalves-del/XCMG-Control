@@ -1,0 +1,48 @@
+XCMG CONTROL 6.13.54 — GESTÃO DE TREINAMENTOS
+
+ATUALIZAÇÃO (mesmo projeto e mesmo Supabase)
+1. Faça backup do projeto e do banco existente.
+2. Abra Supabase > SQL Editor > New query. Cole o conteúdo inteiro de
+   TREINAMENTOS_6.13.54.sql e clique em Run. Deve aparecer OK - Treinamentos 6.13.54.
+   Se houver erro, não publique antes de corrigir. A migração é transacional e não
+   altera tabelas existentes, apenas cria estruturas e RPCs de Treinamentos.
+3. Substitua os arquivos do projeto atual pelos desta versão e publique como de costume.
+4. Abra novamente o aplicativo e, se necessário, atualize a página/PWA.
+5. Administradores possuem acesso automático. Para demais usuários, habilite
+   as permissões específicas de Treinamentos no editor de Usuários.
+6. No menu Treinamentos > Por função, selecione a função e defina os cursos
+   obrigatórios ou não aplicáveis. Os demais ficam "A definir" até configurar.
+7. Para importar, escolha a planilha original. Confira a prévia de quantidade e
+   inconsistências antes de confirmar. A importação não cria colaboradores.
+   Matrícula e nome devem conferir; quando não há matrícula, exige nome exato
+   único no Efetivo Geral. Linhas sem vínculo, datas de 1900 e vazios são ignorados.
+   A importação não altera ASO, que é mantido no menu Exame Periódico.
+   Recomenda-se preencher as matrículas na planilha antes de importar.
+
+FUNCIONALIDADES
+- Controle geral por treinamento, por colaborador, por função e situação.
+- Vencido: vencimento hoje ou anterior, a vencer: 1–90 dias, vigente: 91+ dias.
+- Programados também são contados no indicador quando possuem data prevista,
+  independentemente do farol de validade.
+- Atualização individual ou em lote para um mesmo treinamento, com histórico.
+- Datas de vencimento são informadas conforme documento/certificado; não há
+  cálculo de validade fixo para cursos distintos sem regra fornecida.
+- Próximos vencimentos no Dashboard (para usuários com Dashboard e Treinamentos).
+- ASO é somente leitura no módulo Treinamentos e vem do cadastro Exame Periódico.
+- Exportação Excel geral com todos os colaboradores ativos, no modelo original:
+  76 colunas, cabeçalhos agrupados, fórmulas e formatação condicional.
+  Não inclui datas de programação/observações porque o modelo não possui essas
+  colunas. Não aplicável é sinalizado como N/A na coluna Farol.
+  O CPF é preenchido somente se existir no Efetivo e o usuário tiver permissão
+  de exportação. O arquivo-modelo publicado não contém nomes/CPFs originais.
+- O novo módulo exige conexão com Supabase; não grava dados em fila offline.
+- Histórico na interface: últimas 500 alterações (o banco mantém as demais).
+- A planilha original contém 32 nomes sem matrícula; revise vínculos antes de
+  importar os dados reais. Não foram importados registros automaticamente.
+
+VALIDAÇÃO LOCAL
+- Sintaxe JavaScript, estrutura do ZIP e leitura do modelo Excel verificadas.
+- Simulação do módulo com 54 colaboradores, status e exportação; XLSX exportado
+  foi reaberto e conferido (76 colunas, fórmulas e farol até a última linha).
+- Supabase real, autenticação real e layout em navegador não foram testados
+  nesta sessão. A migração deve ser executada no SQL Editor pelo administrador.

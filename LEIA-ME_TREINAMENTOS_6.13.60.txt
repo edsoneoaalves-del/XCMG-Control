@@ -1,0 +1,10 @@
+XCMG CONTROL 6.13.60 — Exportação Treinamentos
+
+Correção exclusivamente no módulo Treinamentos.
+- O Excel é gerado dos dados já carregados na sessão autorizada, sem uma segunda consulta ao Supabase e sem fetch de arquivo externo. Clique Atualizar antes de exportar se precisar sincronizar mudanças recentes.
+- Modelo vazio incorporado ao JavaScript, com 76 colunas originais e todas as categorias, cabeçalhos agrupados, fórmulas de Farol, filtros de visualização e linhas alternadas.
+- Padrão dos outros relatórios XCMG Control: título corporativo, cabeçalho verde, fonte Aptos, datas dd/mm/aaaa, rodapé, identificação do autor e congelamento de nomes/cabeçalhos.
+- A planilha identifica a data e hora da carga dos dados e é baixada como XCMG_Treinamentos_AAAA-MM-DD.xlsx.
+- Os faróis seguem a mesma regra do painel: vermelho até zero dias, amarelo de 1 a 90, verde acima de 90, e N/A quando configurado.
+- Não altera a estrutura do Supabase, dados nem outros menus.
+- Se o SQL da versão 6.13.56 já foi executado, basta publicar esta versão.

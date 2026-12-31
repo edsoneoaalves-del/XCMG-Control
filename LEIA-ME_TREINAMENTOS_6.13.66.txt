@@ -1,0 +1,11 @@
+XCMG CONTROL 6.13.66 — Ações simplificadas
+
+Publicar no mesmo projeto. Nenhum SQL novo, desde que TREINAMENTOS_6.13.64.sql já esteja aplicado.
+Na ficha do colaborador, somente Editar e Excluir aparecem como ações de treinamento. ASO continua com Abrir ASO.
+Ao clicar Excluir, o diálogo apresenta:
+- Excluir registro: remove exclusivamente as datas do colaborador, com histórico e confirmação. Disponível apenas para registro existente e usuário autorizado.
+- Excluir da função: marca como não aplicável todos os colaboradores daquela função, preserva as datas e apresenta N/A na exportação. Requer permissão de configuração e confirmação.
+As opções sem registro/permissão ou já desobrigadas são desabilitadas com explicação.
+Para reativar, vá a Treinamentos > Configurações, selecione a função e marque Obrigatório.
+O cabeçalho fixo, as datas, a exportação, os demais menus e o banco permanecem inalterados.
+Validação: testes simulados de ações, cancelamento, permissões, exclusão individual, exclusão da função e reativação concluídos. Publicar e conferir visualmente no navegador oficial.

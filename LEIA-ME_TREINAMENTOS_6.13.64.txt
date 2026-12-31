@@ -1,0 +1,9 @@
+XCMG CONTROL 6.13.64 — Data de realização dos documentos
+
+1. No Supabase SQL Editor, executar TREINAMENTOS_6.13.64.sql integralmente (requer migrações 6.13.54, 6.13.56 e 6.13.61).
+2. Publicar os arquivos desta versão no mesmo projeto existente.
+3. Atualizar a página e abrir um dos documentos: Formulário de saúde RAC, Exames Audiométricos ou CNH.
+A Data de realização deixa de estar bloqueada; pode ser cadastrada quando conhecida. Para esses três documentos, permanece opcional, preservando registros legados que contêm somente vencimento. Para treinamentos comuns, permanece obrigatória.
+O Excel preserva as 76 colunas originais. Ao final, após as categorias adicionais, contém 3 colunas de realização complementares para esses documentos. A importação aceita tanto o modelo anterior quanto o atualizado, sem eliminar datas já cadastradas quando as colunas complementares estiverem ausentes.
+ASO permanece integrado ao Exame Periódico. Nenhum outro menu nem registro anterior foi alterado.
+Testes simulados do formulário, gravação e exportação/importação passaram. A migração precisa ser aplicada e validada no Supabase real.

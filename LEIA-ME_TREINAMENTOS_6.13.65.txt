@@ -1,0 +1,11 @@
+XCMG CONTROL 6.13.65 — Cabeçalho travado e melhor aproveitamento da tela
+
+Publicar os arquivos desta versão no mesmo projeto. Não há novo SQL: manter a migração 6.13.64 já aplicada.
+Apenas Treinamentos mudou:
+- Título, botões Atualizar/Importar/Exportar, faróis, abas e filtros ficam fixos no painel; somente a relação de colaboradores, histórico, configurações ou ficha rola.
+- Cabeçalho das tabelas permanece fixo dentro da rolagem da lista no desktop (e na tabela histórica quando horizontal).
+- Indicadores, botões, linhas e filtros mais compactos, mantendo os dados e todos os comandos.
+- No celular, grade compacta e área inferior reservada à navegação; em telas muito baixas, o bloco de filtros pode rolar internamente sem mover o painel.
+- Ao trocar de aba ou de colaborador, a lista retorna ao início.
+As demais páginas, permissões, exportação e banco de dados não foram modificados.
+Validação: estrutura HTML e sintaxe JavaScript conferidas. A validação visual final depende da publicação e do navegador do usuário.

@@ -1,0 +1,3 @@
+XCMG CONTROL 6.13.58 — Todas as categorias na ficha
+
+A ficha de cada colaborador mostra as 25 categorias do modelo original, com ASO integrado, inclusive se não houver data cadastrada. Linhas não cadastradas têm ação Inserir; obrigatórias sem datas ficam pendentes e não aplicáveis continuam identificadas. Os filtros, edição, exclusão, histórico e Excel são preservados. Nenhuma alteração no Supabase nem nos outros menus. Se a migração 6.13.56 já está aplicada, publique apenas os arquivos desta versão.

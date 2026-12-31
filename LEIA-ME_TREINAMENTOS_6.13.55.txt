@@ -1,0 +1,19 @@
+XCMG CONTROL 6.13.55 — Treinamentos mais simples
+
+Atualização exclusivamente de interface do menu Treinamentos.
+Não execute SQL novamente se a versão 6.13.54 já está instalada.
+
+- Tela inicial: lista dos colaboradores ativos, com busca por nome/matrícula e função.
+- Ao escolher um colaborador, abre a ficha com todos os treinamentos, faróis
+  e ações de edição conforme as permissões existentes.
+- Indicadores: vigentes, a vencer, vencidos e programados. Clique para filtrar.
+- Programação em lote: selecione treinamentos, inclusive tipos distintos,
+  e aplique uma data sem modificar validade ou realização.
+- Atualização em lote continua disponível para um mesmo tipo de treinamento.
+- Histórico e configurações por função permanecem no módulo.
+- Importação e exportação geral preservadas; Excel com 76 colunas.
+- Nenhuma mudança de estrutura do Supabase, permissões ou demais menus.
+- Serviço worker atualizado para invalidar cache; recarregue a página após publicar.
+
+Instalação: faça backup, substitua os arquivos da versão 6.13.54 pelo pacote
+6.13.55 no mesmo projeto, publique e reabra o aplicativo.

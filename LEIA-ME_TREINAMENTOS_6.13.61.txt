@@ -1,0 +1,10 @@
+XCMG CONTROL 6.13.61 — Cadastro de novos treinamentos
+1. No SQL Editor do Supabase, executar integralmente TREINAMENTOS_6.13.61.sql (requer migrações 6.13.54 e 6.13.56 já aplicadas).
+2. Publicar os arquivos desta versão no mesmo projeto do aplicativo, sem criar um projeto novo.
+3. Atualizar a página. Em Treinamentos, abrir a ficha de um colaborador e clicar + Cadastrar novo treinamento.
+4. Informar nome, data de realização e data de vencimento; o farol é automático.
+O novo treinamento passa a aparecer no catálogo de todos os colaboradores, mas as datas são registradas apenas para a ficha selecionada. Para um treinamento existente, usar Inserir na linha correspondente.
+O cadastro de uma nova categoria exige as permissões de edição e configuração de Treinamentos (ou administrador). Editar/excluir registros existentes continua disponível conforme permissões.
+O Excel mantém as 76 colunas originais. Cada nova categoria gera um grupo ao final com Realização, Vencimento e Farol. A exportação usa os dados da sessão, sem consulta adicional.
+Nenhum outro menu foi alterado. Não substitui nem apaga os registros anteriores.
+Validação: JavaScript e exportação testados com dados simulados; a migração deve ser executada no Supabase para validação no ambiente real.
