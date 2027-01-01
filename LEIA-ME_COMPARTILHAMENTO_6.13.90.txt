@@ -1,0 +1,5 @@
+XCMG CONNECT — 6.13.90
+
+Prévia de compartilhamento (Open Graph): título, descrição e ícone oficiais, usando o mesmo domínio https://xcmg-control.vercel.app/. Não há novo SQL nem mudanças em autenticação, dados, permissões, lógica do aplicativo ou manifest.
+
+Publicar no mesmo projeto Vercel. Depois, abrir o WhatsApp, colar o link numa nova mensagem e aguardar a prévia antes de enviar. A exibição depende do WhatsApp e de seu cache; verificar se as prévias de links estão habilitadas. O link continua sendo um link web, não um instalador. Para instalar o app, o destinatário deve abrir o endereço e usar a opção de instalação/adicionar à tela inicial.
