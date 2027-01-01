@@ -8428,3 +8428,21 @@ html[data-theme="dark"] #dashboard .dashboard-sauda-copy p{color:#c1d5e8}
 #epi .epi-ident:has(#epiBuscar[hidden]){grid-template-columns:minmax(0,1fr)}
 #epi #epiNome[readonly]{cursor:default}
 @media(max-width:540px){#epi .epi-tabs button{flex:1 1 42%;white-space:normal;min-height:44px}#epi .epi-mine-card{padding:12px}}
+
+/* Dashboard 6.13.83 — saudação antes dos KPIs no celular.
+   O slot ocupa a altura dos indicadores, que continuam fixos ao chegar ao topo. */
+.dashboard-metrics-slot{display:none}
+@media(max-width:720px){
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard.dashboard-page{padding-top:10px!important}
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics{top:var(--dashboard-fixed-metrics-top,var(--dashboard-fixed-topbar-h))!important}
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics:not([data-dashboard-hidden]) + .dashboard-metrics-slot{display:block;height:var(--dashboard-fixed-metrics-h);margin:0 0 10px;pointer-events:none}
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics:not(.dashboard-kpis-parciais) #cardFaltaMaoObra{
+    grid-column:1/-1!important;height:54px!important;min-height:54px!important;
+    grid-template-columns:36px minmax(0,1fr)!important
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics:not(.dashboard-kpis-parciais) #cardFaltaMaoObra .metric-content{
+    display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics:not(.dashboard-kpis-parciais) #cardFaltaMaoObra .metric-content strong{margin:0 5px 0 0!important}
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics:not(.dashboard-kpis-parciais) #cardFaltaMaoObra .metric-content span{white-space:normal!important;line-height:1.15!important}
+}

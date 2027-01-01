@@ -1,0 +1,12 @@
+XCMG CONTROL 6.13.82 — formulário individual de EPI mais compacto.
+
+- Oculta completamente a caixa de destinatários e o botão Atualizar para
+  colaboradores com acesso individual. Não consulta os nomes dos responsáveis
+  no formulário individual.
+- O envio continua usando a seleção de responsáveis configurada no banco.
+  Caso não exista responsável habilitado, a mensagem do servidor informa
+  o problema diretamente na solicitação.
+- Liderança com acesso autorizado conserva o quadro; administradores
+  conservam a edição dos responsáveis.
+- Não há SQL novo. Mantém a migração 6.13.81 já aplicada, a lista individual
+  e as demais funcionalidades. Publique no mesmo projeto e atualize o app.

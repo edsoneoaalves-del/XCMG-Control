@@ -1,0 +1,10 @@
+XCMG CONTROL 6.13.83 — saudação no topo em celulares.
+
+A saudação do colaborador aparece abaixo do cabeçalho e acima dos indicadores.
+Ao rolar, a saudação sai da tela normalmente, enquanto os indicadores acompanham
+o deslocamento e permanecem fixos abaixo do cabeçalho quando o alcançam.
+Quando os sete indicadores estão autorizados, o último (falta de mão de obra)
+preenche a linha inteira e tem altura reduzida, aproveitando o espaço vazio.
+Perfis parciais continuam exibindo somente seus indicadores autorizados.
+Desktop, liderança, permissões, banco e fluxo de EPI permanecem inalterados.
+Não há SQL novo. Publique no mesmo projeto e atualize o aplicativo.

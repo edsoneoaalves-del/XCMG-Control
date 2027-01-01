@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.81">
+  <link rel="stylesheet" href="css/style.css?v=6.13.83">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -134,6 +134,8 @@
         <article data-dash-perm="dashboard_faltas" data-dashboard-hidden class="metric metric-yellow"><div class="metric-icon">!</div><div class="metric-content"><span>Faltas</span><strong id="kpiFaltas">0</strong><small>colaboradores</small></div><div class="metric-footer">Justificadas e não justificadas <b>ⓘ</b></div></article>
         <article data-dash-perm="dashboard_falta_mao_obra" data-dashboard-hidden class="metric metric-red metric-workforce" id="cardFaltaMaoObra" role="button" tabindex="0" title="Abrir posições sem profissional no Homem × Frota"><div class="metric-icon">👷</div><div class="metric-content"><span>Falta de mão de obra</span><strong id="kpiFaltaMaoObra">0</strong><small>posições</small></div><div class="metric-footer">Somente Homem × Frota <b>ⓘ</b></div></article>
       </div>
+
+      <div id="dashboardMetricsSlot" class="dashboard-metrics-slot" aria-hidden="true"></div>
 
       <div class="dashboard-main-grid dashboard-executive-grid" data-dash-group="main" data-dashboard-hidden>
         <div class="dashboard-left-stack" data-dash-group="left" data-dashboard-hidden>
@@ -803,7 +805,7 @@
         <div id="epiSolicitar" hidden>
           <h2>Solicitar EPI</h2>
           <p id="epiInstrucoes" class="section-subtitle">Busque o colaborador e escolha os itens necessários.</p>
-          <div class="epi-destino" aria-live="polite">
+          <div id="epiDestinoBox" class="epi-destino" aria-live="polite" hidden>
             <div><span>Enviado automaticamente para</span><strong id="epiDestinoNomes">Consultando responsáveis...</strong></div>
             <div class="epi-destino-acoes"><button type="button" class="secondary" id="epiDestinoAtualizar">Atualizar</button><button type="button" class="primary" id="epiRespEditar" hidden>Alterar responsáveis</button></div>
           </div>
@@ -936,7 +938,7 @@
 <script src="js/epi-zip.bundle.js"></script>
 <script src="js/treinamentos-catalogo.js?v=6.13.54"></script>
 <script src="js/treinamentos.js?v=6.13.66"></script>
-<script src="js/app.js?v=6.13.81"></script>
+<script src="js/app.js?v=6.13.83"></script>
 
 <script>
 (function(){

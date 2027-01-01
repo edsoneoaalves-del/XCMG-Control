@@ -3702,6 +3702,24 @@ function agendarMobileDashboardSummary(){
 window.addEventListener('scroll',agendarMobileDashboardSummary,{passive:true});
 window.addEventListener('resize',agendarMobileDashboardSummary,{passive:true});
 
+// O espaço das métricas fica no fluxo após a saudação. A posição fixa acompanha
+// esse espaço até encontrar o cabeçalho, mantendo o comportamento no Safari/PWA.
+function atualizarPosicaoMetricasMobile(){
+  const body=document.body;
+  if(!body.classList.contains('dashboard-fixed-mobile')||!body.classList.contains('dashboard-greeting-first')||!$('dashboard')?.classList.contains('active'))return;
+  const slot=$('dashboardMetricsSlot'),topbar=document.querySelector('.topbar');
+  const metrics=document.querySelector('#dashboard .metrics');
+  if(!slot||!topbar||!metrics||metrics.hasAttribute('data-dashboard-hidden'))return;
+  const top=Math.max(Math.ceil(topbar.getBoundingClientRect().bottom),Math.ceil(slot.getBoundingClientRect().top));
+  body.style.setProperty('--dashboard-fixed-metrics-top',top+'px');
+}
+let posicaoMetricasRaf=0;
+function agendarPosicaoMetricasMobile(){
+  if(posicaoMetricasRaf)return;
+  posicaoMetricasRaf=requestAnimationFrame(()=>{posicaoMetricasRaf=0;atualizarPosicaoMetricasMobile()});
+}
+window.addEventListener('scroll',agendarPosicaoMetricasMobile,{passive:true});
+
 function atualizarStickyMobileDashboard(){
   const mobile=window.matchMedia('(max-width:720px)').matches;
   const dashboardAtivo=document.getElementById('dashboard')?.classList.contains('active');
@@ -3722,6 +3740,10 @@ function atualizarStickyMobileDashboard(){
   // ao viewport e o espaço ocupado é compensado no fluxo da página.
   document.body.classList.remove('dashboard-sticky-mobile','dashboard-sticky-compact');
   document.body.classList.toggle('dashboard-fixed-mobile',ativo);
+  const saudacao=$('dashboardSaudacao');
+  const saudacaoPrimeiro=!!(ativo&&saudacao&&!saudacao.hidden&&usuarioAtual&&!usuarioAtual.administrador&&acessoColaboradorIndividual(usuarioAtual)&&temPermissao('dashboard_ver'));
+  document.body.classList.toggle('dashboard-greeting-first',saudacaoPrimeiro);
+  if(!saudacaoPrimeiro)document.body.style.removeProperty('--dashboard-fixed-metrics-top');
 
   const registrosAtivo=!!(mobile&&registrosPaginaAtiva);
   document.body.classList.toggle('records-fixed-mobile',registrosAtivo);
@@ -3753,6 +3775,7 @@ function atualizarStickyMobileDashboard(){
       const h=Math.ceil(metrics.getBoundingClientRect().height);
       document.body.style.setProperty('--dashboard-fixed-metrics-h',`${h}px`);
     }
+    atualizarPosicaoMetricasMobile();
   });
 }
 let stickyMobileRaf=0;
@@ -3761,6 +3784,11 @@ function agendarStickyMobileDashboard(){
   stickyMobileRaf=requestAnimationFrame(()=>{stickyMobileRaf=0;atualizarStickyMobileDashboard()});
 }
 window.addEventListener('resize',agendarStickyMobileDashboard,{passive:true});
+// Alterações de fonte, orientação, recados ou permissões podem mudar as alturas.
+if(typeof ResizeObserver==='function'){
+  const layoutObserver=new ResizeObserver(()=>{if(document.body.classList.contains('dashboard-greeting-first'))agendarStickyMobileDashboard()});
+  for(const el of [document.querySelector('.topbar'),$('dashboardSaudacao'),$('recDashboardAlert'),document.querySelector('#dashboard .metrics')])if(el)layoutObserver.observe(el);
+}
 window.addEventListener('orientationchange',()=>setTimeout(atualizarStickyMobileDashboard,120),{passive:true});
 $('btnEscalaAnterior')?.addEventListener('click',()=>moverMesEscala(-1));$('btnEscalaProximo')?.addEventListener('click',()=>moverMesEscala(1));$('btnEscalaHoje')?.addEventListener('click',irHojeEscala);$('btnEscalaPDF')?.addEventListener('click',abrirEscalaPDF);$('filtroTurmaEscala')?.addEventListener('change',renderizarEscala);$('escalaCalendario')?.addEventListener('click',e=>{const dia=e.target.closest('.schedule-day');if(dia)atualizarResumoEscala(dia.dataset.date)});
 const cardFaltaMaoObra=$('cardFaltaMaoObra');if(cardFaltaMaoObra){const abrirFaltaMaoObra=()=>{if(!podeVerDashboardItem('dashboard_falta_mao_obra')||!temPermissao('homem_frota_ver'))return;abrirPagina('homemfrota');if($('hfFiltroStatus'))$('hfFiltroStatus').value='PENDENTE';renderizarHomemFrota();};cardFaltaMaoObra.addEventListener('click',abrirFaltaMaoObra);cardFaltaMaoObra.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirFaltaMaoObra();}});}
@@ -4226,10 +4254,11 @@ function clearPerson(){
 }
 function syncIdentity(){
   const individual=isIndividual();
+  $('epiDestinoBox').hidden=individual||!allowed('Solicitar');
   $('epiNome').readOnly=individual;$('epiBuscar').hidden=individual;
   $('epiInstrucoes').textContent=individual?'Escolha os EPIs necessários. Seus dados são preenchidos automaticamente.':'Busque o colaborador e escolha os itens necessários.';
 }
-function syncSend(){ $('epiEnviar').disabled=sending||!recipientsText(destNames)||(isIndividual()&&!person) }
+function syncSend(){ $('epiEnviar').disabled=sending||(isIndividual()?!person:!recipientsText(destNames)) }
 function resetRequest(){clearPerson();$('epiForm').reset();$('epiItens').replaceChildren();addItem();sendKey=null;syncIdentity();syncSend()}
 async function loadMe(){
   if(!isIndividual()||!allowed('Solicitar'))return;
@@ -4274,7 +4303,7 @@ function reconcile(){
 function selectTab(k){
   if(!allowed(k))return;if(k!=='Solicitar')closeResponsible();tab=k;reconcile();
   for(const x of Object.keys(perms)){$('epiTab'+x).classList.toggle('primary',x===k);$('epiTab'+x).classList.toggle('secondary',x!==k);$('epiTab'+x).setAttribute('aria-pressed',String(x===k))}
-  if(k==='Receber')loadQueue();else if(k==='Minhas')loadMine();else {loadCatalog();if(k==='Solicitar'){loadRecipients();if(isIndividual())loadMe()}}
+  if(k==='Receber')loadQueue();else if(k==='Minhas')loadMine();else {loadCatalog();if(k==='Solicitar'){if(isIndividual())loadMe();else loadRecipients()}}
 }
 function fillSelect(s){
   const current=s.value;s.replaceChildren(opt('','Selecione o EPI'));
@@ -4349,7 +4378,7 @@ async function saveResponsible(){
 }
 function recipientsText(data){return Array.isArray(data)?data.filter(x=>typeof x==='string'&&x.trim()).join(' • '):''}
 async function loadRecipients(){
-  if(!allowed('Solicitar'))return;
+  if(!allowed('Solicitar')||isIndividual())return;
   const t=token,seq=++destSeq;destNames=null;$('epiEnviar').disabled=true;$('epiDestinoAtualizar').disabled=true;msg('epiDestinoNomes','Consultando responsáveis...');
   try{
     const data=await rpc('destinatarios');
@@ -4400,7 +4429,7 @@ function onNameInput(){
 }
 async function submit(e){
   e.preventDefault();if(sending||!allowed('Solicitar'))return;
-  if(!recipientsText(destNames)){msg('epiMsg','Consulte os responsáveis antes de enviar.');return}
+  if(!isIndividual()&&!recipientsText(destNames)){msg('epiMsg','Consulte os responsáveis antes de enviar.');return}
   if(!person||$('epiNome').value.trim()!==String(person.nome).trim()||$('epiMatricula').value.trim()!==String(person.matricula).trim()){msg('epiMsg',isIndividual()?'Seu cadastro ainda não foi carregado. Atualize a página.':'Busque o nome e selecione o colaborador antes de enviar.');return}
   const rows=[...$('epiItens').children];
   if(rows.some(r=>photoStates.get(r)?.busy)){msg('epiMsg','Aguarde o processamento das fotos.');return}
