@@ -43,7 +43,7 @@ main{min-width:0;padding:24px 28px 0;display:flex;min-height:100vh;flex-directio
 @media(max-width:720px){.topbar-actions{display:grid;grid-template-columns:1fr auto;width:100%;align-items:center}.topbar-actions .cloud-account{grid-column:1/-1}.topbar-user{display:grid!important;min-width:0}.topbar-logout{display:inline-flex!important}.sidebar .logged-user,.sidebar .logout-button{display:none!important}}
 
 /* ============================================================
-   XCMG CONTROL 6.0 — INTERFACE EXECUTIVA CLARA
+   XCMG CONNECT 6.0 — INTERFACE EXECUTIVA CLARA
    Identidade própria para gestão de pessoas, distinta do Report.
    ============================================================ */
 :root{
@@ -111,7 +111,7 @@ input:focus,select:focus,textarea:focus{border-color:#4b8deb;box-shadow:0 0 0 3p
 @media(max-width:720px){.app-shell{display:block}.sidebar{background:#152238;border-bottom:0;box-shadow:0 5px 18px rgba(15,28,48,.18)}main{padding:0}.topbar{position:relative;padding:16px;display:grid}.page{padding:16px}.metrics{grid-template-columns:repeat(2,1fr)}.metric{min-height:118px}.dashboard-main-grid{grid-template-columns:1fr}.current-panel{height:auto;min-height:430px}.current-row{grid-template-columns:1fr}.topbar-actions{grid-template-columns:1fr auto}.cloud-account{border-right:0;border-bottom:1px solid #e1e7ef;padding:0 0 8px}.app-footer{margin:0 16px}}
 
 /* ============================================================
-   XCMG CONTROL 6.0.2 — TEMA ESCURO PADRÃO + ALTERNÂNCIA
+   XCMG CONNECT 6.0.2 — TEMA ESCURO PADRÃO + ALTERNÂNCIA
    ============================================================ */
 .theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 11px;border-radius:10px;font-weight:700;font-size:.76rem;white-space:nowrap;cursor:pointer;transition:.18s ease}
 .theme-icon{font-size:1rem;line-height:1}.theme-label{line-height:1}
@@ -6849,7 +6849,7 @@ body.user-editor-open{overflow:hidden}
   #dashboard #cardFaltaMaoObra .metric-content strong{font-size:1.15rem!important}
 }
 
-/* XCMG Control — Efetivo mobile executivo (desktop preservado) */
+/* XCMG CONNECT — Efetivo mobile executivo (desktop preservado) */
 @media(max-width:720px){
  #colaboradores{padding:8px 10px 90px!important}
  #colaboradores>.panel{padding:12px!important;border-radius:17px!important}
@@ -7016,7 +7016,7 @@ body.user-editor-open{overflow:hidden}
  #homemfrota .hf-heading-actions #btnAbrirImportacaoHF,#homemfrota .hf-heading-actions #btnExportarHF,#homemfrota.hf-show-more .hf-heading-actions #btnAbrirImportacaoHF,#homemfrota.hf-show-more .hf-heading-actions #btnExportarHF{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;width:auto!important;min-height:34px!important;padding:6px 9px!important;font-size:11px!important;border-radius:8px!important}
 }
 
-/* XCMG Control — Férias executivo compacto, somente celular (v5.2) */
+/* XCMG CONNECT — Férias executivo compacto, somente celular (v5.2) */
 @media (max-width:900px){
  #ferias .vacation-management-table tr.vacation-main-row{
   grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
@@ -7949,7 +7949,7 @@ html[data-theme="dark"] #dashboard .dashboard-exame-person .dashboard-exame-aler
 #epi .epi-card>small{display:block;margin-top:6px}
 @media(max-width:420px){#epi .epi-card{padding:10px}#epi .epi-summary button{padding:9px 10px}}
 
-/* v6.13.43 — Histórico EPI em planilha, padrão corporativo XCMG Control */
+/* v6.13.43 — Histórico EPI em planilha, padrão corporativo XCMG CONNECT */
 #epi .epi-history-count{margin:8px 0;color:var(--muted);font-size:.82rem}
 #epi .epi-history-wrap{max-width:100%;min-width:0;overflow-x:auto;border:1px solid var(--border,#41607888);border-radius:10px}
 #epi .epi-history-table{border-collapse:collapse;width:100%;min-width:1120px;font-size:.78rem;text-align:left}

@@ -1,0 +1,8 @@
+XCMG CONNECT — versão 6.13.89
+Conectando pessoas, processos e operações.
+
+Mudança de marca: login, menu, nome da aba, nome de instalação PWA, ícones, mensagens, relatórios e modelos de treinamento. O tema e layout existentes foram preservados.
+
+Publique os arquivos no MESMO repositório GitHub e projeto Vercel, mantendo o endereço atual. Não há SQL novo; tabelas, funções, permissões, usuários, sessões, dados, configurações e chaves locais continuam compatíveis. O nome antigo padrão é convertido no aplicativo sem gravação automática no banco. Para persistir o nome nas configurações, o administrador pode salvar o campo Nome do sistema.
+
+O nome e ícone de atalhos já instalados dependem do navegador/SO; após atualizar, se continuarem antigos, remova apenas o atalho da tela inicial e adicione o aplicativo novamente pelo mesmo endereço.

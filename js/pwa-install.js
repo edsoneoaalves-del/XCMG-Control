@@ -1,4 +1,4 @@
-/* XCMG Control — instalação PWA no Android e iOS, sem interromper o acesso. */
+/* XCMG CONNECT — instalação PWA no Android e iOS, sem interromper o acesso. */
 (function(){
   'use strict';
   const $=id=>document.getElementById(id);
@@ -44,7 +44,7 @@
   }
   function promotion(){
     if(!eligible()||!mobile||dismissed||attempted||busy||!banner.hidden)return;
-    attempted=true;title.textContent='Instale o XCMG CONTROL';
+    attempted=true;title.textContent='Instale o XCMG CONNECT';
     text.textContent='Adicione o aplicativo à tela inicial do seu celular para acessar com mais facilidade.';
     steps.hidden=true;steps.replaceChildren();action.hidden=false;
     action.textContent='Instalar aplicativo';later.textContent='Agora não';banner.hidden=false;
@@ -66,7 +66,7 @@
       'Abra este endereço no Chrome.',
       'Toque no menu de três pontos (⋮).',
       'Escolha Instalar app ou Adicionar à tela inicial. Se necessário, escolha Instalar.',
-      'Confirme para criar o ícone do XCMG CONTROL na tela inicial.'
+      'Confirme para criar o ícone do XCMG CONNECT na tela inicial.'
     ];
     steps.replaceChildren(...items.map(item=>{const li=document.createElement('li');li.textContent=item;return li;}));
     steps.hidden=false;action.hidden=true;later.textContent='Entendi';banner.hidden=false;

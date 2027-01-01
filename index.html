@@ -10,13 +10,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#061625">
-  <meta name="description" content="Sistema Integrado de Gestão Operacional">
-  <title>XCMG Control – Turma D</title>
-  <link rel="icon" href="icons/icon-192-v61079.png">
-  <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
+  <meta name="description" content="XCMG CONNECT – Gestão Operacional | Turma D">
+  <title>XCMG CONNECT – Turma D</title>
+  <link rel="icon" href="icons/icon-192-connect.png">
+  <link rel="apple-touch-icon" href="icons/icon-192-connect.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.88">
+  <link rel="stylesheet" href="css/style.css?v=6.13.89">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -42,18 +42,18 @@
 </style></head>
 <body>
 <div id="loginScreen" class="login-screen login-corporate">
-  <section class="login-hero" aria-label="XCMG Control">
+  <section class="login-hero" aria-label="XCMG CONNECT">
     <div class="login-hero-overlay"></div>
     <div class="login-hero-content">
-      <img class="login-hero-logo3d" src="logo-3d.png" alt="XCMG Control">
-      <div class="login-system-name">Sistema de Gestão de Pessoas e Equipamentos</div>
-      <h2>Pessoas em movimento<br><span>por grandes resultados</span></h2>
+      <img class="login-hero-logo3d" src="logo-connect.png" alt="XCMG CONNECT">
+      <div class="login-system-name">Gestão Operacional | Turma D</div>
+      <h2>Conectando pessoas,<br><span>processos e operações.</span></h2>
       <div class="login-hero-footer"><span>Deus é fiel e justo.</span></div>
     </div>
   </section>
   <div class="login-card">
-    <img class="login-card-logo3d" src="logo-3d.png" alt="XCMG Control">
-    <small class="login-product-name">Sistema de Gestão de Pessoas e Equipamentos</small>
+    <img class="login-card-logo3d" src="logo-connect.png" alt="XCMG CONNECT">
+    <small class="login-product-name">Gestão Operacional | Turma D</small>
     <h1>Bem-vindo!</h1><p>Faça seu login para acessar o sistema.</p>
     <label><span>Usuário</span><input id="loginUsuario" autocomplete="username" placeholder="Digite seu usuário"></label>
     <label><span>Senha</span><div class="password-field"><input id="loginSenha" type="password" autocomplete="current-password" placeholder="Digite sua senha"><button id="btnVerSenhaLogin" type="button" class="password-toggle" aria-label="Mostrar senha" title="Mostrar senha">👁</button></div></label>
@@ -65,7 +65,7 @@
 <div id="appShell" class="app-shell">
   <aside class="sidebar">
     <div class="brand-block">
-      <img class="sidebar-brand-logo3d" src="logo-3d.png" alt="XCMG Control">
+      <img class="sidebar-brand-logo3d" src="logo-connect.png" alt="XCMG CONNECT">
       <div class="team-badge" id="teamBadge">Turma D</div>
       <div class="developer">Desenvolvedor: <span id="developerSidebar">Edson Alves</span></div>
     </div>
@@ -865,7 +865,7 @@
     <section id="recados" class="page"><article class="panel"><h2>Recados</h2><div class="rec-actions"><button type="button" class="primary" id="recNovo">+ Novo recado</button><button class="secondary" id="recRecebidos">Recebidos</button><button class="secondary" id="recEnviados">Enviados</button><button class="secondary" id="recAtualizar">Atualizar</button></div><p id="recStatus" role="status"></p><form id="recForm" hidden><fieldset class="rec-dest-field"><legend>Destinatários</legend><div id="recDestCount" role="status" aria-live="polite">0 selecionados</div><label class="rec-choice rec-all"><input type="checkbox" id="recTodos"> <span>Todos os usuários autorizados</span></label><div id="recDest" class="rec-dest-list"></div></fieldset><label>Assunto<input id="recAssunto" maxlength="150" required></label><label>Mensagem<textarea id="recMensagem" maxlength="10000" required></textarea></label><label>Anexo opcional (até 2 MB)<input id="recArquivo" type="file"></label><div class="rec-actions"><button type="submit" class="primary" id="recEnviar" disabled>Enviar recado</button><button type="button" class="secondary" id="recCancelar">Cancelar</button></div></form><div id="recLista"></div></article></section>
     <section id="configuracoes" class="page">
       <article class="panel"><h2>Configurações</h2><p class="section-subtitle">Informações gerais usadas nos cálculos e mensagens.</p>
-        <div class="form-grid"><label><span>Nome da turma</span><input id="turma" value="Turma D"></label><label><span>Efetivo total</span><input id="efetivoTotal" type="number" min="0" value="0" readonly title="Atualizado automaticamente pela planilha de colaboradores"><small class="field-help">Atualizado automaticamente pela planilha de colaboradores.</small></label><label><span>Nome do sistema</span><input id="nomeSistema" value="XCMG Control"></label><label><span>Desenvolvedor</span><input id="desenvolvedor" value="Edson de Oliveira Alves"></label><label><span>Símbolos na mensagem do WhatsApp</span><select id="estiloSimbolos"><option value="completo">Emojis completos</option><option value="simples">Símbolos simples</option><option value="nenhum">Sem símbolos</option></select></label></div>
+        <div class="form-grid"><label><span>Nome da turma</span><input id="turma" value="Turma D"></label><label><span>Efetivo total</span><input id="efetivoTotal" type="number" min="0" value="0" readonly title="Atualizado automaticamente pela planilha de colaboradores"><small class="field-help">Atualizado automaticamente pela planilha de colaboradores.</small></label><label><span>Nome do sistema</span><input id="nomeSistema" value="XCMG CONNECT"></label><label><span>Desenvolvedor</span><input id="desenvolvedor" value="Edson de Oliveira Alves"></label><label><span>Símbolos na mensagem do WhatsApp</span><select id="estiloSimbolos"><option value="completo">Emojis completos</option><option value="simples">Símbolos simples</option><option value="nenhum">Sem símbolos</option></select></label></div>
         <div class="actions"><button id="btnSalvarConfig" class="primary">Salvar configurações</button><button id="btnExportar" class="secondary">Exportar backup</button><label class="file-button secondary">Importar backup<input id="arquivoBackup" type="file" accept="application/json"></label></div><div id="statusConfig" class="status"></div>
       </article>
       <article id="gestaoCategoriasRH" class="panel admin-category-panel hidden">
@@ -928,8 +928,8 @@
 </dialog>
 <aside id="pwaInstallBanner" class="pwa-install-banner" role="region" aria-labelledby="pwaInstallTitle" hidden>
   <div class="pwa-install-heading">
-    <img src="icons/icon-192-v61079.png" width="48" height="48" alt="">
-    <div><h2 id="pwaInstallTitle">Instale o XCMG CONTROL</h2><p id="pwaInstallText" aria-live="polite">Adicione o aplicativo à tela inicial para acessar com mais facilidade.</p></div>
+    <img src="icons/icon-192-connect.png" width="48" height="48" alt="">
+    <div><h2 id="pwaInstallTitle">Instale o XCMG CONNECT</h2><p id="pwaInstallText" aria-live="polite">Adicione o aplicativo à tela inicial para acessar com mais facilidade.</p></div>
   </div>
   <ol id="pwaInstallSteps" hidden></ol>
   <div class="pwa-install-actions">
@@ -937,7 +937,7 @@
     <button id="pwaInstallLater" type="button">Agora não</button>
   </div>
 </aside>
-<script src="js/pwa-install.js?v=6.13.54"></script>
+<script src="js/pwa-install.js?v=6.13.89"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -946,8 +946,8 @@
 <script src="js/ferias-planejamento.js?v=6.13.54"></script>
 <script src="js/epi-zip.bundle.js"></script>
 <script src="js/treinamentos-catalogo.js?v=6.13.54"></script>
-<script src="js/treinamentos.js?v=6.13.66"></script>
-<script src="js/app.js?v=6.13.88"></script>
+<script src="js/treinamentos.js?v=6.13.89"></script>
+<script src="js/app.js?v=6.13.89"></script>
 
 <script>
 (function(){
