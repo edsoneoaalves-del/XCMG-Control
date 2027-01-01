@@ -1,0 +1,11 @@
+XCMG CONTROL 6.13.72 — Liderança e Colaboradores
+
+- Menu Usuários dividido em duas abas; Liderança é a aba inicial.
+- Liderança reúne contas manuais (administradores, RH e perfis personalizados, inclusive inativos).
+- Colaboradores reúne contas geradas pelo efetivo, identificadas pelo marcador individual já existente, mesmo se suas permissões forem ajustadas ou a conta estiver inativa.
+- Contadores por aba, pesquisa por nome/login/matrícula dentro do grupo e indicadores gerais preservados.
+- Novo usuário na Liderança; geração e senhas dos colaboradores na aba Colaboradores, com as mesmas restrições administrativas.
+- Não altera dados, credenciais, permissões, vínculos ou lógica de geração dos acessos.
+
+Atualização: publique o conteúdo desta versão no mesmo projeto existente e recarregue com Ctrl+F5. No celular, feche e reabra o aplicativo.
+Não há SQL novo para esta versão. Os SQL anteriores continuam no pacote para histórico; não há necessidade de executá-los novamente se a versão anterior já funciona.

@@ -1,0 +1,26 @@
+XCMG CONTROL 6.13.81 — solicitações individuais de EPI
+
+1. No SQL Editor do projeto Supabase atual, execute INTEGRALMENTE o novo
+   arquivo EPI_6.13.81_INDIVIDUAL.sql (uma vez, ou reaplique se precisar).
+   Pré-requisitos: migrações de EPI até 6.13.48 e usuários até 6.13.78.
+2. Publique o conteúdo deste ZIP no mesmo projeto de hospedagem. Atualize
+   a página com Ctrl+F5; no celular, feche e reabra o aplicativo.
+3. Entre com uma conta de colaborador com permissão Solicitar EPI.
+   Nome, matrícula e função vêm do vínculo validado no servidor.
+   A aba Minhas solicitações mostra somente os pedidos desse colaborador,
+   incluindo pedidos antigos pelo ID estável do Efetivo Geral.
+   Após envio, abre Minhas solicitações com o protocolo.
+4. As etapas, os registros de atendimento, as fotos e a exportação do TST
+   foram preservados. Liderança autorizada mantém a pesquisa por nome e
+   atendimento geral. Permissões adicionais concedidas explicitamente
+   continuam valendo.
+5. O indicador de novidades é atualizado a cada 30 segundos enquanto o
+   aplicativo está aberto e conectado. Não é notificação push do celular.
+   Ao abrir Minhas solicitações, as novidades consultadas são marcadas
+   como vistas. Pedidos sem auditoria antiga não ganham datas inventadas.
+
+Segurança: a autorização é verificada por sessão no banco. A busca por
+nome/matrícula de conta vinculada é limitada ao próprio cadastro, inclusive
+para clientes antigos. O envio existente usa essa busca validada. A lista
+individual usa exclusivamente o ID do vínculo, sem aceitar matrícula/ID
+enviados pelo navegador. Não altera senhas, permissões ou registros de EPI.

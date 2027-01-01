@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.71">
+  <link rel="stylesheet" href="css/style.css?v=6.13.81">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -118,6 +118,12 @@
     <button id="pwaInstallInline" class="pwa-install-link" type="button" hidden>⇩ Instalar aplicativo</button>
 
     <section id="dashboard" class="page active dashboard-page">
+      <div id="dashboardSaudacao" class="dashboard-sauda-colaborador" hidden>
+        <div class="dashboard-sauda-copy">
+          <h2 id="dashboardSaudacaoNome"></h2>
+          <p>Você é muito importante para a nossa Turma D. Seu trabalho faz a diferença!</p>
+        </div>
+      </div>
       <button type="button" data-dash-perm="dashboard_recados" data-dashboard-hidden id="recDashboardAlert" class="rec-dashboard-alert" hidden><span aria-hidden="true">✉</span><span id="recDashboardText" role="status" aria-live="polite"></span><span aria-hidden="true">›</span></button>
       <div class="metrics" data-dash-group="metrics" data-dashboard-hidden>
         <article data-dash-perm="dashboard_efetivo" data-dashboard-hidden class="metric metric-blue"><div class="metric-icon">👥</div><div class="metric-content"><span>Efetivo</span><strong id="kpiEfetivo">0</strong><small>colaboradores</small></div><div class="metric-footer">Base atualizada pela planilha de colaboradores <b>ⓘ</b></div></article>
@@ -574,11 +580,11 @@
 
     <section id="usuarios" class="page"><dialog id="colabAcessosDialog" class="colab-acessos-dialog" aria-labelledby="colabAcessosTitulo">
  <header><h2 id="colabAcessosTitulo">Gerar usuários pelo efetivo</h2><button id="colabAcessosFechar" class="secondary" type="button">Fechar</button></header>
- <p>Login igual à matrícula. Senhas individuais geradas automaticamente; contas existentes não serão alteradas.</p>
- <details open><summary>Perfil Colaborador — revisar permissões</summary><p id="colabAcessosOrigem"></p><div id="colabAcessosPerms" class="colab-acessos-perms"></div></details>
+ <p>Login igual à matrícula. Novas senhas com 10 caracteres, no padrão TD@ + 7 caracteres aleatórios. Contas existentes não serão alteradas.</p>
+ <details open><summary>Perfil geral dos colaboradores</summary><p id="colabAcessosOrigem"></p><div id="colabAcessosPerms" class="colab-acessos-perms"></div></details>
  <div class="colab-acessos-tools"><input id="colabAcessosBusca" placeholder="Buscar nome ou matrícula" aria-label="Buscar colaborador"><button type="button" id="colabAcessosTodos" class="secondary">Selecionar todos pendentes</button><button type="button" id="colabAcessosNenhum" class="secondary">Limpar seleção</button></div>
  <p id="colabAcessosTotal"></p><div id="colabAcessosLista"></div>
- <label class="colab-acessos-confirm"><input type="checkbox" id="colabAcessosConfirmar"> Confirmo as permissões selecionadas.</label>
+ <label class="colab-acessos-confirm"><input type="checkbox" id="colabAcessosConfirmar"> Confirmo o perfil geral de acesso.</label>
  <button type="button" id="colabAcessosGerar" class="success" disabled>Gerar acessos selecionados</button><p id="colabAcessosStatus" role="status" aria-live="polite"></p>
  <section id="colabAcessosResultados" hidden><h3>Acessos gerados</h3><p>Copie e envie individualmente. Você poderá consultar as senhas iniciais posteriormente em Senhas dos colaboradores.</p><div id="colabAcessosCredenciais"></div></section>
  </dialog>
@@ -586,16 +592,28 @@
   <header><h2 id="colabSenhaTitulo">Senhas dos colaboradores</h2><button id="colabSenhaFechar" class="secondary" type="button">Fechar</button></header>
   <p>Exclusivo para administradores. Consulte e copie a senha inicial individualmente. A redefinição invalida o acesso anterior.</p>
   <div class="colab-acessos-tools"><input id="colabSenhaBusca" placeholder="Buscar nome ou matrícula" aria-label="Buscar nome ou matrícula" autocomplete="off"><button id="colabSenhaAtualizar" class="secondary" type="button">Atualizar</button></div>
+  <div class="colab-senha-resumo">
+    <div class="colab-senha-contagem"><small>Disponíveis</small><strong id="colabSenhaDisponiveis">—</strong></div>
+    <div class="colab-senha-contagem"><small>Pendentes</small><strong id="colabSenhaPendentes">—</strong></div>
+    <button id="colabSenhaGerarPendentes" class="success" type="button" disabled>Gerar senhas pendentes</button>
+  </div>
   <p id="colabSenhaStatus" role="status" aria-live="polite"></p>
   <div id="colabSenhaLista"></div>
  </dialog>
+      <dialog id="colabPerfilDialog" class="colab-acessos-dialog" aria-labelledby="colabPerfilTitulo">
+        <header><h2 id="colabPerfilTitulo">Editar acesso geral</h2><button id="colabPerfilFechar" class="secondary" type="button">Fechar</button></header>
+        <p id="colabPerfilInfo"></p>
+        <div id="colabPerfilLista" class="colab-perfil-lista"></div>
+        <p id="colabPerfilStatus" role="status" aria-live="polite"></p>
+        <div class="colab-perfil-footer"><button id="colabPerfilSalvar" class="primary" type="button" disabled>Salvar permissões</button></div>
+      </dialog>
       <article class="panel users-admin-panel">
         <div class="panel-heading users-admin-heading">
           <div>
             <h2>Usuários e permissões</h2>
             <p>Gerencie acessos por perfil e ajuste permissões individuais quando necessário.</p>
           </div>
-          <div class="users-bulk-actions"><button id="btnNovoUsuario" class="primary" type="button">+ Novo usuário</button><button id="btnGerarAcessos" class="success" type="button" hidden>+ Gerar usuários pelo efetivo</button><button id="btnSenhasColaboradores" class="secondary" type="button" hidden>Senhas dos colaboradores</button></div>
+          <div class="users-bulk-actions" id="usuariosAcoesLideranca"><button id="btnNovoUsuario" class="primary" type="button">+ Novo usuário</button></div><div class="users-bulk-actions" id="usuariosAcoesColaboradores" hidden><button id="btnEditarAcessoGeral" class="primary" type="button" hidden>Editar acesso geral</button><button id="btnGerarAcessos" class="success" type="button" hidden>+ Gerar usuários pelo efetivo</button><button id="btnSenhasColaboradores" class="secondary" type="button" hidden>Senhas dos colaboradores</button></div>
         </div>
 
         <div class="users-overview">
@@ -611,8 +629,12 @@
         </div>
         </div>
 
+        <div class="users-group-tabs" role="group" aria-label="Grupo de usuários">
+          <button id="usuariosTabLideranca" type="button" aria-pressed="true" aria-controls="listaUsuarios">Liderança <span id="usuariosCountLideranca" class="users-group-count">—</span></button>
+          <button id="usuariosTabColaboradores" type="button" aria-pressed="false" aria-controls="listaUsuarios">Colaboradores <span id="usuariosCountColaboradores" class="users-group-count">—</span></button>
+        </div>
         <div class="user-list-box users-list-main">
-          <div class="users-list-heading"><div><h3>Usuários cadastrados</h3><small>Consulte o perfil, status e as permissões de cada acesso.</small></div></div>
+          <div class="users-list-heading"><div><h3 id="usuariosGrupoTitulo">Liderança</h3><small id="usuariosGrupoDescricao">Contas cadastradas manualmente. Consulte o perfil, status e permissões.</small></div></div>
           <div id="listaUsuarios" class="user-list"><div class="empty">Carregando...</div></div>
         </div>
 
@@ -627,21 +649,23 @@
               <select id="perfilAcessoUsuario">
                 <option value="personalizado">Personalizado</option>
                 <option value="lideranca">Liderança</option>
+                <option value="colaborador">Colaborador</option>
                 <option value="rh">RH</option>
                 <option value="administrador">Administrador</option>
               </select>
-              <small class="field-help">O perfil apenas pré-seleciona permissões. Você pode ajustar antes de salvar.</small>
+              <small id="usuarioPerfilAjuda" class="field-help">O perfil apenas pré-seleciona permissões. Você pode ajustar antes de salvar.</small>
             </label>
           </div>
 
-          <div class="form-grid compact-grid user-basic-grid">
+          <div id="usuarioNovoColaboradorInfo" class="user-new-colab-info" hidden><strong>Novo acesso individual</strong><p>Novos colaboradores ativos recebem acesso automaticamente pelo Efetivo Geral. Use esta opção para gerar o acesso de um cadastro pendente.</p></div>
+          <div id="usuarioCamposManuais" class="form-grid compact-grid user-basic-grid">
             <label><span>Nome</span><input id="novoUsuarioNome" placeholder="Nome do usuário"></label>
             <label><span>Login</span><input id="novoUsuarioLogin" placeholder="Ex.: programador.d"></label>
             <label><span>Senha inicial</span><input id="novoUsuarioSenha" type="password" placeholder="Mínimo 6 caracteres"></label>
             <label class="permission-master"><input id="novoUsuarioAdmin" type="checkbox"><span>Administrador geral <small>Acesso total</small></span></label>
           </div>
 
-          <div class="permissions-title-row"><h3>Permissões</h3><span class="critical-legend">● Acesso crítico</span></div>
+          <div id="usuarioPermissoesTitulo" class="permissions-title-row"><h3>Permissões</h3><span class="critical-legend">● Acesso crítico</span></div>
           <div id="permissoesUsuario" class="permissions-groups">
 <details class="permission-group"><summary><span>Treinamentos</span><small>Controle, programação e exportação</small></summary><div class="permission-items"><label><input type="checkbox" value="treinamentos_ver"><span>Visualizar treinamentos</span></label><label><input type="checkbox" value="treinamentos_editar"><span>Atualizar e programar</span></label><label><input type="checkbox" value="treinamentos_importar"><span>Importar planilha</span></label><label><input type="checkbox" value="treinamentos_exportar"><span>Exportar Excel (inclui CPF cadastrado)</span></label><label><input type="checkbox" value="treinamentos_configurar"><span>Configurar obrigatoriedade por função</span></label></div></details>
 <details class="permission-group"><summary><span>Ativos</span><small>Cadastro e controle da frota</small></summary><div class="permission-items"><label><input type="checkbox" value="ativos_ver"><span>Visualizar ativos</span></label><label><input type="checkbox" value="ativos_cadastrar"><span>Cadastrar ativos</span></label><label><input type="checkbox" value="ativos_editar"><span>Editar ativos</span></label><label><input type="checkbox" value="ativos_importar"><span>Importar ativos</span></label><label><input type="checkbox" value="ativos_exportar"><span>Exportar ativos</span></label></div></details>
@@ -775,10 +799,10 @@
 
     <section id="epi" class="page">
       <article class="panel epi-panel">
-        <div class="epi-tabs" id="epiTabs" hidden><button type="button" id="epiTabSolicitar" class="secondary">Solicitar EPI</button><button type="button" id="epiTabReceber" class="secondary">Atendimento</button><button type="button" id="epiTabConfig" class="secondary">Catálogo de EPIs</button></div>
+        <div class="epi-tabs" id="epiTabs" hidden><button type="button" id="epiTabSolicitar" class="secondary">Solicitar EPI</button><button type="button" id="epiTabMinhas" class="secondary" hidden>Minhas solicitações <b id="epiMinhasBadge" hidden></b></button><button type="button" id="epiTabReceber" class="secondary">Atendimento</button><button type="button" id="epiTabConfig" class="secondary">Catálogo de EPIs</button></div>
         <div id="epiSolicitar" hidden>
           <h2>Solicitar EPI</h2>
-          <p class="section-subtitle">Busque seu nome e escolha os itens necessários.</p>
+          <p id="epiInstrucoes" class="section-subtitle">Busque o colaborador e escolha os itens necessários.</p>
           <div class="epi-destino" aria-live="polite">
             <div><span>Enviado automaticamente para</span><strong id="epiDestinoNomes">Consultando responsáveis...</strong></div>
             <div class="epi-destino-acoes"><button type="button" class="secondary" id="epiDestinoAtualizar">Atualizar</button><button type="button" class="primary" id="epiRespEditar" hidden>Alterar responsáveis</button></div>
@@ -801,6 +825,13 @@
             <button type="submit" id="epiEnviar" class="primary">Enviar solicitação</button>
           </form>
           <div id="epiMsg" class="status epi-msg" role="status" aria-live="polite"></div>
+        </div>
+        <div id="epiMinhas" hidden>
+          <h2>Minhas solicitações de EPI</h2>
+          <p class="section-subtitle">Acompanhe seus pedidos e consulte as entregas anteriores.</p>
+          <div class="epi-toolbar"><select id="epiMinhasFiltro" aria-label="Filtrar minhas solicitações"><option value="todos">Todas</option><option value="aberto">Em andamento</option><option value="historico">Histórico</option></select><button type="button" class="secondary" id="epiMinhasAtualizar">Atualizar</button></div>
+          <div class="status" id="epiMinhasMsg" role="status" aria-live="polite"></div>
+          <div id="epiMinhasLista" class="epi-minhas-lista"></div>
         </div>
         <div id="epiReceber" hidden>
           <h2>Solicitações de EPI</h2><div class="epi-summary" id="epiResumo"></div>
@@ -905,7 +936,7 @@
 <script src="js/epi-zip.bundle.js"></script>
 <script src="js/treinamentos-catalogo.js?v=6.13.54"></script>
 <script src="js/treinamentos.js?v=6.13.66"></script>
-<script src="js/app.js?v=6.13.71"></script>
+<script src="js/app.js?v=6.13.81"></script>
 
 <script>
 (function(){

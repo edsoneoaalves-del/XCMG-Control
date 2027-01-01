@@ -1,0 +1,26 @@
+XCMG CONTROL 6.13.74 — geração automática de contas pelo Efetivo Geral
+
+INSTALAÇÃO
+1. Faça backup do banco de dados.
+2. Execute integralmente somente USUARIOS_6.13.74.sql no SQL Editor do Supabase do projeto existente.
+   O SQL verifica os pré-requisitos 6.13.68/6.13.70, a criptografia oficial e as proteções antes de instalar o trigger.
+   Aguarde: OK - Usuários 6.13.74: criação automática instalada.
+3. Publique os arquivos desta versão no mesmo projeto e atualize a página (Ctrl+F5).
+   Não reexecute SQL anteriores se eles já estão instalados.
+
+FUNCIONAMENTO
+- Ao incluir um registro ativo com nome e matrícula válidos e únicos no Efetivo Geral (cadastro, importação ou sincronização offline), o banco cria uma conta individual na mesma transação.
+- Nome e matrícula seguem o cadastro, login normalizado em minúsculas, senha aleatória, hash bcrypt (padrão da função oficial), sem privilégios administrativos.
+- O perfil usa as permissões de consulta/solicitação de EPI do modelo Turma D, limitadas à mesma lista de permissões seguras da geração em lote. Sem modelo utilizável, usa Escala, Férias e Solicitar EPI.
+- A senha inicial cifrada fica disponível exclusivamente no menu Usuários > Colaboradores > Senhas dos colaboradores, para administração.
+- Contas previamente existentes e seus dados não são alterados. Não há geração retroativa em massa. O recurso de geração manual permanece para pendências.
+- Em caso de matrícula ausente, duplicada, login já existente ou registro inativo, não cria conta. Se o cadastro for corrigido ou ativado, tenta novamente, desde que não exista vínculo anterior.
+- Se inativar/excluir ou mudar a matrícula de colaborador vinculado, as proteções antigas bloqueiam acesso e revogam sessões; a reativação continua manual. Não cria um segundo login para um vínculo anterior.
+- Se houver erro inesperado na criação ou gravação da senha, a transação é revertida, evitando cadastro sem credencial e conta sem vínculo. Corrija o erro antes de repetir.
+- Cadastro offline cria a conta só quando a sincronização chegar ao Supabase. As abas de usuários são atualizadas ao abrir o menu.
+
+VALIDAÇÃO NO PROJETO
+- Após executar o SQL, cadastre um novo colaborador real, ativo, com matrícula inédita.
+- Abra Usuários > Colaboradores e procure a matrícula. Consulte a senha inicial, teste o login e confirme que nenhuma permissão administrativa foi concedida.
+- Verifique que as contas anteriores continuam com as mesmas senhas. Teste também um novo colaborador importado por planilha.
+- O SQL foi preparado com base nas funções oficiais fornecidas; não foi executado no Supabase real neste ambiente.

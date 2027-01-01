@@ -8362,3 +8362,69 @@ main>#treinamentos.active{display:flex!important;flex:1 1 0%!important;min-heigh
 #usuarios .users-search input{width:100%;min-width:0;box-sizing:border-box}
 #usuarios .users-search small{font-size:.73rem;color:var(--muted,#8fa7ba);min-height:1em}
 @media(max-width:760px){#usuarios .users-overview{display:block}#usuarios .users-search{margin:8px 0 14px;min-width:0;width:100%}}
+
+/* Usuários 6.13.72 — separação por origem da conta */
+#usuarios .users-group-tabs{display:flex;align-items:center;gap:6px;padding:5px;border:1px solid var(--border,#29435b);border-radius:12px;background:var(--surface-soft,#0a2032);width:fit-content;max-width:100%;margin:0 0 14px;box-sizing:border-box}
+#usuarios .users-group-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 17px;min-height:42px;min-width:0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text);font-weight:800;white-space:nowrap;box-shadow:none}
+#usuarios .users-group-tabs button[aria-pressed="true"]{background:#2466c2;color:#fff;border-color:#397fe0}
+#usuarios .users-group-tabs button[aria-pressed="false"]:hover{background:var(--panel,#17354c);border-color:var(--border,#29435b)}
+#usuarios .users-group-tabs button:focus-visible{outline:2px solid #5599ff;outline-offset:2px}
+#usuarios .users-group-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:23px;padding:0 6px;border-radius:7px;background:rgba(121,158,194,.17);font-size:.76rem;font-weight:800;color:inherit}
+#usuarios .users-group-tabs button[aria-pressed="true"] .users-group-count{background:rgba(255,255,255,.2)}
+@media(max-width:600px){#usuarios .users-group-tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#usuarios .users-group-tabs button{padding:8px 5px;font-size:.82rem;gap:5px}#usuarios .users-group-count{min-width:19px;padding:0 4px}}
+
+/* Usuários 6.13.73 — cadastro individual pelo seletor de perfil */
+#usuarios .user-new-colab-info{margin:8px 18px 18px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft,var(--panel-2));color:var(--text)}
+#usuarios .user-new-colab-info p{margin:6px 0 0;color:var(--muted);font-size:.84rem;line-height:1.5}
+#usuarios .user-new-colab-info[hidden],#usuarios #usuarioCamposManuais[hidden],#usuarios #usuarioPermissoesTitulo[hidden],#usuarios #permissoesUsuario[hidden]{display:none!important}
+
+/* Usuários 6.13.77 — perfil geral e adicionais por colaborador */
+#usuarios .colab-perfil-lista{display:grid;gap:8px;max-height:56dvh;overflow:auto;padding:2px}
+#usuarios .colab-perfil-lista .permission-group{margin:0}
+#usuarios .colab-perfil-lista .permission-group>summary{cursor:pointer;padding:12px}
+#usuarios .colab-perfil-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}
+#usuarios .colab-perfil-item{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:8px;overflow-wrap:anywhere;color:var(--text)}
+#usuarios .colab-perfil-item input{width:18px;height:18px;flex:0 0 18px}
+#usuarios .colab-perfil-item span{flex:1;font-size:.84rem}
+#usuarios .colab-herdada{font-size:.67rem;color:var(--text);background:var(--surface-soft,var(--panel-2));border:1px solid var(--border);padding:3px 6px;border-radius:6px;white-space:nowrap}
+#usuarios .colab-perfil-footer{display:flex;justify-content:flex-end;margin-top:8px}
+@media(max-width:600px){#usuarios .colab-perfil-items{grid-template-columns:minmax(0,1fr)}#usuarios .colab-perfil-footer button{width:100%}#usuarios #colabPerfilDialog{padding:12px}}
+
+/* Usuários 6.13.78 — resumo do cofre e geração pendente */
+#usuarios .colab-senha-resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:8px;align-items:stretch;margin:12px 0}
+#usuarios .colab-senha-contagem{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-soft,var(--panel-2));min-width:0}
+#usuarios .colab-senha-contagem small{color:var(--muted);font-weight:700}
+#usuarios .colab-senha-contagem strong{font-size:1.15rem;color:var(--text)}
+#usuarios #colabSenhaGerarPendentes{white-space:normal}
+@media(max-width:600px){#usuarios .colab-senha-resumo{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#usuarios #colabSenhaGerarPendentes{grid-column:1/-1;width:100%}#usuarios .colab-senha-contagem{padding:8px 9px}}
+
+/* Usuários 6.13.79 — ações de cópia nos resultados de geração */
+@media(max-width:600px){#usuarios #colabAcessosCredenciais .colab-acessos-credential{flex-direction:column;align-items:stretch}#usuarios #colabAcessosCredenciais .colab-senha-actions{justify-content:flex-start}}
+
+/* Dashboard 6.13.80 — saudação personalizada e compacta */
+#dashboard .dashboard-sauda-colaborador{box-sizing:border-box;display:flex;align-items:center;min-width:0;width:100%;margin:0 0 12px;padding:14px 18px;border:1px solid #c6d9ed;border-left:4px solid #2466c2;border-radius:12px;background:linear-gradient(108deg,#e5eef9,#f4f8fc);color:#173b68}
+#dashboard .dashboard-sauda-colaborador[hidden]{display:none!important}
+#dashboard .dashboard-sauda-copy{min-width:0}
+#dashboard .dashboard-sauda-copy h2{margin:0 0 4px;font-size:1.22rem;font-weight:800;line-height:1.2;color:#173b68;overflow-wrap:anywhere}
+#dashboard .dashboard-sauda-copy p{margin:0;font-size:.86rem;line-height:1.4;color:#365b7c;overflow-wrap:anywhere}
+html[data-theme="dark"] #dashboard .dashboard-sauda-colaborador{background:linear-gradient(108deg,#102e49,#0b2238);border-color:#244762;border-left-color:#4d94ef;color:#f0f6fc}
+html[data-theme="dark"] #dashboard .dashboard-sauda-copy h2{color:#f0f6fc}
+html[data-theme="dark"] #dashboard .dashboard-sauda-copy p{color:#c1d5e8}
+@media(max-width:720px){#dashboard .dashboard-sauda-colaborador{margin:0 0 8px;padding:10px 12px;border-radius:10px}#dashboard .dashboard-sauda-copy h2{font-size:1.02rem;margin-bottom:3px}#dashboard .dashboard-sauda-copy p{font-size:.77rem;line-height:1.35}}
+
+/* 6.13.81 — acompanhamento individual EPI */
+#epiMinhasBadge{display:inline-block;margin-left:5px;padding:2px 7px;background:#b52f42;color:white;border-radius:12px;font-size:.75rem}
+#epi .epi-minhas-lista{display:grid;gap:12px}
+#epi .epi-mine-card{display:grid;gap:8px}
+#epi .epi-mine-items{margin:3px 0;padding-left:22px;line-height:1.65}
+#epi .epi-mine-steps{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:0}
+#epi .epi-mine-steps li{position:relative;margin-left:8px;padding:0 0 14px 22px;border-left:2px solid #8297a66b;overflow-wrap:anywhere}
+#epi .epi-mine-steps li:last-child{border-left-color:transparent;padding-bottom:0}
+#epi .epi-mine-steps li::before{content:'';position:absolute;left:-7px;top:3px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid #8297a6;background:var(--panel,#102b3b)}
+#epi .epi-mine-steps li.epi-mine-done::before{background:#22964f;border-color:#22964f}
+#epi .epi-mine-steps li.epi-mine-current::before{background:#e8a52b;border-color:#e8a52b}
+#epi .epi-mine-steps li.epi-mine-done{border-left-color:#22964f}
+#epi .epi-mine-steps small{display:block;margin-top:4px}
+#epi .epi-ident:has(#epiBuscar[hidden]){grid-template-columns:minmax(0,1fr)}
+#epi #epiNome[readonly]{cursor:default}
+@media(max-width:540px){#epi .epi-tabs button{flex:1 1 42%;white-space:normal;min-height:44px}#epi .epi-mine-card{padding:12px}}

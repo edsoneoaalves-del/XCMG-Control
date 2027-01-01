@@ -1,0 +1,19 @@
+XCMG CONTROL 6.13.76 — Status de acesso sincronizado com Efetivo Geral
+
+INSTALAÇÃO
+1. Faça backup do banco e execute integralmente USUARIOS_6.13.76.sql no SQL Editor do mesmo Supabase. A versão 6.13.75 deve estar instalada.
+2. Aguarde a mensagem OK e publique os arquivos desta versão. Atualize com Ctrl+F5.
+
+REGRAS
+- Contas vinculadas seguem o status Ativo do Efetivo Geral. Qualquer outro status (inclusive INSS/Afastado, Inativo, Desligado, Mudança de turma) bloqueia o acesso e revoga sessões.
+- Quando o efetivo retorna a Ativo, a conta individual retorna automaticamente a ativa, se matrícula e vínculo estiverem válidos.
+- Ação Bloquear acesso na lista de usuários é a suspensão manual de segurança. Persiste mesmo após mudança de status do efetivo. Use Liberar acesso quando a situação estiver resolvida, desde que o efetivo esteja ativo com matrícula válida.
+- Contas vinculadas que foram promovidas a administrador não são reativadas automaticamente: exigem liberação administrativa.
+- Contas manuais da Liderança não são atingidas.
+- Senha e permissões não são redefinidas. Após bloqueio, o cofre anterior pode não exibir mais a senha inicial; a senha já conhecida continua válida quando a conta é reativada. Se necessário, gere nova senha.
+- Não altera a geração automática de novos colaboradores ou o padrão TD@ + 7 caracteres.
+- Como o banco antigo não distinguia bloqueio manual de bloqueio pelo status do efetivo, todas as contas vinculadas já inativas são preservadas como exceções de segurança e precisam de revisão/liberação individual (somente quando efetivo e matrícula forem válidos). Isso evita reativar uma suspensão antiga por engano. Após a primeira liberação, novos bloqueios automáticos e manuais são diferenciados normalmente. Nenhuma conta é reativada em massa durante a migração.
+
+VALIDAÇÃO
+Teste uma conta vinculada normal: altere Ativo para Inativo no efetivo, confirme que o login é bloqueado; depois altere para Ativo e confirme que o mesmo acesso retorna. Teste bloqueio manual com o efetivo ativo, inative e reative o efetivo e confirme que o acesso permanece bloqueado até liberar manualmente. Verifique que as contas da Liderança e o padrão de senha não mudaram.
+A migração foi revisada estaticamente; deve ser executada e validada no Supabase real.

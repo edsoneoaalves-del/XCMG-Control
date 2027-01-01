@@ -1,0 +1,8 @@
+XCMG CONTROL 6.13.80 — saudação personalizada no Dashboard
+
+- Para colaboradores com acesso individual e permissão de visualizar o Dashboard, aparece uma saudação personalizada.
+- O primeiro nome vem da sessão autenticada; nomes inteiramente em maiúsculas são apresentados em formato natural.
+- Mensagem: “Você é muito importante para a nossa Turma D. Seu trabalho faz a diferença!”
+- Layout compacto, adequado a temas claro/escuro e celular; no celular, preserva a barra fixa de indicadores.
+- A saudação desaparece ao sair ou trocar de sessão. Não muda o layout da liderança, permissões, senhas ou dados.
+- Não há SQL novo. Publique a versão no mesmo projeto e atualize com Ctrl+F5.

@@ -1,0 +1,19 @@
+XCMG CONTROL 6.13.77 — Acesso geral dos colaboradores e adicionais individuais
+
+INSTALAÇÃO
+1. Faça backup. Execute integralmente USUARIOS_6.13.77.sql no SQL Editor do mesmo Supabase. Requer a versão SQL 6.13.76 instalada.
+2. Aguarde o retorno OK. Publique esta versão no projeto atual e recarregue com Ctrl+F5.
+
+USO
+- Usuários > Colaboradores > Editar acesso geral. Selecione as permissões de toda a turma e confirme. A base permanente é aplicada às contas individuais existentes (ativas e bloqueadas) e aos novos cadastros.
+- Ações > Editar acesso de um colaborador: marque ou desmarque adicionais. Os itens Herdada têm acesso pela base geral independentemente da seleção adicional. Se marcar também como adicional, o acesso ficará mesmo quando removido da base.
+- A instalação começa pela interseção das permissões existentes (limitada às opções gerais); diferenças são guardadas como adicionais, sem alterar as permissões efetivas na instalação. Se não existirem contas, usa escala, férias e solicitar EPI.
+- Contas manuais da Liderança e contas vinculadas promovidas a administrador não são alteradas pelo perfil geral.
+- A edição geral e dos adicionais é exclusiva de administradores. Permissões administrativas críticas (gestão de usuários, configurações, backup, exclusões, configuração de módulos e alteração da data do painel) não aparecem na lista geral; continuam gerenciáveis individualmente. Revise cuidadosamente permissões de edição, exportação e dados sensíveis antes de concedê-las à turma.
+- Alterar a base não apaga adicionais. Sessões das contas cujas permissões efetivas mudarem são revogadas; basta entrar novamente. Não altera status, senhas, vínculos ou o padrão TD@.
+- A geração pelo efetivo utiliza a base geral como padrão único. A seleção manual de permissões durante a geração foi substituída pela revisão da base; extras são definidos no editor individual após criar.
+- A proteção no banco exige o novo editor para alterar permissões de contas individuais. Uso de versões anteriores pode gerar aviso de atualização.
+- Os controles do painel, a criação de usuários, o bloqueio manual e a sincronização de status mantêm suas regras anteriores.
+
+VALIDAÇÃO NO PROJETO
+Teste primeiro com uma permissão de consulta: altere a base, confirme dois usuários e o cadastro de um novo colaborador; marque uma permissão adicional em um usuário e depois inclua/remova a mesma permissão da base para confirmar que o adicional é preservado. Verifique as contas da Liderança. A migração foi revisada estaticamente e a interface testada em simulação; ainda deve ser validada no Supabase real.

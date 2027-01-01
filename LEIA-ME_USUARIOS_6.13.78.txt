@@ -1,0 +1,18 @@
+XCMG CONTROL 6.13.78 — geração de senhas iniciais pendentes em lote
+
+1. Execute integralmente USUARIOS_6.13.78.sql no SQL Editor do mesmo Supabase. Requer a versão SQL 6.13.77 instalada. Aguarde a mensagem OK.
+2. Publique os arquivos da versão e atualize a página (Ctrl+F5).
+
+USO
+Usuários > Colaboradores > Senhas dos colaboradores.
+O cofre mostra o total de senhas disponíveis e pendentes.
+Clique Gerar senhas pendentes e confira a quantidade. A ação inclui todos os colaboradores elegíveis do cofre, não apenas os resultados da busca atual.
+Ao confirmar, o sistema processa lotes de até 10, verificando novamente cada conta no banco.
+- Somente contas vinculadas, ativas, sem bloqueio manual, não administrativas, com matrícula válida e sem senha inicial guardada são elegíveis.
+- Senhas disponíveis nunca são redefinidas em lote. Se outro administrador gerar uma senha antes do processamento, o acesso será ignorado.
+- Para cada pendente gerada, a senha anterior é substituída, sessões revogadas e a senha TD@ + 7 caracteres guardada no cofre cifrado.
+- Nenhuma senha é exposta coletivamente; use Mostrar/Copiar acesso individualmente.
+- Se houver interrupção, a lista é consultada novamente, permitindo concluir as pendências sem alterar as que já foram geradas.
+- A simples execução do SQL NÃO gera senhas automaticamente. A operação só ocorre mediante confirmação administrativa na tela.
+- Liderança, permissões, cadastro automático, bloqueios e status não mudam.
+Teste primeiro em um ambiente controlado; a migração foi revisada estaticamente e deve ser validada no Supabase real.

@@ -64,18 +64,20 @@ window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao
  ['dashboard_proximas_ferias','Próximas férias'],['dashboard_disponibilidade','Disponibilidade'],
  ['dashboard_distribuicao_local','Distribuição por local'],['homem_frota_ver','Consultar Homem × Frota'],['ativos_ver','Consultar ativos']
  ];
- let rows=[],selected=new Set(),issued=[],busy=false,scopeToken=null,ctx;
+ let rows=[],selected=new Set(),issued=[],busy=false,scopeToken=null,ctx,singleMode=false,baseGeracao=null;
  const el=$('colabAcessosDialog'),button=$('btnGerarAcessos'),vault=$('colabSenhaDialog'),vaultButton=$('btnSenhasColaboradores');
- let vaultRows=[],vaultToken=null,vaultEpoch=0,vaultBusy=false,revealed=null;
+ let vaultRows=[],vaultToken=null,vaultEpoch=0,vaultBusy=false,vaultBatchBusy=false,vaultLoaded=false,revealed=null;
+ const perfilDialog=$('colabPerfilDialog'),perfilButton=$('btnEditarAcessoGeral');
+ let perfilToken=null,perfilEpoch=0,perfilBusy=false,perfilData=null,perfilUid=null,perfilSet=new Set();
  if(!el||!button)return;
  const admin=()=>!!ctx?.admin()&&!!ctx.token();
  const status=t=>{$('colabAcessosStatus').textContent=t};
  function clear(){
-  rows=[];selected.clear();issued=[];scopeToken=null;busy=false;closeVault();
+  rows=[];selected.clear();issued=[];scopeToken=null;busy=false;baseGeracao=null;closeVault(true);closePerfil(true);
   $('colabAcessosLista').replaceChildren();$('colabAcessosCredenciais').replaceChildren();
   $('colabAcessosConfirmar').checked=false;status('');if(el.open)el.close();
  }
- function permissions(){button.hidden=!admin();if(vaultButton)vaultButton.hidden=!admin();if(!admin()||(scopeToken&&scopeToken!==ctx.token())||(vaultToken&&vaultToken!==ctx.token()))clear()}
+ function permissions(){button.hidden=!admin();if(vaultButton)vaultButton.hidden=!admin();if(perfilButton)perfilButton.hidden=!admin();if(!admin()||(scopeToken&&scopeToken!==ctx.token())||(vaultToken&&vaultToken!==ctx.token())||(perfilToken&&perfilToken!==ctx.token()))clear()}
  async function rpc(name,args={}){
   if(!admin()||scopeToken!==ctx.token())throw Error('Sessão alterada.');
   const t=scopeToken,{data,error}=await ctx.db.rpc(name,{p_token:t,...args});
@@ -85,9 +87,9 @@ window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao
  function text(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n}
  function update(){
   $('colabAcessosTotal').textContent=rows.filter(r=>r.status==='Pendente').length+' pendente(s) · '+selected.size+' selecionado(s)';
-  $('colabAcessosGerar').disabled=busy||!selected.size||!$('colabAcessosConfirmar').checked||!getPerms().length;
+  $('colabAcessosGerar').disabled=busy||!selected.size||!$('colabAcessosConfirmar').checked||!Array.isArray(baseGeracao);
   $('colabAcessosConfirmar').disabled=busy;
-  $('colabAcessosPerms').querySelectorAll('input').forEach(x=>x.disabled=busy);
+  $('colabAcessosPerms').querySelectorAll('input').forEach(x=>x.disabled=true);
   $('colabAcessosFechar').disabled=busy;
  }
  function render(){
@@ -96,39 +98,104 @@ window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao
   for(const r of rows.filter(r=>(r.nome+' '+r.matricula+' '+r.funcao).toLowerCase().includes(q))){
    const lab=document.createElement('label');lab.className='colab-acessos-row';
    const cb=document.createElement('input');cb.type='checkbox';cb.disabled=busy||r.status!=='Pendente';cb.checked=selected.has(r.id);
-   cb.onchange=()=>{if(cb.checked)selected.add(r.id);else selected.delete(r.id);update()};
+   cb.onchange=()=>{if(cb.checked){if(singleMode)selected.clear();selected.add(r.id)}else selected.delete(r.id);if(singleMode){render();list.querySelector('input:checked')?.focus({preventScroll:true})}else update()};
    const name=document.createElement('div');name.append(text('strong',r.nome),text('small',r.matricula+' · '+r.funcao));
    lab.append(cb,name,text('small',r.status,'colab-acessos-state'));list.append(lab);
   }
   update();
  }
- function getPerms(){
-  const p=Array.from($('colabAcessosPerms').querySelectorAll('input:checked')).map(x=>x.value);
-  return p.filter(x=>!x.startsWith('dashboard_')||x==='dashboard_ver'||p.includes('dashboard_ver'));
- }
- function renderPerms(p){
-  const perms=$('colabAcessosPerms');perms.replaceChildren();
-  for(const [id,label] of options){
-   const lab=document.createElement('label'),input=document.createElement('input');
-   input.type='checkbox';input.value=id;input.checked=p.includes(id);
-   input.onchange=()=>{$('colabAcessosConfirmar').checked=false;update()};lab.append(input,text('span',label));perms.append(lab);
+ function catalogoPermissoes(){
+  const mapa=new Map();
+  for(const g of document.querySelectorAll('#permissoesUsuario .permission-group')){
+   const grupo=g.querySelector('summary span')?.textContent?.trim()||'Outras permissões';
+   for(const input of g.querySelectorAll('input[type="checkbox"][value]')){
+    if(!mapa.has(input.value))mapa.set(input.value,{id:input.value,label:input.closest('label')?.textContent?.trim()||input.value,grupo});
+   }
   }
+  for(const [id,label] of options)if(!mapa.has(id))mapa.set(id,{id,label,grupo:'Outras permissões'});
+  return mapa;
+ }
+ function getPerms(){return Array.isArray(baseGeracao)?[...baseGeracao]:[]}
+ function renderPerms(p){
+  const perms=$('colabAcessosPerms'),mapa=catalogoPermissoes();perms.replaceChildren();
+  if(!p.length){perms.append(text('small','Nenhuma permissão geral selecionada.'));return}
+  for(const id of p){const lab=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=true;input.disabled=true;lab.append(input,text('span',mapa.get(id)?.label||id));perms.append(lab)}
+ }
+ function perfilCurrent(epoch){return admin()&&perfilDialog?.open&&perfilToken===ctx.token()&&epoch===perfilEpoch}
+ function closePerfil(force=false){
+  if(perfilBusy&&!force)return;
+  perfilEpoch++;perfilToken=null;perfilData=null;perfilUid=null;perfilSet.clear();perfilBusy=false;
+  if(perfilDialog){$('colabPerfilLista').replaceChildren();$('colabPerfilStatus').textContent='';$('colabPerfilSalvar').disabled=true;if(perfilDialog.open)perfilDialog.close()}
+ }
+ function perfilStatus(t){$('colabPerfilStatus').textContent=t}
+ function renderPerfil(){
+  const list=$('colabPerfilLista'),mapa=catalogoPermissoes();list.replaceChildren();
+  if(!perfilData)return;
+  const base=new Set(perfilData.gerais),individual=perfilUid!==null;
+  const allowed=new Set(individual?[...perfilData.permitidas_individuais,...perfilData.adicionais]:perfilData.permitidas_gerais);
+  if(individual)for(const id of base)allowed.add(id);
+  const grupos=new Map();
+  for(const id of allowed){const meta=mapa.get(id)||{label:id,grupo:'Permissões anteriores'};if(!grupos.has(meta.grupo))grupos.set(meta.grupo,[]);grupos.get(meta.grupo).push({id,label:meta.label})}
+  for(const [grupo,items] of grupos){
+   const det=document.createElement('details');det.className='permission-group';det.open=items.some(x=>perfilSet.has(x.id)||individual&&base.has(x.id));
+   const sum=text('summary',grupo);det.append(sum);const rows=document.createElement('div');rows.className='colab-perfil-items';
+   for(const {id,label} of items){
+    const row=document.createElement('label');row.className='colab-perfil-item';const cb=document.createElement('input');cb.type='checkbox';cb.value=id;cb.checked=perfilSet.has(id);cb.disabled=perfilBusy;
+    cb.onchange=()=>{if(cb.checked)perfilSet.add(id);else perfilSet.delete(id);perfilStatus('Alterações não salvas.')};
+    row.append(cb,text('span',label));if(individual&&base.has(id))row.append(text('small','Herdada','colab-herdada'));rows.append(row);
+   }det.append(rows);list.append(det);
+  }
+  $('colabPerfilSalvar').disabled=perfilBusy;
+  $('colabPerfilFechar').disabled=perfilBusy;
+ }
+ async function openPerfil(uid=null,nome=''){
+  if(!admin()||!perfilDialog||perfilDialog.open)return;
+  if(!navigator.onLine)return alert('Conecte-se à internet para editar permissões.');
+  closePerfil(true);perfilUid=uid===null?null:Number(uid);perfilToken=ctx.token();const epoch=++perfilEpoch;
+  $('colabPerfilTitulo').textContent=perfilUid===null?'Editar acesso geral':'Acesso individual — '+nome;
+  $('colabPerfilInfo').textContent=perfilUid===null?'Carregando perfil geral…':'Carregando permissões herdadas e adicionais…';
+  $('colabPerfilFechar').disabled=false;$('colabPerfilSalvar').disabled=true;perfilDialog.showModal();perfilBusy=true;perfilStatus('Carregando…');
+  // Permite cancelar uma leitura pendente, sem cancelar gravações.
+  perfilBusy=false;
+  try{const {data,error}=await ctx.db.rpc('xcmg_colab_perfil_ler',{p_token:perfilToken,p_uid:perfilUid});if(!perfilCurrent(epoch))return;if(error)throw Error(error.message);
+   if(!data||!Array.isArray(data.gerais)||!Array.isArray(data.adicionais)||!Array.isArray(data.permitidas_gerais)||!Array.isArray(data.permitidas_individuais))throw Error('Resposta inválida.');
+   perfilData=data;perfilSet=new Set(perfilUid===null?data.gerais:data.adicionais);
+   $('colabPerfilInfo').textContent=perfilUid===null?('As permissões gerais serão aplicadas a '+data.total+' conta(s) vinculada(s), inclusive futuras. Permissões administrativas críticas ficam na edição individual.'):'Marque somente os acessos adicionais. A indicação Herdada significa que a permissão já faz parte do perfil geral; marcar também mantém esse acesso se a base mudar.';
+   $('colabPerfilSalvar').textContent=perfilUid===null?'Salvar acesso geral':'Salvar adicionais';perfilStatus('');renderPerfil();
+  }catch(e){if(perfilCurrent(epoch))perfilStatus('Não foi possível carregar: '+e.message)}
+ }
+ async function salvarPerfil(){
+  if(!perfilData||perfilBusy||!perfilCurrent(perfilEpoch))return;
+  const individual=perfilUid!==null,permissoes=[...perfilSet];
+  if(!confirm(individual?'Salvar os adicionais deste colaborador?':'Salvar o acesso geral para '+perfilData.total+' colaborador(es) e novos cadastros? As permissões individuais serão preservadas. Sessões com permissões alteradas serão encerradas.'))return;
+  const epoch=perfilEpoch,t=perfilToken;perfilBusy=true;renderPerfil();perfilStatus('Salvando…');
+  try{
+   const args={p_token:t,p_permissoes:permissoes,p_revisao:perfilData.revisao};
+   if(individual){args.p_uid=perfilUid;args.p_anteriores=perfilData.adicionais}
+   const {data,error}=await ctx.db.rpc(individual?'xcmg_colab_adicionais_salvar':'xcmg_colab_perfil_salvar',args);
+   if(!perfilCurrent(epoch))return;if(error)throw Error(error.message);
+   try{await ctx.refreshUsers()}catch(e){console.warn('Perfil salvo; atualize a lista de usuários.',e)}if(!perfilCurrent(epoch))return;
+   closePerfil(true);alert(individual?'Adicionais salvos.':'Perfil geral salvo. '+data+' conta(s) tiveram as permissões atualizadas.');
+  }catch(e){if(perfilCurrent(epoch)){perfilStatus('Não foi possível salvar: '+e.message);perfilBusy=false;renderPerfil()}}
  }
  async function load(){const r=await rpc('xcmg_colab_acessos_listar');if(!Array.isArray(r))throw Error('Resposta inválida.');rows=r.map(x=>({...x,id:String(x.id)}));selected=new Set([...selected].filter(id=>rows.some(r=>r.id===id&&r.status==='Pendente')));render()}
- async function open(){
-  if(!admin()||busy)return;if(!navigator.onLine)return alert('Conecte-se à internet para gerar acessos.');
+ async function open(single=false){
+  if(!admin()||busy||el.open)return;if(!navigator.onLine)return alert('Conecte-se à internet para gerar acessos.');
+  singleMode=single===true;
+  $('colabAcessosTitulo').textContent=singleMode?'Novo usuário — Colaborador':'Gerar usuários pelo efetivo';
+  $('colabAcessosTodos').hidden=singleMode;
+  $('colabAcessosGerar').textContent=singleMode?'Gerar acesso':'Gerar acessos selecionados';
   scopeToken=ctx.token();issued=[];rows=[];selected.clear();$('colabAcessosBusca').value='';$('colabAcessosConfirmar').checked=false;
   $('colabAcessosCredenciais').replaceChildren();$('colabAcessosLista').replaceChildren();$('colabAcessosResultados').hidden=true;
-  renderPerms(['escala_ver','ferias_ver','epi_solicitar']);status('Consultando efetivo e permissões…');busy=true;update();el.showModal();
+  baseGeracao=null;renderPerms([]);status('Consultando efetivo e permissões…');busy=true;update();el.showModal();
   try{
    await ctx.refreshUsers();
    if(scopeToken!==ctx.token())return;
-   const template=ctx.users().find(u=>String(u.login).toLowerCase()==='turma.d'&&!u.administrador);
-   if(template){
-    const safe=ctx.perms(template).filter(p=>options.some(o=>o[0]===p));renderPerms(safe);
-    $('colabAcessosOrigem').textContent='Base: Turma D (somente permissões de consulta permitidas e solicitar EPI). Revise antes de confirmar.';
-   }else $('colabAcessosOrigem').textContent='Perfil básico sugerido: escala, férias e solicitar EPI. Revise antes de confirmar.';
-   await load();status('Selecione os colaboradores e confira as permissões.');
+   const modelo=await rpc('xcmg_colab_perfil_ler',{p_uid:null});
+   if(!modelo||!Array.isArray(modelo.gerais))throw Error('Perfil geral indisponível. Execute o SQL 6.13.77.');
+   baseGeracao=modelo.gerais;renderPerms(baseGeracao);
+   $('colabAcessosOrigem').textContent='Acesso herdado do perfil geral. Para mudar, use Editar acesso geral.';
+   await load();status(singleMode?'Selecione um colaborador e confira as permissões.':'Selecione os colaboradores e confira as permissões.');
   }catch(e){if(scopeToken===ctx.token())status('Não foi possível carregar: '+e.message)}
   finally{if(scopeToken===ctx.token()){busy=false;render()}}
  }
@@ -137,15 +204,18 @@ window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao
   for(const a of issued){
    const r=document.createElement('div');r.className='colab-acessos-credential';
    const info=document.createElement('div');info.append(text('strong',a.nome),text('small','Matrícula: '+a.matricula),text('code',a.senha));
-   const b=text('button','Copiar acesso','secondary');b.type='button';b.onclick=async()=>{
-    try{await navigator.clipboard.writeText('XCMG CONTROL\nUsuário: '+a.matricula+'\nSenha: '+a.senha);b.textContent='Copiado';}
-    catch{status('Não foi possível copiar. Selecione manualmente a senha exibida.')}
-   };r.append(info,b);list.append(r);
+   const actions=document.createElement('div');actions.className='colab-senha-actions';
+   const copy=(label,raw)=>{const b=text('button',label,raw?'primary':'secondary');b.type='button';b.onclick=async()=>{
+    const t=scopeToken;if(!admin()||!t||t!==ctx.token()||!el.open||!issued.includes(a))return;
+    try{await navigator.clipboard.writeText(raw?a.senha:'XCMG CONTROL\nUsuário: '+a.matricula+'\nSenha: '+a.senha);if(scopeToken===t&&ctx.token()===t){status(raw?'Senha copiada. Envie apenas ao colaborador.':'Acesso copiado. Envie apenas ao colaborador.');}}
+    catch{if(scopeToken===t&&ctx.token()===t)status('Não foi possível copiar. Selecione manualmente a senha exibida.')}
+   };actions.append(b)};
+   copy('Copiar senha',true);copy('Copiar acesso',false);r.append(info,actions);list.append(r);
   }
  }
  async function generate(){
-  const ids=[...selected],perms=getPerms();if(!admin()||busy||!ids.length||!perms.length||!$('colabAcessosConfirmar').checked)return;
-  if(!confirm('Gerar '+ids.length+' acesso(s) individual(is) com as permissões selecionadas? Contas existentes não serão alteradas.'))return;
+  const ids=[...selected],perms=getPerms();if(!admin()||busy||!ids.length||(singleMode&&ids.length!==1)||!Array.isArray(baseGeracao)||!$('colabAcessosConfirmar').checked)return;
+  if(!confirm('Gerar '+ids.length+' acesso(s) individual(is) com o perfil geral vigente? Contas existentes não serão alteradas.'))return;
   const t=scopeToken;busy=true;render();let done=0,skipped=0;
   try{
    for(let i=0;i<ids.length;i+=10){
@@ -162,8 +232,9 @@ window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao
   finally{if(scopeToken===t){busy=false;$('colabAcessosConfirmar').checked=false;render()}}
  }
  function close(){if(busy)return;clear()}
- function closeVault(){
-  vaultEpoch++;vaultToken=null;vaultRows=[];revealed=null;vaultBusy=false;
+ function closeVault(force=false){
+  if(vaultBatchBusy&&force!==true)return;
+  vaultEpoch++;vaultToken=null;vaultRows=[];revealed=null;vaultBusy=false;vaultBatchBusy=false;vaultLoaded=false;
   if(!vault)return;$('colabSenhaLista').replaceChildren();$('colabSenhaBusca').value='';$('colabSenhaStatus').textContent='';if(vault.open)vault.close();
  }
  const vaultCurrent=(epoch)=>admin()&&vault?.open&&vaultToken===ctx.token()&&epoch===vaultEpoch;
@@ -176,26 +247,39 @@ window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao
  }
  function renderVault(){
   const list=$('colabSenhaLista'),q=$('colabSenhaBusca').value.trim().toLowerCase();list.replaceChildren();
-  $('colabSenhaAtualizar').disabled=vaultBusy;$('colabSenhaBusca').disabled=vaultBusy;
+  $('colabSenhaAtualizar').disabled=vaultBusy;$('colabSenhaBusca').disabled=vaultBusy;$('colabSenhaFechar').disabled=vaultBatchBusy;
+  const pendentes=vaultRows.filter(r=>!r.disponivel).length;
+  if($('colabSenhaDisponiveis'))$('colabSenhaDisponiveis').textContent=vaultLoaded?vaultRows.length-pendentes:'—';
+  if($('colabSenhaPendentes'))$('colabSenhaPendentes').textContent=vaultLoaded?pendentes:'—';
+  const gerar=$('colabSenhaGerarPendentes');if(gerar){gerar.disabled=vaultBusy||!vaultLoaded||!pendentes;gerar.textContent=vaultBatchBusy?'Gerando senhas…':'Gerar senhas pendentes'+(vaultLoaded&&pendentes?' ('+pendentes+')':'')}
+
   const matches=vaultRows.filter(r=>(r.nome+' '+r.matricula).toLowerCase().includes(q));
   if(!matches.length){list.append(text('p','Nenhum acesso encontrado.'));return}
   for(const a of matches){
    const row=document.createElement('div');row.className='colab-acessos-credential colab-senha-row';
    const info=document.createElement('div'),shown=revealed&&revealed.id===a.id;
-   info.append(text('strong',a.nome),text('small','Matrícula: '+a.matricula),text('code',shown?revealed.senha:a.disponivel?'••••••••••••':'Senha inicial indisponível'));
+   info.append(text('strong',a.nome),text('small','Matrícula: '+a.matricula),text('code',shown?revealed.senha:a.disponivel?'••••••••••':'Senha inicial indisponível'));
    const actions=document.createElement('div');actions.className='colab-senha-actions';
    const action=(label,fn,cls='secondary')=>{const b=text('button',label,cls);b.type='button';b.disabled=vaultBusy;b.onclick=fn;actions.append(b);return b};
    if(a.disponivel||shown)action(shown?'Ocultar':'Mostrar',()=>{if(shown){revealed=null;renderVault()}else vaultOperate(a,false)});
-   if(shown)action('Copiar acesso',async()=>{try{await navigator.clipboard.writeText('XCMG CONTROL\nUsuário: '+a.matricula+'\nSenha: '+revealed.senha);vaultStatus('Acesso copiado. Envie apenas ao colaborador.')}catch{vaultStatus('Não foi possível copiar.')}});
+   if(shown){
+    const copy=async(raw)=>{const epoch=vaultEpoch;if(!vaultCurrent(epoch)||vaultBusy||revealed?.id!==a.id)return;
+     const senha=revealed.senha;
+     try{await navigator.clipboard.writeText(raw?senha:'XCMG CONTROL\nUsuário: '+a.matricula+'\nSenha: '+senha);if(vaultCurrent(epoch))vaultStatus(raw?'Senha copiada. Envie apenas ao colaborador.':'Acesso copiado. Envie apenas ao colaborador.')}
+     catch{if(vaultCurrent(epoch))vaultStatus('Não foi possível copiar. Selecione manualmente a senha exibida.')}
+    };
+    action('Copiar senha',()=>copy(true),'primary');
+    action('Copiar acesso',()=>copy(false));
+   }
    action(a.disponivel?'Redefinir senha':'Gerar nova senha',()=>vaultOperate(a,true),a.disponivel?'secondary':'success');
    row.append(info,actions);list.append(row);
   }
  }
  async function loadVault(){
   if(vaultBusy||!vaultCurrent(vaultEpoch))return;
-  const epoch=++vaultEpoch;revealed=null;vaultBusy=true;vaultStatus('Consultando acessos…');renderVault();
-  try{const data=await vaultRpc('xcmg_colab_senhas_listar',{},epoch);if(!Array.isArray(data))throw Error('Resposta inválida.');vaultRows=data.map(a=>({...a,id:String(a.id)}));vaultStatus(vaultRows.length+' colaborador(es) com acesso individual.')}
-  catch(e){if(vaultCurrent(epoch)){vaultRows=[];vaultStatus('Não foi possível consultar: '+e.message)}}
+  const epoch=++vaultEpoch;revealed=null;vaultBusy=true;vaultLoaded=false;vaultStatus('Consultando acessos…');renderVault();
+  try{const data=await vaultRpc('xcmg_colab_senhas_listar',{},epoch);if(!Array.isArray(data))throw Error('Resposta inválida.');vaultRows=data.map(a=>({...a,id:String(a.id)}));vaultLoaded=true;vaultStatus(vaultRows.length+' colaborador(es) com acesso individual.')}
+  catch(e){if(vaultCurrent(epoch)){vaultRows=[];vaultLoaded=false;vaultStatus('Não foi possível consultar: '+e.message)}}
   finally{if(vaultCurrent(epoch)){vaultBusy=false;renderVault()}}
  }
  async function vaultOperate(a,reset){
@@ -206,23 +290,48 @@ window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao
   catch(e){if(vaultCurrent(epoch))vaultStatus('Não foi possível concluir: '+e.message+' Atualize a lista antes de tentar novamente.')}
   finally{if(vaultCurrent(epoch)){vaultBusy=false;renderVault()}}
  }
- function openVault(){
+ async function vaultGerarPendentes(){
+  if(vaultBusy||!vaultLoaded||!vaultCurrent(vaultEpoch))return;
+  const ids=[...new Set(vaultRows.filter(r=>!r.disponivel).map(r=>r.id))];
+  if(!ids.length)return;
+  if(!confirm('Gerar '+ids.length+' senha(s) inicial(is) pendente(s) de todos os colaboradores elegíveis, inclusive fora da busca atual? As senhas anteriores desses acessos deixarão de funcionar e suas sessões serão encerradas. As senhas já disponíveis serão preservadas.'))return;
+  const epoch=++vaultEpoch;revealed=null;vaultBusy=true;vaultBatchBusy=true;let geradas=0,ignoradas=0,erro='';
+  renderVault();
+  try{
+   for(let i=0;i<ids.length;i+=10){
+    if(!vaultCurrent(epoch))return;
+    vaultStatus('Gerando senhas pendentes… '+i+' de '+ids.length);
+    const lote=ids.slice(i,i+10),data=await vaultRpc('xcmg_colab_senhas_pendentes_gerar',{p_ids:lote},epoch);
+    if(!data||!Number.isInteger(data.geradas)||!Number.isInteger(data.ignoradas)||data.geradas<0||data.ignoradas<0||data.geradas+data.ignoradas!==lote.length)throw Error('Resposta de geração inválida.');
+    geradas+=data.geradas;ignoradas+=data.ignoradas;
+   }
+  }catch(e){if(vaultCurrent(epoch))erro=e.message||'Falha de comunicação.'}
+  finally{
+   if(vaultCurrent(epoch)){
+    try{const data=await vaultRpc('xcmg_colab_senhas_listar',{},epoch);if(!Array.isArray(data))throw Error('Resposta inválida.');vaultRows=data.map(a=>({...a,id:String(a.id)}));vaultLoaded=true}
+    catch(e){if(vaultCurrent(epoch)){vaultRows=[];vaultLoaded=false;erro+=(erro?' ':'')+'Lista não atualizada. Clique Atualizar.'}}
+    if(vaultCurrent(epoch)){vaultBusy=false;vaultBatchBusy=false;renderVault();vaultStatus((erro?'Geração interrompida. '+erro+' ':'')+geradas+' senha(s) gerada(s) confirmada(s); '+ignoradas+' preservada(s) ou não elegível(is). '+(erro?'Consulte a lista atual antes de repetir.':'Consulte e copie cada acesso individualmente.'))}
+   }
+  }
+ }
+ function openVault(busca=''){
   if(!admin()||!vault||vault.open)return;if(!navigator.onLine)return alert('Conecte-se à internet para consultar senhas.');
-  closeVault();vaultToken=ctx.token();vault.showModal();loadVault();
+  closeVault();$('colabSenhaBusca').value=typeof busca==='string'?busca:'';vaultToken=ctx.token();vault.showModal();loadVault();
  }
  function init(api){
-  ctx=api;button.onclick=open;
+  ctx=api;button.onclick=()=>open(false);
+  if(perfilDialog&&perfilButton){perfilButton.onclick=()=>openPerfil();$('colabPerfilFechar').onclick=()=>closePerfil();$('colabPerfilSalvar').onclick=salvarPerfil;perfilDialog.addEventListener('cancel',e=>{e.preventDefault();closePerfil()});}
   if(vault&&vaultButton){
-   vaultButton.onclick=openVault;$('colabSenhaFechar').onclick=closeVault;
+   vaultButton.onclick=openVault;$('colabSenhaFechar').onclick=()=>closeVault();if($('colabSenhaGerarPendentes'))$('colabSenhaGerarPendentes').onclick=vaultGerarPendentes;
    vault.addEventListener('cancel',e=>{e.preventDefault();closeVault()});
    $('colabSenhaBusca').oninput=()=>{revealed=null;renderVault()};$('colabSenhaAtualizar').onclick=loadVault;
   }$('colabAcessosFechar').onclick=close;
   el.addEventListener('cancel',e=>{e.preventDefault();close()});
-  $('colabAcessosBusca').oninput=render;$('colabAcessosTodos').onclick=()=>{if(!busy){rows.filter(r=>r.status==='Pendente').forEach(r=>selected.add(r.id));render()}};
+  $('colabAcessosBusca').oninput=render;$('colabAcessosTodos').onclick=()=>{if(!busy&&!singleMode){rows.filter(r=>r.status==='Pendente').forEach(r=>selected.add(r.id));render()}};
   $('colabAcessosNenhum').onclick=()=>{if(!busy){selected.clear();render()}};
   $('colabAcessosConfirmar').onchange=update;$('colabAcessosGerar').onclick=generate;permissions();
  }
- window.XCMGAcessos={init,permissions,clear};
+ window.XCMGAcessos={init,permissions,clear,openSingle:()=>open(true),openVaultFor:login=>openVault(String(login||'')),openExtras:(uid,nome)=>openPerfil(uid,nome)};
 })();
 window.XCMGAcessos?.init({db,token:()=>usuarioAtual?.token,admin:()=>Boolean(usuarioAtual?.administrador),users:()=>window.__xcmgUsuarios||[],refreshUsers:carregarUsuarios,perms:permissoesEfetivas});
 
@@ -435,7 +544,7 @@ function statusNuvem(texto,erro=false){
   el.classList.add('cloud-online');
   el.title=t || 'Conectado';
 }
-function abrirPagina(nome){const nav=document.querySelector('.nav-item[data-page="'+nome+'"]');if(!usuarioAtual||!nav||nav.classList.contains('hidden')||(nome==='recados'&&!podeAcessarRecados())||(nome==='epi'&&!podeAcessarEpi())||(nome==='dashboard'&&!temPermissao('dashboard_ver')))return; atualizarDataPainelBloqueada(); document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===nome));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===nome));const tit={indicadoresAtestados:'Indicadores de Atestados',recados:'Recados',epi:'Solicitações de EPI',aso:'Exame Periódico',treinamentos:'Treinamentos',dashboard:'Dashboard',ocorrencias:editando?'Editar ocorrência':'Ocorrências',colaboradores:'Efetivo',ativos:'Ativos',homemfrota:'Homem × Frota',escala:'Escala',ferias:'Férias',registros:'Registros',mensagem:'WhatsApp',configuracoes:'Configurações',usuarios:'Usuários'};const sub={epi:'Equipamentos de proteção individual',recados:'Comunicação interna',dashboard:'Sistema Integrado de Gestão Operacional',ocorrencias:'Cadastro e atualização de ocorrências.',colaboradores:'Cadastro e importação da lista de colaboradores.',ativos:'Cadastro mestre dos equipamentos da frota.',homemfrota:'Cobertura automática das posições operacionais por área, função e equipamento.',escala:'Calendário automático do regime 3×3 das Turmas A, B, C e D.',ferias:'Planejamento anual, aprovação do RH e acompanhamento dos prazos.',registros:'Consulta e manutenção dos registros.',mensagem:'Geração de relatório para WhatsApp.',configuracoes:'Preferências e backup do aplicativo.',usuarios:'Cadastro de usuários e permissões individuais.'};$('pageTitle').textContent=tit[nome]||'XCMG Control';$('pageSubtitle').textContent=sub[nome]||'';window.scrollTo({top:0,behavior:'smooth'});setTimeout(atualizarStickyMobileDashboard,80);if(nome==='indicadoresAtestados')iaRenderSeguro();if(nome==='aso')asoLoad();if(nome==='treinamentos'||nome==='dashboard')window.XCMGTreinamentos?.load();if(nome==='dashboard'&&podeVerDashboardItem('dashboard_proximos_exames'))asoLoad();if(nome==='recados')window.recadosAtualizar?.();if(nome==='epi')window.epiAbrir?.();if(nome==='usuarios')window.XCMGAcessos?.permissions();if(nome==='ferias'){if(vpTab==='planejamento'&&!vpGravando&&!vpPreviaEditada)vpAnoPrevia=null;vpRender()}}
+function abrirPagina(nome){const nav=document.querySelector('.nav-item[data-page="'+nome+'"]');if(!usuarioAtual||!nav||nav.classList.contains('hidden')||(nome==='recados'&&!podeAcessarRecados())||(nome==='epi'&&!podeAcessarEpi())||(nome==='dashboard'&&!temPermissao('dashboard_ver')))return; atualizarDataPainelBloqueada(); document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===nome));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===nome));const tit={indicadoresAtestados:'Indicadores de Atestados',recados:'Recados',epi:'Solicitações de EPI',aso:'Exame Periódico',treinamentos:'Treinamentos',dashboard:'Dashboard',ocorrencias:editando?'Editar ocorrência':'Ocorrências',colaboradores:'Efetivo',ativos:'Ativos',homemfrota:'Homem × Frota',escala:'Escala',ferias:'Férias',registros:'Registros',mensagem:'WhatsApp',configuracoes:'Configurações',usuarios:'Usuários'};const sub={epi:'Equipamentos de proteção individual',recados:'Comunicação interna',dashboard:'Sistema Integrado de Gestão Operacional',ocorrencias:'Cadastro e atualização de ocorrências.',colaboradores:'Cadastro e importação da lista de colaboradores.',ativos:'Cadastro mestre dos equipamentos da frota.',homemfrota:'Cobertura automática das posições operacionais por área, função e equipamento.',escala:'Calendário automático do regime 3×3 das Turmas A, B, C e D.',ferias:'Planejamento anual, aprovação do RH e acompanhamento dos prazos.',registros:'Consulta e manutenção dos registros.',mensagem:'Geração de relatório para WhatsApp.',configuracoes:'Preferências e backup do aplicativo.',usuarios:'Cadastro de usuários e permissões individuais.'};$('pageTitle').textContent=tit[nome]||'XCMG Control';$('pageSubtitle').textContent=sub[nome]||'';window.scrollTo({top:0,behavior:'smooth'});setTimeout(atualizarStickyMobileDashboard,80);if(nome==='indicadoresAtestados')iaRenderSeguro();if(nome==='aso')asoLoad();if(nome==='treinamentos'||nome==='dashboard')window.XCMGTreinamentos?.load();if(nome==='dashboard'&&podeVerDashboardItem('dashboard_proximos_exames'))asoLoad();if(nome==='recados')window.recadosAtualizar?.();if(nome==='epi')window.epiAbrir?.();if(nome==='usuarios'){window.XCMGAcessos?.permissions();selecionarGrupoUsuarios('lideranca');if(estaOnline()&&temPermissao('usuarios_gerenciar'))carregarUsuarios().catch(console.error);}if(nome==='ferias'){if(vpTab==='planejamento'&&!vpGravando&&!vpPreviaEditada)vpAnoPrevia=null;vpRender()}}
 function contar(lista,tipo){return lista.filter(x=>x.tipo===tipo).length}
 function diferencaDiasISO(inicio,fim){if(!inicio||!fim)return null;const a=new Date(`${inicio}T12:00:00`),b=new Date(`${fim}T12:00:00`);if(Number.isNaN(a.getTime())||Number.isNaN(b.getTime()))return null;return Math.round((b-a)/86400000)}
 function diasInclusivosISO(inicio,fim){const d=diferencaDiasISO(inicio,fim);return d===null||d<0?'':d+1}
@@ -841,7 +950,7 @@ async function adicionarColaborador(){const permissao=editandoEfetivoId?'colabor
   if(dados.matricula&&colaboradores.some(c=>String(c.id)!==String(editandoEfetivoId)&&String(c.matricula||'').trim()===dados.matricula)){alert('Já existe um colaborador com esta matrícula.');return}
   if(!estaOnline()){if(anterior){alert('Para preservar o histórico, a edição do efetivo precisa ser feita com conexão.');return}const local={...dados,id:`local-col-${Date.now()}`};colaboradores.push(local);adicionarFilaOffline({entidade:'colaborador',operacao:'insert',dados:{...dados,id_local:local.id}});gravarLocal(COL_KEY,colaboradores);preencherSelectColaboradores();renderizarColaboradores();limparFormEfetivo();$('statusColaborador').textContent='Cadastro salvo offline. Será sincronizado quando a internet voltar.';return}
   const resposta=anterior?await db.from('xcmg_colaboradores').update(dados).eq('id',anterior.id):await db.from('xcmg_colaboradores').insert(dados).select('id').single(),error=resposta.error;
-  if(error){alert(error.code==='23505'?'Este colaborador já está cadastrado.':'Não foi possível cadastrar o colaborador.');return}
+  if(error){alert(error.code==='23505'?'Este colaborador já está cadastrado ou existe um conflito de matrícula.':'Não foi possível salvar o colaborador. '+(error.message||''));return}
   const idSalvo=anterior?.id||resposta.data?.id;if(anterior)await registrarHistoricoEfetivo(idSalvo,anterior,dados,motivo);else await db.from('xcmg_efetivo_historico').insert({colaborador_id:idSalvo,tipo:'Cadastro',campo:'cadastro',valor_novo:'Cadastrado',motivo:motivo||'',descricao:'Colaborador cadastrado no efetivo'});
   limparFormEfetivo();$('statusColaborador').textContent=anterior?'Colaborador atualizado e histórico registrado.':'Colaborador cadastrado e sincronizado.';await carregarColaboradores();setTimeout(()=>$('statusColaborador').textContent='',3500)
 }
@@ -3234,7 +3343,25 @@ function atualizarDataPainelBloqueada(){
   if(usuarioAtual&&!podeAlterarDataPainel()&&sincronizarDataPainel())atualizarTudo();
 }
 
+function primeiroNomeSaudacao(nome){
+  const primeiro=String(nome??'').trim().split(/\s+/u)[0]||'';
+  if(!primeiro)return '';
+  // Nomes do efetivo costumam vir em maiúsculas. Preserva a grafia mista já informada.
+  return primeiro===primeiro.toLocaleUpperCase('pt-BR')||primeiro===primeiro.toLocaleLowerCase('pt-BR')
+    ? primeiro.toLocaleLowerCase('pt-BR').replace(/(^|[-’'])(\p{L})/gu,(_,inicio,letra)=>inicio+letra.toLocaleUpperCase('pt-BR'))
+    : primeiro;
+}
+function atualizarSaudacaoDashboard(){
+  const painel=$('dashboardSaudacao'),titulo=$('dashboardSaudacaoNome');
+  if(!painel||!titulo)return;
+  const exibir=!!usuarioAtual&&!usuarioAtual.administrador&&acessoColaboradorIndividual(usuarioAtual)&&temPermissao('dashboard_ver');
+  const primeiro=exibir?primeiroNomeSaudacao(usuarioAtual.nome):'';
+  const mensagem=exibir?(primeiro?'Olá, '+primeiro+'!':'Olá!'):'';
+  if(titulo.textContent!==mensagem)titulo.textContent=mensagem;
+  painel.hidden=!exibir;
+}
 function aplicarPermissoesDashboard(){
+  atualizarSaudacaoDashboard();
   sincronizarDataPainel();
   const raiz=$('dashboard');if(!raiz)return;
   const permitido=podeVerDashboardItem,grupo=n=>raiz.querySelector('[data-dash-group="'+n+'"]');
@@ -3290,20 +3417,33 @@ function aplicarAcessoRecados(){
 function exigirPermissao(codigo,mensagem='Você não possui permissão para esta ação.'){if(temPermissao(codigo))return true;alert(mensagem);return false}
 function permissoesSelecionadas(){const marcadas=Array.from(document.querySelectorAll('#permissoesUsuario input:checked')).map(x=>x.value);const lista=marcadas.filter(x=>!DASHBOARD_ITENS.includes(x)||marcadas.includes('dashboard_ver'));if(!lista.includes(PERMISSOES_MATRIZ_V2))lista.push(PERMISSOES_MATRIZ_V2);lista.push(DASHBOARD_PERMISSOES_V1);return lista}
 const PERFIS_USUARIO={
+  colaborador:['escala_ver','ferias_ver','epi_solicitar'],
   lideranca:['dashboard_ver',...DASHBOARD_ITENS.filter(x=>!['dashboard_proximos_exames','dashboard_alterar_data'].includes(x)),'escala_ver','homem_frota_ver','homem_frota_exportar','ocorrencias_cadastrar','ocorrencias_editar','ocorrencias_fotos','registros_ver','registros_editar','whatsapp_gerar','colaboradores_ver','colaboradores_exportar','ferias_ver'],
   rh:['dashboard_ver',...DASHBOARD_ITENS.filter(x=>!['dashboard_proximos_exames','dashboard_alterar_data'].includes(x)),'escala_ver','homem_frota_ver','homem_frota_exportar','ocorrencias_cadastrar','ocorrencias_editar','ocorrencias_fotos','registros_ver','registros_editar','registros_exportar','whatsapp_gerar','colaboradores_ver','colaboradores_cadastrar','colaboradores_editar','colaboradores_importar','colaboradores_exportar','ferias_ver','ferias_cadastrar','ferias_editar','ferias_importar','ferias_aprovar','ferias_exportar']
 };
+function modoNovoColaborador(){return !editandoUsuarioId&&$('perfilAcessoUsuario')?.value==='colaborador'}
+function atualizarModoEditorUsuario(){
+  const novoCol=modoNovoColaborador(),perfil=$('perfilAcessoUsuario'),opcao=perfil?.querySelector('option[value="colaborador"]');
+  const editado=editandoUsuarioId&&(window.__xcmgUsuarios||[]).find(u=>String(u.id)===String(editandoUsuarioId));
+  if(opcao)opcao.disabled=editandoUsuarioId?!acessoColaboradorIndividual(editado):!usuarioAtual?.administrador;
+  for(const id of ['usuarioCamposManuais','usuarioPermissoesTitulo','permissoesUsuario'])if($(id))$(id).hidden=novoCol;
+  if($('usuarioNovoColaboradorInfo'))$('usuarioNovoColaboradorInfo').hidden=!novoCol;
+  if($('usuarioPerfilAjuda'))$('usuarioPerfilAjuda').textContent=novoCol?'O acesso individual será vinculado ao cadastro do efetivo.':'O perfil apenas pré-seleciona permissões. Você pode ajustar antes de salvar.';
+  if($('btnCriarUsuario'))$('btnCriarUsuario').textContent=novoCol?'Selecionar colaborador':editandoUsuarioId?'Salvar alterações':'Criar usuário';
+}
 function abrirEditorUsuario(modo='novo'){
   const editor=$('usuarioEditor'),backdrop=$('usuarioEditorBackdrop');if(!editor)return;
   editor.classList.add('open');editor.setAttribute('aria-hidden','false');backdrop?.classList.add('open');backdrop?.setAttribute('aria-hidden','false');document.body.classList.add('user-editor-open');
   $('usuarioEditorTitulo').textContent=modo==='editar'?'Editar usuário':'Novo usuário';$('usuarioEditorSubtitulo').textContent=modo==='editar'?'Revise o perfil e as permissões deste acesso.':'Defina um perfil ou personalize o acesso.';
-  setTimeout(()=>$('novoUsuarioNome')?.focus({preventScroll:true}),80)
+  atualizarModoEditorUsuario();setTimeout(()=>(modoNovoColaborador()?$('perfilAcessoUsuario'):$('novoUsuarioNome'))?.focus({preventScroll:true}),80)
 }
 function fecharEditorUsuario(){const editor=$('usuarioEditor'),backdrop=$('usuarioEditorBackdrop');editor?.classList.remove('open');editor?.setAttribute('aria-hidden','true');backdrop?.classList.remove('open');backdrop?.setAttribute('aria-hidden','true');document.body.classList.remove('user-editor-open')}
-function limparFormularioUsuario(fechar=false){editandoUsuarioId=null;['novoUsuarioNome','novoUsuarioLogin','novoUsuarioSenha'].forEach(id=>$(id).value='');$('novoUsuarioAdmin').checked=false;document.querySelectorAll('#permissoesUsuario input').forEach(x=>{x.checked=false;x.disabled=false});$('perfilAcessoUsuario').value='personalizado';$('btnCriarUsuario').textContent='Criar usuário';sincronizarEditorDashboard();if(fechar)fecharEditorUsuario()}
+function limparFormularioUsuario(fechar=false){editandoUsuarioId=null;['novoUsuarioNome','novoUsuarioLogin','novoUsuarioSenha'].forEach(id=>$(id).value='');$('novoUsuarioAdmin').checked=false;document.querySelectorAll('#permissoesUsuario input').forEach(x=>{x.checked=false;x.disabled=false});$('perfilAcessoUsuario').value='personalizado';$('btnCriarUsuario').textContent='Criar usuário';sincronizarEditorDashboard();atualizarModoEditorUsuario();if(fechar)fecharEditorUsuario()}
 function aplicarPerfilUsuario(perfil){
+  if(perfil==='colaborador'&&!editandoUsuarioId&&!usuarioAtual?.administrador){$('perfilAcessoUsuario').value='personalizado';atualizarModoEditorUsuario();return}
+  if(modoNovoColaborador()){atualizarModoEditorUsuario();return}
   const admin=perfil==='administrador';$('novoUsuarioAdmin').checked=admin;
-  const selecionadas=new Set(PERFIS_USUARIO[perfil]||[]);document.querySelectorAll('#permissoesUsuario input').forEach(x=>{if(perfil!=='personalizado')x.checked=selecionadas.has(x.value);x.disabled=admin&&x.value!=='epi_receber'});sincronizarEditorDashboard();
+  const selecionadas=new Set(PERFIS_USUARIO[perfil]||[]);document.querySelectorAll('#permissoesUsuario input').forEach(x=>{if(perfil!=='personalizado')x.checked=selecionadas.has(x.value);x.disabled=admin&&x.value!=='epi_receber'});sincronizarEditorDashboard();atualizarModoEditorUsuario();
 }
 function inferirPerfilUsuario(u){if(u.administrador)return'Administrador';if(acessoColaboradorIndividual(u))return'Colaborador';const p=new Set(permissoesEfetivas(u).filter(x=>x!==PERMISSOES_MATRIZ_V2&&x!==DASHBOARD_PERMISSOES_V1));const igual=a=>p.size===a.length&&a.every(x=>p.has(x));if(igual(PERFIS_USUARIO.rh))return'RH';if(igual(PERFIS_USUARIO.lideranca))return'Liderança';return'Personalizado'}
 function siglaUsuario(nome=''){return nome.trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'U'}
@@ -3407,7 +3547,7 @@ async function sair(){
   const token=usuarioAtual?.token||'';
   const botao=$('btnSair');
   if(botao){botao.disabled=true;botao.textContent='Saindo...'}
-  usuarioAtual=null;pesquisaUsuariosToken=null;if($('buscaUsuarios'))$('buscaUsuarios').value='';if($('usuariosResultadoBusca'))$('usuariosResultadoBusca').textContent='';window.XCMGTreinamentos?.clear();window.XCMGAcessos?.clear();recadosBloqueadoToken=null;window.epiAplicarPermissoes?.();aplicarPermissoesDashboard();aplicarPermissaoEscalaPDF();
+  usuarioAtual=null;pesquisaUsuariosToken=null;selecionarGrupoUsuarios('lideranca');for(const id of ['usuariosCountLideranca','usuariosCountColaboradores','usuariosResumoTotal','usuariosResumoAtivos','usuariosResumoAdmins'])if($(id))$(id).textContent='—';if($('listaUsuarios'))$('listaUsuarios').innerHTML='<div class="empty">Carregando...</div>';window.__xcmgUsuarios=[];if($('buscaUsuarios'))$('buscaUsuarios').value='';if($('usuariosResultadoBusca'))$('usuariosResultadoBusca').textContent='';window.XCMGTreinamentos?.clear();window.XCMGAcessos?.clear();recadosBloqueadoToken=null;window.epiAplicarPermissoes?.();aplicarPermissoesDashboard();aplicarPermissaoEscalaPDF();
   fecharPdfRegistros();
   limparCompartilhamentoAtestados();
   window.recadosAtualizar?.();
@@ -3426,8 +3566,22 @@ async function sair(){
   setTimeout(()=>{if(botao){botao.disabled=false;botao.textContent='↪ Sair'}saindo=false;$('loginUsuario').focus()},0);
 }
 let pesquisaUsuariosToken=null;
+let grupoUsuariosAtual='lideranca';
+function grupoUsuario(u){return acessoColaboradorIndividual(u)?'colaboradores':'lideranca'}
+function selecionarGrupoUsuarios(grupo){
+  grupoUsuariosAtual=grupo==='colaboradores'?'colaboradores':'lideranca';
+  const col=grupoUsuariosAtual==='colaboradores';
+  $('usuariosTabLideranca')?.setAttribute('aria-pressed',String(!col));
+  $('usuariosTabColaboradores')?.setAttribute('aria-pressed',String(col));
+  if($('usuariosAcoesLideranca'))$('usuariosAcoesLideranca').hidden=col;
+  if($('usuariosAcoesColaboradores'))$('usuariosAcoesColaboradores').hidden=!col;
+  if($('usuariosGrupoTitulo'))$('usuariosGrupoTitulo').textContent=col?'Colaboradores':'Liderança';
+  if($('usuariosGrupoDescricao'))$('usuariosGrupoDescricao').textContent=col?'O acesso acompanha o status no Efetivo Geral. Bloqueios manuais de segurança precisam de liberação.':'Contas cadastradas manualmente. Consulte o perfil, status e permissões.';
+  if($('buscaUsuarios'))$('buscaUsuarios').value='';
+  renderizarBuscaUsuarios();
+}
 function normalizarBuscaUsuarios(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
-async function carregarUsuarios(){if(!temPermissao('usuarios_gerenciar'))return;const token=usuarioAtual.token;const {data,error}=await db.rpc('xcmg_listar_usuarios',{p_token:token});if(usuarioAtual?.token!==token||!temPermissao('usuarios_gerenciar'))return;if(error){pesquisaUsuariosToken=null;$('listaUsuarios').innerHTML='<div class="empty">Não foi possível carregar os usuários.</div>';if($('usuariosResultadoBusca'))$('usuariosResultadoBusca').textContent='';return}const lista=data||[];window.__xcmgUsuarios=lista;pesquisaUsuariosToken=token;
+async function carregarUsuarios(){if(!temPermissao('usuarios_gerenciar'))return;const token=usuarioAtual.token;const {data,error}=await db.rpc('xcmg_listar_usuarios',{p_token:token});if(usuarioAtual?.token!==token||!temPermissao('usuarios_gerenciar'))return;if(error){pesquisaUsuariosToken=null;for(const id of ['usuariosCountLideranca','usuariosCountColaboradores','usuariosResumoTotal','usuariosResumoAtivos','usuariosResumoAdmins'])if($(id))$(id).textContent='—';$('listaUsuarios').innerHTML='<div class="empty">Não foi possível carregar os usuários.</div>';if($('usuariosResultadoBusca'))$('usuariosResultadoBusca').textContent='';return}const lista=data||[];window.__xcmgUsuarios=lista;pesquisaUsuariosToken=token;
   if($('usuariosResumoTotal'))$('usuariosResumoTotal').textContent=lista.length;if($('usuariosResumoAtivos'))$('usuariosResumoAtivos').textContent=lista.filter(u=>u.ativo).length;if($('usuariosResumoAdmins'))$('usuariosResumoAdmins').textContent=lista.filter(u=>u.administrador&&u.ativo).length;
   renderizarBuscaUsuarios();
 }
@@ -3435,14 +3589,29 @@ function renderizarBuscaUsuarios(){
   if(!temPermissao('usuarios_gerenciar')||!pesquisaUsuariosToken||pesquisaUsuariosToken!==usuarioAtual?.token)return;
   const todos=window.__xcmgUsuarios||[],busca=normalizarBuscaUsuarios($('buscaUsuarios')?.value);
   const termos=busca.split(/\s+/).filter(Boolean);
-  const lista=todos.filter(u=>{const texto=normalizarBuscaUsuarios([u.nome,u.login,u.matricula].filter(x=>x!=null).join(' '));return termos.every(t=>texto.includes(t))});
-  const total=$('usuariosResultadoBusca');if(total)total.textContent=busca?lista.length+' de '+todos.length+' usuário(s)':todos.length+' usuário(s) cadastrado(s)';
-  $('listaUsuarios').innerHTML=lista.length?lista.map(u=>{const perfil=inferirPerfilUsuario(u),qtd=(u.permissoes||[]).length;return `<div class="user-row user-row-v2"><div class="user-row-main"><div class="user-avatar">${escapar(siglaUsuario(u.nome))}</div><div class="user-row-info"><strong>${escapar(u.nome)}</strong><small>Login: ${escapar(u.login)}</small><div class="user-badges"><span class="user-badge profile">${escapar(perfil)}</span><span class="user-badge ${u.ativo?'active':'inactive'}">${u.ativo?'Ativo':'Inativo'}</span>${u.administrador?'':`<span class="user-badge">${qtd} permissão(ões)</span>`}</div></div></div><details class="user-actions-menu"><summary>Ações ▾</summary><div class="user-actions-dropdown"><button class="secondary" data-edit-user="${u.id}">Editar acesso</button><button class="secondary" data-reset-user="${u.id}">Redefinir senha</button><button class="${u.ativo?'danger':'success'}" data-toggle-user="${u.id}" data-active="${u.ativo}">${u.ativo?'Desativar usuário':'Ativar usuário'}</button></div></details></div>`}).join(''):'<div class="empty">'+(busca?'Nenhum usuário encontrado.':'Nenhum usuário cadastrado.')+'</div>'}
+  const colaboradores=todos.filter(u=>grupoUsuario(u)==='colaboradores');
+  const lideranca=todos.filter(u=>grupoUsuario(u)==='lideranca');
+  $('usuariosCountLideranca').textContent=lideranca.length;
+  $('usuariosCountColaboradores').textContent=colaboradores.length;
+  const grupo=grupoUsuariosAtual==='colaboradores'?colaboradores:lideranca;
+  const lista=grupo.filter(u=>{const texto=normalizarBuscaUsuarios([u.nome,u.login,u.matricula].filter(x=>x!=null).join(' '));return termos.every(t=>texto.includes(t))});
+  const total=$('usuariosResultadoBusca');if(total)total.textContent=busca?lista.length+' de '+grupo.length+' usuário(s)':grupo.length+' usuário(s) no grupo';
+  $('listaUsuarios').innerHTML=lista.length?lista.map(u=>{const perfil=inferirPerfilUsuario(u),qtd=(u.permissoes||[]).length,individual=acessoColaboradorIndividual(u);return `<div class="user-row user-row-v2"><div class="user-row-main"><div class="user-avatar">${escapar(siglaUsuario(u.nome))}</div><div class="user-row-info"><strong>${escapar(u.nome)}</strong><small>Login: ${escapar(u.login)}</small><div class="user-badges"><span class="user-badge profile">${escapar(perfil)}</span><span class="user-badge ${u.ativo?'active':'inactive'}">${u.ativo?'Ativo':individual?'Bloqueado':'Inativo'}</span>${u.administrador?'':`<span class="user-badge">${qtd} permissão(ões)</span>`}</div></div></div><details class="user-actions-menu"><summary>Ações ▾</summary><div class="user-actions-dropdown"><button class="secondary" data-edit-user="${u.id}">Editar acesso</button><button class="secondary" data-reset-user="${u.id}">Redefinir senha</button><button class="${u.ativo?'danger':'success'}" data-toggle-user="${u.id}" data-active="${u.ativo}">${individual?(u.ativo?'Bloquear acesso':'Liberar acesso'):(u.ativo?'Desativar usuário':'Ativar usuário')}</button></div></details></div>`}).join(''):'<div class="empty">'+(busca?'Nenhum usuário encontrado.':'Nenhum usuário cadastrado neste grupo.')+'</div>'}
 $('buscaUsuarios')?.addEventListener('input',renderizarBuscaUsuarios);
+$('usuariosTabLideranca')?.addEventListener('click',()=>selecionarGrupoUsuarios('lideranca'));
+$('usuariosTabColaboradores')?.addEventListener('click',()=>selecionarGrupoUsuarios('colaboradores'));
 async function salvarUsuario(){
   if(!exigirPermissao('usuarios_gerenciar'))return;
+  if(modoNovoColaborador()){
+    if(!usuarioAtual?.administrador)return alert('Apenas administradores podem criar acessos individuais.');
+    if(!navigator.onLine)return alert('Conecte-se à internet para gerar acessos.');
+    if(!window.XCMGAcessos?.openSingle)return alert('Não foi possível abrir o cadastro individual.');
+    limparFormularioUsuario(true);selecionarGrupoUsuarios('colaboradores');window.XCMGAcessos.openSingle();return;
+  }
   const btn=$('btnCriarUsuario'),status=$('statusUsuario');
   const nome=$('novoUsuarioNome').value.trim(),login=$('novoUsuarioLogin').value.trim(),senha=$('novoUsuarioSenha').value,administrador=$('novoUsuarioAdmin').checked,permissoes=permissoesSelecionadas();
+  const editado=(window.__xcmgUsuarios||[]).find(u=>String(u.id)===String(editandoUsuarioId));
+  if(acessoColaboradorIndividual(editado))permissoes.push('colaborador_acesso_individual_v1');
   if(!nome||!login){alert('Informe nome e login.');return}
   if(!editandoUsuarioId&&senha.length<6){alert('A senha inicial deve ter pelo menos 6 caracteres.');return}
   const eraEdicao=editandoUsuarioId!==null&&editandoUsuarioId!==undefined&&String(editandoUsuarioId)!=='';
@@ -3465,9 +3634,15 @@ async function salvarUsuario(){
     if(btn){btn.disabled=false;btn.textContent=eraEdicao?'Salvar alterações':'Criar usuário'}
   }
 }
-function editarUsuario(id){const u=(window.__xcmgUsuarios||[]).find(x=>String(x.id)===String(id));if(!u)return;editandoUsuarioId=u.id;$('novoUsuarioNome').value=u.nome;$('novoUsuarioLogin').value=u.login;$('novoUsuarioSenha').value='';$('novoUsuarioAdmin').checked=u.administrador;const permissoesAtivas=new Set(permissoesEfetivas(u));document.querySelectorAll('#permissoesUsuario input').forEach(x=>{x.checked=permissoesAtivas.has(x.value);x.disabled=u.administrador&&x.value!=='epi_receber'});$('perfilAcessoUsuario').value=u.administrador?'administrador':'personalizado';$('btnCriarUsuario').textContent='Salvar alterações';sincronizarEditorDashboard();abrirEditorUsuario('editar')}
-async function alternarUsuario(id,ativo){const {error}=await db.rpc('xcmg_alterar_status_usuario',{p_token:usuarioAtual.token,p_id:Number(id),p_ativo:!ativo});if(error){alert(error.message);return}await carregarUsuarios()}
-async function redefinirSenhaUsuario(id){const senha=prompt('Digite a nova senha (mínimo 6 caracteres):');if(!senha)return;if(senha.length<6){alert('A senha deve ter pelo menos 6 caracteres.');return}const {error}=await db.rpc('xcmg_redefinir_senha_usuario',{p_token:usuarioAtual.token,p_id:Number(id),p_nova_senha:senha});if(error){alert(error.message);return}alert('Senha atualizada com sucesso.')}
+function editarUsuario(id){const u=(window.__xcmgUsuarios||[]).find(x=>String(x.id)===String(id));if(!u)return;if(acessoColaboradorIndividual(u)&&!u.administrador){if(!usuarioAtual?.administrador)return alert('A edição de permissões dos colaboradores é exclusiva do administrador.');window.XCMGAcessos?.openExtras(u.id,u.nome);return}editandoUsuarioId=u.id;$('novoUsuarioNome').value=u.nome;$('novoUsuarioLogin').value=u.login;$('novoUsuarioSenha').value='';$('novoUsuarioAdmin').checked=u.administrador;const permissoesAtivas=new Set(permissoesEfetivas(u));document.querySelectorAll('#permissoesUsuario input').forEach(x=>{x.checked=permissoesAtivas.has(x.value);x.disabled=u.administrador&&x.value!=='epi_receber'});$('perfilAcessoUsuario').value=u.administrador?'administrador':acessoColaboradorIndividual(u)?'colaborador':'personalizado';$('btnCriarUsuario').textContent='Salvar alterações';sincronizarEditorDashboard();abrirEditorUsuario('editar')}
+async function alternarUsuario(id,ativo){
+  if(!exigirPermissao('usuarios_gerenciar'))return;
+  const u=(window.__xcmgUsuarios||[]).find(x=>String(x.id)===String(id));
+  if(ativo&&acessoColaboradorIndividual(u)&&!confirm('Bloquear manualmente o acesso de '+u.nome+'? O bloqueio de segurança permanecerá até a liberação pelo administrador, mesmo que o colaborador volte ao status Ativo.'))return;
+  const {error}=await db.rpc('xcmg_alterar_status_usuario',{p_token:usuarioAtual.token,p_id:Number(id),p_ativo:!ativo});
+  if(error){alert(error.message);return}await carregarUsuarios()
+}
+async function redefinirSenhaUsuario(id){const u=(window.__xcmgUsuarios||[]).find(x=>String(x.id)===String(id));if(acessoColaboradorIndividual(u)&&!u.administrador){if(!usuarioAtual?.administrador)return alert('A redefinição da senha individual é exclusiva do administrador.');window.XCMGAcessos?.openVaultFor(u.login);return}const senha=prompt('Digite a nova senha (mínimo 6 caracteres):');if(!senha)return;if(senha.length<6){alert('A senha deve ter pelo menos 6 caracteres.');return}const {error}=await db.rpc('xcmg_redefinir_senha_usuario',{p_token:usuarioAtual.token,p_id:Number(id),p_nova_senha:senha});if(error){alert(error.message);return}alert('Senha atualizada com sucesso.')}
 
 
 
@@ -3942,9 +4117,9 @@ function syncDest(){const checks=destChecks(),n=checks.filter(c=>c.checked).leng
 async function compose(r=null){const users=await rpc('usuarios');if(r&&!users.some(u=>String(u.id)===String(r.remetente)))throw Error('O remetente não possui mais acesso a Recados.');el('recForm').reset();reply=r?.id||null;el('recDest').replaceChildren();for(const u of users){const label=node('label','');label.className='rec-choice';const c=node('input','');c.type='checkbox';c.value=String(u.id);c.checked=!!r&&String(u.id)===String(r.remetente);c.disabled=!!r;c.onchange=syncDest;label.append(c,node('span',u.nome));el('recDest').append(label)}syncDest();el('recAssunto').value=r?('Re: '+r.assunto).slice(0,150):'';el('recForm').hidden=false;el('recMensagem').focus()}
 el('recNovo').onclick=()=>compose().catch(e=>status(e.message));el('recCancelar').onclick=()=>{el('recForm').hidden=true;reply=null};el('recRecebidos').onclick=()=>{sent=false;render()};el('recEnviados').onclick=()=>{sent=true;render()};el('recAtualizar').onclick=refresh;el('recTodos').onchange=()=>{for(const c of destChecks())if(!c.disabled)c.checked=el('recTodos').checked;syncDest()};el('recForm').onsubmit=async e=>{e.preventDefault();const b=el('recEnviar');if(b.disabled||!podeAcessarRecados())return;b.disabled=true;try{const dest=destChecks().filter(c=>c.checked).map(c=>Number(c.value)),todos=el('recTodos').checked&&!reply,f=el('recArquivo').files[0];if(!todos&&!dest.length)throw Error('Selecione destinatário');if(todos&&!confirm('Enviar para todos os usuários autorizados?'))return;if(f&&f.size>2097152)throw Error('Anexo excede 2 MB');const t=usuarioAtual?.token;const data=f?await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(f)}):null;if(t!==usuarioAtual?.token)throw Error('Sessão alterada');await rpc('enviar',{p_dest:dest,p_todos:false,p_assunto:el('recAssunto').value,p_mensagem:el('recMensagem').value,p_resposta:reply,p_nome:f?.name||null,p_anexo:data});el('recForm').hidden=true;sent=true;await refresh();render();status('Recado enviado.')}catch(e){status(e.message||'Falha ao enviar')}finally{syncDest()}};window.recadosAplicarPermissao=()=>{if(!podeAcessarRecados()){if(rows.length||reply||!el('recForm').hidden||el('recLista').children.length||el('recDest').children.length)reset();else updateUnread()}else updateUnread()};window.recadosAtualizar=()=>{if(!podeAcessarRecados()){reset();token=null;return}if(token!==usuarioAtual.token){reset();token=usuarioAtual.token}if(el('recados').classList.contains('active')&&el('recForm').hidden)render();else updateUnread();return refresh()};setInterval(()=>{if(!document.hidden&&podeAcessarRecados()&&usuarioAtual?.token&&el('recForm').hidden)refresh()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&podeAcessarRecados()&&usuarioAtual?.token)refresh()});window.addEventListener('online',()=>{if(podeAcessarRecados()&&usuarioAtual?.token)refresh()});})();
 
-// Solicitações de EPI — acesso por sessão, sem histórico na conta compartilhada.
+// Solicitações de EPI — atendimento geral autorizado e histórico individual por sessão.
 (function(){
-const perms={Solicitar:'epi_solicitar',Receber:'epi_receber',Config:'epi_configurar'};
+const perms={Solicitar:'epi_solicitar',Minhas:'epi_solicitar',Receber:'epi_receber',Config:'epi_configurar'};
 const statuses=['Pendente','Recebido','Solicitado','Historico'];
 const groupNames={Pendente:'Pendentes',Recebido:'Recebidos',Solicitado:'Solicitados',Historico:'Histórico'};
 const statusGroup=s=>s==='Em atendimento'?'Pendente':['Pendente','Recebido','Solicitado'].includes(s)?s:'Historico';
@@ -3957,6 +4132,7 @@ const dateFmt=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'shor
 const fmtDate=v=>v&&Number.isFinite(Date.parse(v))?dateFmt.format(new Date(v)):'';
 const localDay=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Belem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v)):'';
 const auditValue=(r,key)=>r.etapas?.[key]||null;
+let minhasRows=[],minhasSeq=0,minhasCount=0,minhasCountSeq=0,minhasAllowed=false;
 let pendingCount=null,counterSeq=0,counterFlight=null,counterAllowed=false;
 const confirmingDelivery=new Set();
 const deletingHistory=new Set();
@@ -3994,7 +4170,8 @@ const node=(tag,txt='',cls='')=>{const e=document.createElement(tag);e.textConte
 const button=(txt,fn,cls='secondary')=>{const b=node('button',txt,cls);b.type='button';b.onclick=fn;return b};
 const opt=(v,t)=>{const e=node('option',t);e.value=v;return e};
 const protocol=id=>'EPI-'+String(id).padStart(6,'0');
-const allowed=t=>!!perms[t]&&temPermissao(perms[t]);
+const isIndividual=()=>!!usuarioAtual&&!usuarioAtual.administrador&&acessoColaboradorIndividual(usuarioAtual);
+const allowed=t=>!!perms[t]&&temPermissao(perms[t])&&(t!=='Minhas'||isIndividual());
 const adminEpi=()=>usuarioAtual?.administrador===true;
 const manage=()=>allowed('Receber')&&temPermissao('epi_gerenciar');
 const exportAllowed=()=>allowed('Receber')&&temPermissao('epi_exportar');
@@ -4010,10 +4187,11 @@ async function rpc(name,args={}){
 function canOpenEpi(){return !!token&&token===usuarioAtual?.token&&Object.keys(perms).some(allowed)}
 function canCount(){return canOpenEpi()&&allowed('Receber')}
 function renderCounter(){
-  const visible=canOpenEpi(),countVisible=canCount(),n=countVisible&&pendingCount!==null?pendingCount:0,txt=n>99?'99+':n?String(n):'';
+  const visible=canOpenEpi(),countVisible=canCount(),n=countVisible?(pendingCount||0):allowed('Minhas')?minhasCount:0,txt=n>99?'99+':n?String(n):'';
+  const mine=$('epiMinhasBadge');mine.hidden=!allowed('Minhas')||!minhasCount;mine.textContent=minhasCount>99?'99+':String(minhasCount||'');
   const header=$('epiHeader');header.classList.toggle('hidden',!visible);header.classList.toggle('has-unread',n>0);
   for(const id of ['epiHeaderCount','epiBadge','epiBadgeMobile']){const b=$(id);b.hidden=!n;if(b.textContent!==txt)b.textContent=txt}
-  const label=countVisible&&pendingCount!==null?`Abrir atendimento de EPI: ${n} solicitação(ões) em aberto`:countVisible?'Abrir atendimento de EPI':'Abrir módulo de EPI';
+  const label=countVisible&&pendingCount!==null?`Abrir atendimento de EPI: ${n} solicitação(ões) em aberto`:countVisible?'Abrir atendimento de EPI':allowed('Minhas')?'Minhas solicitações de EPI'+(n?': '+n+' atualizada(s)':''):'Abrir módulo de EPI';
   header.setAttribute('aria-label',label);header.title=label;
 }
 function setCounterFromRows(rows,t){
@@ -4036,7 +4214,7 @@ async function refreshCounter(){
 }
 function openPending(){
   if(!canOpenEpi())return;
-  tab=allowed('Receber')?'Receber':allowed('Solicitar')?'Solicitar':'Config';
+  tab=allowed('Receber')?'Receber':allowed('Minhas')?'Minhas':allowed('Solicitar')?'Solicitar':'Config';
   focusId=null;if(tab==='Receber'){$('epiFiltro').value='Aberto';$('epiPesquisa').value='';$('epiDataInicio').value='';$('epiDataFim').value=''}
   abrirPagina('epi');
 }
@@ -4046,9 +4224,27 @@ function clearPerson(){
   $('epiMatricula').value='';$('epiFuncao').value='';$('epiBuscar').disabled=false;
   $('epiBuscaResultados').replaceChildren();$('epiBuscaResultados').hidden=true;msg('epiBuscaMsg','');
 }
-function resetRequest(){clearPerson();$('epiForm').reset();$('epiItens').replaceChildren();addItem();sendKey=null}
+function syncIdentity(){
+  const individual=isIndividual();
+  $('epiNome').readOnly=individual;$('epiBuscar').hidden=individual;
+  $('epiInstrucoes').textContent=individual?'Escolha os EPIs necessários. Seus dados são preenchidos automaticamente.':'Busque o colaborador e escolha os itens necessários.';
+}
+function syncSend(){ $('epiEnviar').disabled=sending||!recipientsText(destNames)||(isIndividual()&&!person) }
+function resetRequest(){clearPerson();$('epiForm').reset();$('epiItens').replaceChildren();addItem();sendKey=null;syncIdentity();syncSend()}
+async function loadMe(){
+  if(!isIndividual()||!allowed('Solicitar'))return;
+  clearPerson();$('epiNome').value='';syncIdentity();syncSend();
+  const t=token,seq=lookupSeq;msg('epiBuscaMsg','Carregando seu cadastro...');
+  try{
+    const c=await rpc('meu_cadastro');
+    if(t!==token||seq!==lookupSeq||!isIndividual()||!allowed('Solicitar'))return;
+    if(!c?.id||!c?.matricula)throw Error('Cadastro individual indisponível. Avise a programação.');
+    choosePerson(c,seq,t);msg('epiBuscaMsg','Dados do seu cadastro no Efetivo Geral.');syncSend();
+  }catch(e){if(t===token&&seq===lookupSeq){msg('epiBuscaMsg',err(e));syncSend()}}
+}
 function resetCat(){catId=null;$('epiCatForm').reset();$('epiCatSalvar').textContent='Salvar item'}
 function reset(){
+  minhasSeq++;minhasCountSeq++;minhasRows=[];minhasCount=0;minhasAllowed=false;$('epiMinhasLista').replaceChildren();$('epiMinhasFiltro').value='todos';msg('epiMinhasMsg','');
   lookupSeq++;listSeq++;catSeq++;destSeq++;counterSeq++;counterFlight=null;pendingCount=null;counterAllowed=false;destNames=null;catalog=[];queue=[];focusId=null;tab='';sending=false;closeResponsible();
   closePhotoViewer();confirmingDelivery.clear();deletingHistory.clear();resetRequest();resetCat();$('epiPesquisa').value='';$('epiFiltro').value='Aberto';$('epiDataInicio').value='';$('epiDataFim').value='';$('epiFila').replaceChildren();$('epiResumo').replaceChildren();$('epiCatalogo').replaceChildren();
   ['epiMsg','epiFilaMsg','epiCatMsg'].forEach(id=>msg(id,''));$('epiEnviar').disabled=true;$('epiBuscar').disabled=false;msg('epiDestinoNomes','Consultando responsáveis...');$('epiDestinoAtualizar').disabled=false;
@@ -4061,8 +4257,10 @@ function syncEpiTabs(){
 }
 function reconcile(){
   const t=usuarioAtual?.token||null;if(t!==token){token=t;reset()}
+  const mine=allowed('Minhas');if(mine!==minhasAllowed){minhasAllowed=mine;minhasSeq++;minhasCountSeq++;minhasCount=0;minhasRows=[];$('epiMinhasLista').replaceChildren();msg('epiMinhasMsg','');if(mine)refreshMineCount()}
+  syncIdentity();
   const receive=canCount();if(receive!==counterAllowed){counterAllowed=receive;counterSeq++;counterFlight=null;pendingCount=null;if(receive)refreshCounter()}renderCounter();
-  const label=allowed('Solicitar')?'Solicitar EPI':'Solicitações de EPI';const nav=document.querySelector('[data-page=epi] span:last-child');if(nav&&nav.textContent!==label)nav.textContent=label;const mobile=document.querySelector('[data-mobile-go=epi] strong');if(mobile&&mobile.textContent!==label)mobile.textContent=label;
+  const label=allowed('Minhas')?'EPIs':allowed('Solicitar')?'Solicitar EPI':'Solicitações de EPI';const nav=document.querySelector('[data-page=epi] span:last-child');if(nav&&nav.textContent!==label)nav.textContent=label;const mobile=document.querySelector('[data-mobile-go=epi] strong');if(mobile&&mobile.textContent!==label)mobile.textContent=label;
   syncEpiTabs();
   $('epiExportar').hidden=!exportAllowed();$('epiExportarExcel').hidden=!exportAllowed()||$('epiFiltro').value!=='Historico';
   $('epiRespEditar').hidden=!adminEpi();if(!adminEpi()&&!$('epiRespBox').hidden)closeResponsible();
@@ -4076,7 +4274,7 @@ function reconcile(){
 function selectTab(k){
   if(!allowed(k))return;if(k!=='Solicitar')closeResponsible();tab=k;reconcile();
   for(const x of Object.keys(perms)){$('epiTab'+x).classList.toggle('primary',x===k);$('epiTab'+x).classList.toggle('secondary',x!==k);$('epiTab'+x).setAttribute('aria-pressed',String(x===k))}
-  if(k==='Receber')loadQueue();else {loadCatalog();if(k==='Solicitar')loadRecipients()}
+  if(k==='Receber')loadQueue();else if(k==='Minhas')loadMine();else {loadCatalog();if(k==='Solicitar'){loadRecipients();if(isIndividual())loadMe()}}
 }
 function fillSelect(s){
   const current=s.value;s.replaceChildren(opt('','Selecione o EPI'));
@@ -4159,7 +4357,7 @@ async function loadRecipients(){
     destNames=Array.isArray(data)?data:[];
     msg('epiDestinoNomes',recipientsText(destNames)||'Nenhum responsável configurado. Avise o administrador.');
   }catch(e){if(t===token&&seq===destSeq&&allowed('Solicitar'))msg('epiDestinoNomes',err(e))}
-  finally{if(t===token&&seq===destSeq){$('epiDestinoAtualizar').disabled=false;$('epiEnviar').disabled=sending||!recipientsText(destNames)}}
+  finally{if(t===token&&seq===destSeq){$('epiDestinoAtualizar').disabled=false;syncSend()}}
 }
 async function loadCatalog(){
   if(!allowed('Solicitar')&&!allowed('Config'))return;
@@ -4173,7 +4371,7 @@ function choosePerson(c,seq,t){
   msg('epiBuscaMsg','Colaborador selecionado.');msg('epiMsg','');
 }
 async function lookup(){
-  if(!allowed('Solicitar'))return false;
+  if(!allowed('Solicitar')||isIndividual())return false;
   const q=$('epiNome').value.trim();clearPerson();const seq=lookupSeq,t=token;
   if(q.replace(/\s/g,'').length<3){msg('epiBuscaMsg','Digite pelo menos 3 letras do nome.');return false}
   $('epiBuscar').disabled=true;msg('epiBuscaMsg','Buscando colaboradores...');
@@ -4193,6 +4391,7 @@ async function lookup(){
   finally{if(t===token&&seq===lookupSeq)$('epiBuscar').disabled=false}
 }
 function onNameInput(){
+  if(isIndividual())return;
   clearPerson();msg('epiMsg','');
   if(!allowed('Solicitar'))return;
   const q=$('epiNome').value.trim();
@@ -4202,7 +4401,7 @@ function onNameInput(){
 async function submit(e){
   e.preventDefault();if(sending||!allowed('Solicitar'))return;
   if(!recipientsText(destNames)){msg('epiMsg','Consulte os responsáveis antes de enviar.');return}
-  if(!person||$('epiNome').value.trim()!==String(person.nome).trim()||$('epiMatricula').value.trim()!==String(person.matricula).trim()){msg('epiMsg','Busque seu nome e selecione o colaborador antes de enviar.');return}
+  if(!person||$('epiNome').value.trim()!==String(person.nome).trim()||$('epiMatricula').value.trim()!==String(person.matricula).trim()){msg('epiMsg',isIndividual()?'Seu cadastro ainda não foi carregado. Atualize a página.':'Busque o nome e selecione o colaborador antes de enviar.');return}
   const rows=[...$('epiItens').children];
   if(rows.some(r=>photoStates.get(r)?.busy)){msg('epiMsg','Aguarde o processamento das fotos.');return}
   const items=rows.map(r=>({id:r.querySelector('.epi-item-id').value,quantidade:Number(r.querySelector('.epi-item-qty').value),tamanho:r.querySelector('.epi-item-size').value.trim(),foto_base64:photoStates.get(r)?.data||null}));
@@ -4214,9 +4413,70 @@ async function submit(e){
   const signature=JSON.stringify(payload);
   if(!sendKey||sendKey.signature!==signature)sendKey={signature,key:crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')};
   const t=token;sending=true;$('epiEnviar').disabled=true;msg('epiMsg','Enviando solicitação...');
-  try{const data=await rpc('enviar',{...payload,p_chave:sendKey.key});if(t!==token)return;resetRequest();msg('epiMsg','Solicitação enviada! Protocolo: '+data.protocolo+'. Guarde este número.');refreshCounter()}
+  try{const data=await rpc('enviar',{...payload,p_chave:sendKey.key});if(t!==token)return;resetRequest();if(isIndividual()){$('epiMinhasFiltro').value='todos';selectTab('Minhas');msg('epiMinhasMsg','Solicitação enviada! Protocolo: '+data.protocolo+'.')}else msg('epiMsg','Solicitação enviada! Protocolo: '+data.protocolo+'. Guarde este número.');refreshCounter()}
   catch(e){if(t===token)msg('epiMsg',err(e)+' Você pode tentar novamente.')}
-  finally{if(t===token){sending=false;$('epiEnviar').disabled=!recipientsText(destNames)}}
+  finally{if(t===token){sending=false;syncSend()}}
+}
+function renderMine(){
+  const list=$('epiMinhasLista');list.replaceChildren();if(!allowed('Minhas'))return;
+  const filter=$('epiMinhasFiltro').value;
+  const records=minhasRows.filter(r=>filter==='todos'||(filter==='aberto'?pendingStatus(r.status):!pendingStatus(r.status)));
+  for(const r of records){
+    const card=node('article','','rec-card epi-card epi-mine-card'),head=node('div','','epi-card-head');
+    head.append(node('strong',protocol(r.id)),node('span',statusLabel(r.status),'epi-pill '+statusColor(r.status)));
+    card.append(head,node('small','Solicitado em '+fmtDate(r.criado)));
+    const items=node('ul','','epi-mine-items');
+    for(const i of r.itens||[])items.append(node('li',String(i.quantidade)+' × '+String(i.nome)+(i.tamanho?' · Tamanho '+i.tamanho:'')));
+    card.append(items);if(r.observacao)card.append(node('p','Observação: '+r.observacao));
+    const steps=node('ol','','epi-mine-steps'),all=[['criado','Solicitação enviada'],...auditSteps];
+    const done=r.status==='Entregue'?3:r.status==='Solicitado'?2:r.status==='Recebido'?1:0;
+    for(const [index,[key,label]] of all.entries()){
+      const audit=key==='criado'?{em:r.criado}:auditValue(r,key);
+      const completed=!!audit||index===0||index===done&&done>0;
+      const li=node('li','',(completed?'epi-mine-done':index===done+1&&!historyStatus(r.status)?'epi-mine-current':''));
+      li.append(node('strong',label));
+      if(audit?.em)li.append(node('small',[fmtDate(audit.em),audit.nome].filter(Boolean).join(' · ')));
+      else if(completed||index<done)li.append(node('small','Registro anterior sem detalhes da etapa'));
+      else if(index===done+1&&!historyStatus(r.status))li.append(node('small','Aguardando'));
+      steps.append(li);
+    }
+    card.append(steps);
+    if(r.status==='Cancelada')card.append(node('p','Solicitação cancelada.'));
+    if(r.status==='Atendida')card.append(node('p','Atendimento finalizado no sistema anterior.'));
+    list.append(card);
+  }
+  if(!records.length)list.append(node('p','Nenhuma solicitação neste filtro.'));
+}
+const mineVisible=()=>allowed('Minhas')&&tab==='Minhas'&&$('epi').classList.contains('active')&&!document.hidden;
+async function loadMine(quiet=false){
+  if(!mineVisible())return;
+  const t=token,seq=++minhasSeq;
+  if(!quiet)msg('epiMinhasMsg','Carregando suas solicitações...');
+  try{
+    const data=await rpc('minhas');
+    if(t!==token||seq!==minhasSeq||!mineVisible())return;
+    const rows=Array.isArray(data)?data:[];
+    if(!quiet||JSON.stringify(rows)!==JSON.stringify(minhasRows)){minhasRows=rows;renderMine()}
+    if(!quiet&&!$('epiMinhasMsg').textContent.startsWith('Solicitação enviada!'))msg('epiMinhasMsg','');
+    // Marca apenas o horário máximo efetivamente recebido (não o horário do cliente).
+    const dates=rows.map(r=>r.atualizado).filter(x=>x&&Number.isFinite(Date.parse(x)));
+    const latest=dates.sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
+    if(latest&&mineVisible())await rpc('minhas_vistas',{p_ate:latest});
+    if(t===token&&seq===minhasSeq)refreshMineCount();
+  }catch(e){if(t===token&&seq===minhasSeq&&mineVisible())msg('epiMinhasMsg',err(e))}
+}
+async function refreshMineCount(){
+  if(!allowed('Minhas')||!token||token!==usuarioAtual?.token||!estaOnline())return;
+  const t=token,seq=++minhasCountSeq;
+  try{
+    const n=Number(await rpc('minhas_novidades'));
+    if(t!==token||seq!==minhasCountSeq||!allowed('Minhas'))return;
+    if(Number.isSafeInteger(n)&&n>=0){minhasCount=n;renderCounter()}
+  }catch(e){/* A seção individual exibe a falha ao abrir. */}
+}
+function refreshMine(){
+  if(!allowed('Minhas')||!token||document.hidden)return;
+  if(mineVisible())loadMine(true);else refreshMineCount();
 }
 function filtered(){
   const q=$('epiPesquisa').value.trim().toLocaleLowerCase('pt-BR'),s=$('epiFiltro').value;
@@ -4633,14 +4893,15 @@ function renderCatalog(){
   if(!catalog.length)$('epiCatalogo').append(node('p','Nenhum item cadastrado.'));
 }
 $('epiCatForm').onsubmit=async e=>{e.preventDefault();if(!allowed('Config'))return;const t=token,b=$('epiCatSalvar');b.disabled=true;try{await rpc('catalogo_salvar',{p_id:catId,p_nome:$('epiCatNome').value,p_tamanho:$('epiCatTamanho').checked,p_ativo:$('epiCatAtivo').checked});if(t!==token)return;resetCat();await loadCatalog();msg('epiCatMsg','Item salvo.')}catch(e){if(t===token)msg('epiCatMsg',err(e))}finally{b.disabled=false}};
+$('epiMinhasAtualizar').onclick=()=>loadMine();$('epiMinhasFiltro').onchange=renderMine;
 $('epiCatCancelar').onclick=resetCat;$('epiBuscar').onclick=lookup;$('epiNome').oninput=onNameInput;$('epiNome').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup()}};
 $('epiRespEditar').onclick=openResponsible;$('epiRespSalvar').onclick=saveResponsible;$('epiRespCancelar').onclick=closeResponsible;$('epiDestinoAtualizar').onclick=loadRecipients;$('epiForm').onsubmit=submit;$('epiAdicionar').onclick=addItem;$('epiPesquisa').oninput=renderQueue;$('epiFiltro').onchange=renderQueue;$('epiDataInicio').onchange=renderQueue;$('epiDataFim').onchange=renderQueue;$('epiAtualizar').onclick=loadQueue;$('epiExportar').onclick=exportCsv;$('epiExportarExcel').onclick=exportHistoryExcel;
 for(const k of Object.keys(perms))$('epiTab'+k).onclick=()=>selectTab(k);
 $('epiHeader').onclick=openPending;
 window.epiAtualizarContador=refreshCounter;
-setInterval(()=>{if(!document.hidden&&canCount())refreshCounter()},30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCounter()});
-window.addEventListener('online',()=>refreshCounter());
+setInterval(()=>{if(!document.hidden){if(canCount())refreshCounter();refreshMine()}},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshCounter();refreshMine()}});
+window.addEventListener('online',()=>{refreshCounter();refreshMine()});
 window.epiAplicarPermissoes=()=>{
   reconcile();
   // Se a permissão da seção atual mudar enquanto o EPI está aberto, abre

@@ -1,0 +1,15 @@
+XCMG CONTROL 6.13.75 — senhas geradas com 10 caracteres
+
+1. Execute integralmente USUARIOS_6.13.75.sql no SQL Editor do Supabase no mesmo projeto.
+   Requer que a versão 6.13.74 já esteja instalada. Se o SQL informar pré-requisito ausente, instale a 6.13.74 primeiro.
+   A migração testa o gerador antes de efetivar as alterações. Aguarde o retorno OK.
+2. Publique o conteúdo desta versão e recarregue o aplicativo (Ctrl+F5).
+
+PADRÃO APROVADO
+TD@ + 7 caracteres aleatórios (letras maiúsculas, minúsculas e números), totalizando exatamente 10 caracteres.
+- Aplicado ao cadastro automático pelo Efetivo Geral, à geração individual/em lote e à geração de nova senha no menu Senhas dos colaboradores.
+- Senhas anteriores continuam válidas. Para trocar uma senha antiga, use Redefinir senha individualmente nesse menu (a ação de redefinição na lista de colaboradores encaminha para o cofre filtrado pela matrícula); a antiga e as sessões são invalidadas.
+- Não altera o fluxo manual de senhas escolhidas no editor geral de usuários (liderança e demais perfis).
+- Não muda permissões, contas existentes, vínculos, criptografia bcrypt ou o cofre administrativo.
+- As senhas são geradas com bytes criptograficamente aleatórios; a chance de colisão do sufixo é baixa, mas o prefixo fixo reduz a imprevisibilidade. Recomenda-se proteção adicional contra tentativas de acesso, preferencialmente MFA.
+- Teste com um novo acesso ou redefina somente uma conta de teste primeiro. A execução no banco real precisa ser validada pelo administrador.

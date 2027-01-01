@@ -1,0 +1,10 @@
+XCMG CONTROL 6.13.73 — Perfil Colaborador no cadastro de usuário
+
+Usuários > Liderança > + Novo usuário > Perfil de acesso > Colaborador.
+Clique em Selecionar colaborador. O sistema abre a lista do efetivo em modo individual.
+Selecione apenas um cadastro pendente, confira as permissões e confirme a geração.
+O login é a matrícula; a senha é gerada e guardada pelo procedimento administrativo existente.
+A conta aparece na aba Colaboradores. O fluxo em lote continua disponível.
+Para editar uma conta individual existente, o editor mostra o perfil Colaborador e preserva seu marcador ao salvar. Não converte contas manuais em vinculadas.
+O cadastro individual exige administrador, conexão e um colaborador ativo cadastrado no efetivo.
+Não há SQL novo. Publique no mesmo projeto e recarregue Ctrl+F5. SQL anterior permanece no pacote apenas para histórico.

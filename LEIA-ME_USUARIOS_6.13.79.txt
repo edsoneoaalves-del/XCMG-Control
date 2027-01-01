@@ -1,0 +1,8 @@
+XCMG CONTROL 6.13.79 — botão Copiar senha
+
+- Usuários > Colaboradores > Senhas dos colaboradores > Mostrar > Copiar senha.
+- Copia exatamente a senha, sem nome, matrícula, rótulos, espaços adicionados ou quebras de linha. A opção Copiar acesso continua copiando o texto completo.
+- Também disponível no resultado da geração individual/em lote de novos acessos.
+- A exibição de senha e as ações continuam restritas à administração, com a sessão válida.
+- Nenhuma senha, permissão, usuário ou status é alterado pela atualização.
+- Não há SQL novo. Publique esta versão no mesmo projeto e atualize com Ctrl+F5. Os SQL anteriores permanecem no pacote apenas para histórico; não reexecute se já instalados.
