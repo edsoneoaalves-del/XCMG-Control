@@ -4234,8 +4234,22 @@ function openPending(){
   focusId=null;if(tab==='Receber'){$('epiFiltro').value='Aberto';$('epiPesquisa').value='';$('epiDataInicio').value='';$('epiDataFim').value=''}
   abrirPagina('epi');
 }
+function showMineProfile(c){
+  const valid=!!c&&allowed('Minhas');
+  $('epiMinhasIdentidade').hidden=!valid;
+  msg('epiMinhasNome',valid?String(c.nome||''):'');
+  msg('epiMinhasDados',valid?['Matrícula: '+String(c.matricula||''),c.funcao].filter(Boolean).join(' · '):'');
+}
+function setCadastroStatus(text,retry=false){
+  const visible=allowed('Minhas')&&!!text;
+  $('epiCadastroEstado').hidden=!visible;
+  $('epiCadastroRetry').hidden=!visible||!retry;
+  msg('epiCadastroMsg',visible?text:'');
+  $('epiMinhasCadastroMsg').hidden=!visible;
+  msg('epiMinhasCadastroMsg',visible?text:'');
+}
 function clearPerson(){
-  person=null;lookupSeq++;
+  person=null;lookupSeq++;showMineProfile(null);setCadastroStatus('');
   if(lookupTimer!==null){clearTimeout(lookupTimer);lookupTimer=null}
   $('epiMatricula').value='';$('epiFuncao').value='';$('epiBuscar').disabled=false;
   $('epiBuscaResultados').replaceChildren();$('epiBuscaResultados').hidden=true;msg('epiBuscaMsg','');
@@ -4243,21 +4257,26 @@ function clearPerson(){
 function syncIdentity(){
   const individual=isIndividual();
   $('epiDestinoBox').hidden=individual||!allowed('Solicitar');
-  $('epiNome').readOnly=individual;$('epiBuscar').hidden=individual;
-  $('epiInstrucoes').textContent=individual?'Escolha os EPIs necessários. Seus dados são preenchidos automaticamente.':'Busque o colaborador e escolha os itens necessários.';
+  $('epiDadosPessoais').hidden=individual;
+  $('epiInstrucoes').hidden=individual;
+  $('epiNome').readOnly=individual;$('epiNome').required=!individual;
+  for(const id of ['epiNome','epiMatricula','epiFuncao'])$(id).disabled=individual;
+  $('epiBuscar').hidden=individual;
+  if(!allowed('Minhas')){showMineProfile(null);setCadastroStatus('')}
+  $('epiInstrucoes').textContent='Busque o colaborador e escolha os itens necessários.';
 }
 function syncSend(){ $('epiEnviar').disabled=sending||(isIndividual()?!person:!recipientsText(destNames)) }
 function resetRequest(){clearPerson();$('epiForm').reset();$('epiItens').replaceChildren();addItem();sendKey=null;syncIdentity();syncSend()}
 async function loadMe(){
   if(!isIndividual()||!allowed('Solicitar'))return;
   clearPerson();$('epiNome').value='';syncIdentity();syncSend();
-  const t=token,seq=lookupSeq;msg('epiBuscaMsg','Carregando seu cadastro...');
+  const t=token,seq=lookupSeq;setCadastroStatus('Carregando seu cadastro...');
   try{
     const c=await rpc('meu_cadastro');
     if(t!==token||seq!==lookupSeq||!isIndividual()||!allowed('Solicitar'))return;
     if(!c?.id||!c?.matricula)throw Error('Cadastro individual indisponível. Avise a programação.');
-    choosePerson(c,seq,t);msg('epiBuscaMsg','Dados do seu cadastro no Efetivo Geral.');syncSend();
-  }catch(e){if(t===token&&seq===lookupSeq){msg('epiBuscaMsg',err(e));syncSend()}}
+    choosePerson(c,seq,t);showMineProfile(c);setCadastroStatus('');syncSend();
+  }catch(e){if(t===token&&seq===lookupSeq&&allowed('Minhas')){setCadastroStatus(err(e),true);syncSend()}}
 }
 function resetCat(){catId=null;$('epiCatForm').reset();$('epiCatSalvar').textContent='Salvar item'}
 function reset(){
@@ -4291,7 +4310,7 @@ function reconcile(){
 function selectTab(k){
   if(!allowed(k))return;if(k!=='Solicitar')closeResponsible();tab=k;reconcile();
   for(const x of Object.keys(perms)){$('epiTab'+x).classList.toggle('primary',x===k);$('epiTab'+x).classList.toggle('secondary',x!==k);$('epiTab'+x).setAttribute('aria-pressed',String(x===k))}
-  if(k==='Receber')loadQueue();else if(k==='Minhas')loadMine();else {loadCatalog();if(k==='Solicitar'){if(isIndividual())loadMe();else loadRecipients()}}
+  if(k==='Receber')loadQueue();else if(k==='Minhas'){loadMe();loadMine()}else {loadCatalog();if(k==='Solicitar'){if(isIndividual())loadMe();else loadRecipients()}}
 }
 function fillSelect(s){
   const current=s.value;s.replaceChildren(opt('','Selecione o EPI'));
@@ -4418,7 +4437,7 @@ function onNameInput(){
 async function submit(e){
   e.preventDefault();if(sending||!allowed('Solicitar'))return;
   if(!isIndividual()&&!recipientsText(destNames)){msg('epiMsg','Consulte os responsáveis antes de enviar.');return}
-  if(!person||$('epiNome').value.trim()!==String(person.nome).trim()||$('epiMatricula').value.trim()!==String(person.matricula).trim()){msg('epiMsg',isIndividual()?'Seu cadastro ainda não foi carregado. Atualize a página.':'Busque o nome e selecione o colaborador antes de enviar.');return}
+  if(!person||(!isIndividual()&&($('epiNome').value.trim()!==String(person.nome).trim()||$('epiMatricula').value.trim()!==String(person.matricula).trim()))){msg('epiMsg',isIndividual()?'Seu cadastro ainda não foi carregado. Atualize a página.':'Busque o nome e selecione o colaborador antes de enviar.');return}
   const rows=[...$('epiItens').children];
   if(rows.some(r=>photoStates.get(r)?.busy)){msg('epiMsg','Aguarde o processamento das fotos.');return}
   const items=rows.map(r=>({id:r.querySelector('.epi-item-id').value,quantidade:Number(r.querySelector('.epi-item-qty').value),tamanho:r.querySelector('.epi-item-size').value.trim(),foto_base64:photoStates.get(r)?.data||null}));
@@ -4910,7 +4929,7 @@ function renderCatalog(){
   if(!catalog.length)$('epiCatalogo').append(node('p','Nenhum item cadastrado.'));
 }
 $('epiCatForm').onsubmit=async e=>{e.preventDefault();if(!allowed('Config'))return;const t=token,b=$('epiCatSalvar');b.disabled=true;try{await rpc('catalogo_salvar',{p_id:catId,p_nome:$('epiCatNome').value,p_tamanho:$('epiCatTamanho').checked,p_ativo:$('epiCatAtivo').checked});if(t!==token)return;resetCat();await loadCatalog();msg('epiCatMsg','Item salvo.')}catch(e){if(t===token)msg('epiCatMsg',err(e))}finally{b.disabled=false}};
-$('epiMinhasAtualizar').onclick=()=>loadMine();$('epiMinhasFiltro').onchange=renderMine;
+$('epiCadastroRetry').onclick=()=>loadMe();$('epiMinhasAtualizar').onclick=()=>{loadMe();loadMine()};$('epiMinhasFiltro').onchange=renderMine;
 $('epiCatCancelar').onclick=resetCat;$('epiBuscar').onclick=lookup;$('epiNome').oninput=onNameInput;$('epiNome').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup()}};
 $('epiRespEditar').onclick=openResponsible;$('epiRespSalvar').onclick=saveResponsible;$('epiRespCancelar').onclick=closeResponsible;$('epiDestinoAtualizar').onclick=loadRecipients;$('epiForm').onsubmit=submit;$('epiAdicionar').onclick=addItem;$('epiPesquisa').oninput=renderQueue;$('epiFiltro').onchange=renderQueue;$('epiDataInicio').onchange=renderQueue;$('epiDataFim').onchange=renderQueue;$('epiAtualizar').onclick=loadQueue;$('epiExportar').onclick=exportCsv;$('epiExportarExcel').onclick=exportHistoryExcel;
 for(const k of Object.keys(perms))$('epiTab'+k).onclick=()=>selectTab(k);

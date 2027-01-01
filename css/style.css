@@ -8538,3 +8538,10 @@ html[data-theme="dark"] #dashboard .dashboard-sauda-copy p{color:#c1d5e8}
 @media(max-width:720px) and (max-height:460px){
   body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .dashboard-upper{padding:0 0 6px}
 }
+
+/* EPI 6.13.86 — formulário sem dados pessoais para acesso individual. */
+#epi .epi-minhas-identidade{display:grid;gap:3px;margin:0 0 10px;padding:9px 11px;background:var(--surface-soft,var(--panel));border:1px solid var(--border);border-radius:9px;overflow-wrap:anywhere}
+#epi .epi-minhas-identidade strong{font-size:.91rem;line-height:1.25;color:var(--text)}
+#epi .epi-minhas-identidade small{font-size:.78rem;line-height:1.35;color:var(--muted)}
+#epi .epi-cadastro-estado{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:.85rem;overflow-wrap:anywhere}
+#epi #epiDadosPessoais[hidden],#epi #epiInstrucoes[hidden],#epi #epiCadastroEstado[hidden],#epi #epiMinhasIdentidade[hidden],#epi #epiMinhasCadastroMsg[hidden]{display:none!important}

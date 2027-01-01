@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.85">
+  <link rel="stylesheet" href="css/style.css?v=6.13.86">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -818,10 +818,13 @@
             <div class="epi-toolbar"><button type="button" class="primary" id="epiRespSalvar" disabled>Salvar responsáveis</button><button type="button" class="secondary" id="epiRespCancelar">Cancelar</button></div>
           </div>
           <form id="epiForm" autocomplete="off">
+            <div id="epiCadastroEstado" class="epi-cadastro-estado" hidden><span id="epiCadastroMsg" role="status" aria-live="polite"></span><button type="button" class="secondary" id="epiCadastroRetry" hidden>Tentar novamente</button></div>
+            <div id="epiDadosPessoais">
             <div class="epi-ident"><label><span>Nome do colaborador</span><input id="epiNome" required maxlength="120" placeholder="Digite o nome do colaborador" aria-controls="epiBuscaResultados" aria-describedby="epiBuscaMsg"></label><button type="button" id="epiBuscar" class="secondary">Buscar</button></div>
             <div id="epiBuscaMsg" class="epi-busca-msg" role="status" aria-live="polite"></div>
             <div id="epiBuscaResultados" class="epi-busca-resultados" aria-label="Colaboradores encontrados" hidden></div>
             <div class="epi-grid"><label><span>Matrícula</span><input id="epiMatricula" readonly placeholder="Preenchida automaticamente"></label><label><span>Função</span><input id="epiFuncao" readonly placeholder="Preenchida automaticamente"></label></div>
+            </div><!-- epiDadosPessoais -->
             <h3>Itens da solicitação</h3><div id="epiItens"></div>
             <button type="button" class="secondary" id="epiAdicionar">+ Adicionar outro item</button>
             <label><span>Observação (opcional)</span><textarea id="epiObs" maxlength="500" rows="2" placeholder="Ex.: troca por desgaste"></textarea></label>
@@ -831,6 +834,11 @@
         </div>
         <div id="epiMinhas" hidden>
           <h2>Minhas solicitações de EPI</h2>
+          <div id="epiMinhasIdentidade" class="epi-minhas-identidade" hidden>
+            <strong id="epiMinhasNome"></strong>
+            <small id="epiMinhasDados"></small>
+          </div>
+          <div id="epiMinhasCadastroMsg" class="status" role="status" aria-live="polite" hidden></div>
           <p class="section-subtitle">Acompanhe seus pedidos e consulte as entregas anteriores.</p>
           <div class="epi-toolbar"><select id="epiMinhasFiltro" aria-label="Filtrar minhas solicitações"><option value="todos">Todas</option><option value="aberto">Em andamento</option><option value="historico">Histórico</option></select><button type="button" class="secondary" id="epiMinhasAtualizar">Atualizar</button></div>
           <div class="status" id="epiMinhasMsg" role="status" aria-live="polite"></div>
@@ -939,7 +947,7 @@
 <script src="js/epi-zip.bundle.js"></script>
 <script src="js/treinamentos-catalogo.js?v=6.13.54"></script>
 <script src="js/treinamentos.js?v=6.13.66"></script>
-<script src="js/app.js?v=6.13.85"></script>
+<script src="js/app.js?v=6.13.86"></script>
 
 <script>
 (function(){

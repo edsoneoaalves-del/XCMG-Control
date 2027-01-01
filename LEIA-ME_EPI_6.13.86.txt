@@ -1,0 +1,13 @@
+XCMG CONTROL 6.13.86 — solicitação de EPI individual mais direta.
+
+- Nome, matrícula, função e texto de identificação deixam de aparecer no
+  formulário do colaborador. São identificados automaticamente pelo vínculo
+  validado no Efetivo Geral, sem alterar o pedido enviado ao atendimento.
+- Na aba Minhas solicitações, o cadastro atual do usuário conectado aparece
+  uma única vez no topo, em um quadro compacto.
+- Em caso de falha na identificação, o envio fica indisponível e é possível
+  tentar carregar o cadastro novamente pelo botão apresentado no formulário.
+- Liderança mantém busca de colaborador e atendimento completo, com todos os
+  dados, fotos, itens, protocolo e horários. As validações do banco permanecem.
+- Não há SQL novo; mantém a migração de EPI individual 6.13.81 já aplicada.
+- Publique no mesmo projeto e atualize o aplicativo.
