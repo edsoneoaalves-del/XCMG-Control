@@ -1,0 +1,5 @@
+XCMG CONTROL — 6.13.88
+
+Formulário de EPI: com apenas um item, a opção de remover fica oculta. Com dois ou mais itens, cada cartão apresenta uma lixeira discreta e acessível. No celular, o campo Tamanho ocupa toda a largura. Ao voltar para um único item, a lixeira desaparece.
+
+Atualização exclusivamente visual e de interação; não exige novo SQL. Mantém as alterações de entregas parciais da versão 6.13.87, que requer o SQL correspondente se ainda não aplicado.

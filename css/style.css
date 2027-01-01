@@ -8564,3 +8564,16 @@ html[data-theme="dark"] #dashboard .dashboard-sauda-copy p{color:#c1d5e8}
 #epi .epi-delivery-line input{width:100%;min-width:0}
 #epi .epi-delivery-editor .epi-toolbar{margin:0}
 @media(max-width:720px){#epi .epi-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#epi .epi-delivery-line{grid-template-columns:1fr}#epi .epi-delivery-line label{width:100%}}
+
+
+/* v6.13.88 — remover somente quando há mais de um EPI */
+#epi .epi-item{position:relative;grid-template-columns:minmax(0,2fr) minmax(65px,.5fr) minmax(0,1fr)}
+#epi .epi-item.epi-item-multiple{padding-top:46px}
+#epi .epi-item .epi-remove{position:absolute;top:5px;right:7px;display:inline-flex;justify-content:center;align-items:center;width:40px;min-width:0;height:40px;min-height:0;padding:0;line-height:1;border-radius:8px;color:inherit}
+#epi .epi-item .epi-remove[hidden]{display:none!important}
+#epi .epi-item .epi-remove svg{flex:none;pointer-events:none}
+#epi .epi-item .epi-remove:focus-visible{outline:2px solid #3c87d4;outline-offset:2px}
+@media(max-width:720px){
+  #epi .epi-item{grid-template-columns:minmax(0,1fr) 80px}
+  #epi .epi-item .epi-item-size-label{grid-column:1/-1}
+}

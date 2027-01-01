@@ -4350,6 +4350,14 @@ function fillSelect(s){
   for(const c of catalog.filter(x=>x.ativo))s.append(opt(String(c.id),c.nome));
   if([...s.options].some(o=>o.value===current))s.value=current;
 }
+function syncItemRemoveButtons(){
+  const rows=$('epiItens').children,multiple=rows.length>1;
+  for(const row of rows){
+    row.classList.toggle('epi-item-multiple',multiple);
+    const remove=row.querySelector('.epi-remove');
+    if(remove)remove.hidden=!multiple;
+  }
+}
 function addItem(){
   if($('epiItens').children.length>=20)return;
   const row=node('div','','epi-item'),select=node('select'),qty=node('input'),size=node('input'),photo=node('input');
@@ -4380,9 +4388,15 @@ function addItem(){
     }catch(e){if(seq===state.seq&&t===token&&row.isConnected){photo.value='';clear.hidden=true;feedback.textContent=err(e)}}
     finally{if(seq===state.seq)state.busy=false}
   };
-  const remove=button('Remover',()=>{clearPhoto();if($('epiItens').children.length>1)row.remove();else{select.value='';qty.value='1';size.value='';select.onchange()}},'secondary epi-remove');
+  const remove=button('',()=>{
+    if(!row.isConnected||$('epiItens').children.length<=1)return;
+    clearPhoto();row.remove();syncItemRemoveButtons();
+  },'secondary epi-remove');
+  remove.setAttribute('aria-label','Remover este item');remove.title='Remover este item';
+  remove.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6m4-6v6"/></svg>';
+  sizeLabel.className='epi-item-size-label';
   box.append(photoLabel,feedback,preview,clear);
-  row.append(label('EPI',select),label('Qtd.',qty),sizeLabel,remove,box);$('epiItens').append(row);select.onchange();
+  row.append(label('EPI',select),label('Qtd.',qty),sizeLabel,remove,box);$('epiItens').append(row);select.onchange();syncItemRemoveButtons();
 }
 function closeResponsible(){
   respSeq++;respBusy=false;respSelected=new Set();$('epiRespBox').hidden=true;$('epiRespLista').replaceChildren();msg('epiRespMsg','');$('epiRespSalvar').disabled=true;$('epiRespCancelar').disabled=false;$('epiRespEditar').disabled=false;
