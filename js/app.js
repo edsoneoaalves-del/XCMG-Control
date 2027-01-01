@@ -4136,18 +4136,51 @@ el('recNovo').onclick=()=>compose().catch(e=>status(e.message));el('recCancelar'
 // Solicitações de EPI — atendimento geral autorizado e histórico individual por sessão.
 (function(){
 const perms={Solicitar:'epi_solicitar',Minhas:'epi_solicitar',Receber:'epi_receber',Config:'epi_configurar'};
-const statuses=['Pendente','Recebido','Solicitado','Historico'];
-const groupNames={Pendente:'Pendentes',Recebido:'Recebidos',Solicitado:'Solicitados',Historico:'Histórico'};
-const statusGroup=s=>s==='Em atendimento'?'Pendente':['Pendente','Recebido','Solicitado'].includes(s)?s:'Historico';
+const statuses=['Pendente','Recebido','Solicitado','Parcial','Historico'];
+const groupNames={Pendente:'Pendentes',Recebido:'Recebidos',Solicitado:'Solicitados',Parcial:'Entregas parciais',Historico:'Histórico'};
+const statusGroup=s=>s==='Em atendimento'?'Pendente':['Pendente','Recebido','Solicitado','Parcial'].includes(s)?s:'Historico';
 const pendingStatus=s=>statusGroup(s)!=='Historico';
-const statusLabel=s=>({Pendente:'Pendente','Em atendimento':'Pendente (anterior)',Recebido:'Recebido pelo TST',Solicitado:'Solicitado ao almoxarifado',Entregue:'Entregue ao colaborador'})[s]||s;
-const statusColor=s=>({Pendente:'epi-status-0',Recebido:'epi-status-1',Solicitado:'epi-status-almox',Historico:s==='Cancelada'?'epi-status-3':'epi-status-2'})[statusGroup(s)];
-const nextStep={Pendente:{status:'Recebido',label:'Confirmar recebimento pelo TST'},Recebido:{status:'Solicitado',label:'Confirmar solicitação ao almoxarifado'},Solicitado:{status:'Entregue',label:'Confirmar entrega ao colaborador'}};
+const statusLabel=s=>({Pendente:'Pendente','Em atendimento':'Pendente (anterior)',Recebido:'Recebido pelo TST',Solicitado:'Solicitado ao almoxarifado',Parcial:'Entrega parcial',Entregue:'Entregue ao colaborador'})[s]||s;
+const statusColor=s=>({Pendente:'epi-status-0',Recebido:'epi-status-1',Solicitado:'epi-status-almox',Parcial:'epi-status-parcial',Historico:s==='Cancelada'?'epi-status-3':'epi-status-2'})[statusGroup(s)];
+const nextStep={Pendente:{status:'Recebido',label:'Confirmar recebimento pelo TST'},Recebido:{status:'Solicitado',label:'Confirmar solicitação ao almoxarifado'}};
 const auditSteps=[['recebido','Recebido pelo TST'],['solicitado','Solicitado ao almoxarifado'],['entregue','Entregue ao colaborador']];
 const dateFmt=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Belem'});
 const fmtDate=v=>v&&Number.isFinite(Date.parse(v))?dateFmt.format(new Date(v)):'';
-const localDay=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Belem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v)):'';
+const localDay=v=>{
+  if(!v||!Number.isFinite(Date.parse(v)))return '';
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Belem',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(v)).map(x=>[x.type,x.value]));
+  return p.year+'-'+p.month+'-'+p.day;
+};
 const auditValue=(r,key)=>r.etapas?.[key]||null;
+const deliveryEvents=r=>Array.isArray(r.entregas)?r.entregas:[];
+const posEvents=(r,index)=>deliveryEvents(r).filter(e=>Number(e.posicao)===index+1);
+const legacyDelivered=r=>r.status==='Entregue'&&deliveryEvents(r).length===0;
+function itemDelivery(r,i,index){
+  const events=posEvents(r,index),total=Number(i.quantidade)||0;
+  const delivered=legacyDelivered(r)?total:events.reduce((n,e)=>n+Math.max(0,Number(e.quantidade)||0),0);
+  return {total,delivered,remaining:Math.max(0,total-delivered),reason:events.at(-1)?.motivo||'',events};
+}
+function totalsDelivery(r){
+  return (r.itens||[]).reduce((acc,i,index)=>{const d=itemDelivery(r,i,index);return {total:acc.total+d.total,delivered:acc.delivered+d.delivered}}, {total:0,delivered:0});
+}
+function progressDelivery(r){
+  const d=totalsDelivery(r);
+  if(!d.total)return null;
+  const box=node('div','','epi-delivery-progress');
+  box.append(node('strong',d.delivered+' de '+d.total+' unidade(s) entregue(s)'));
+  const bar=node('progress');bar.max=d.total;bar.value=d.delivered;bar.setAttribute('aria-label','Progresso da entrega');box.append(bar);
+  return box;
+}
+function itemDeliverySummary(r,i,index){
+  const d=itemDelivery(r,i,index),box=node('div','','epi-item-delivery-info');
+  const label=d.remaining===0&&d.total>0?'Entregue':d.delivered>0?'Entrega parcial':r.status==='Cancelada'?'Cancelado':r.status==='Atendida'?'Atendimento anterior':'Pendente';
+  box.append(node('span',label,'epi-pill '+(d.remaining===0&&d.total>0?'epi-status-2':d.delivered>0?'epi-status-parcial':'epi-status-0')));
+  box.append(node('small',d.delivered+' entregue(s) · '+d.remaining+' pendente(s)'));
+  if(d.remaining>0&&d.reason){const last=d.events.at(-1);box.append(node('small','Motivo: '+d.reason,'epi-pending-reason'));if(last?.em)box.append(node('small','Pendência registrada: '+[fmtDate(last.em),last.nome].filter(Boolean).join(' · ')))}
+  for(const e of d.events)if(Number(e.quantidade)>0)box.append(node('small',e.quantidade+' entregue(s) · '+[fmtDate(e.em),e.nome].filter(Boolean).join(' · ')));
+  return box;
+}
+
 let minhasRows=[],minhasSeq=0,minhasCount=0,minhasCountSeq=0,minhasAllowed=false;
 let pendingCount=null,counterSeq=0,counterFlight=null,counterAllowed=false;
 const confirmingDelivery=new Set();
@@ -4460,12 +4493,12 @@ function renderMine(){
   for(const r of records){
     const card=node('article','','rec-card epi-card epi-mine-card'),head=node('div','','epi-card-head');
     head.append(node('strong',protocol(r.id)),node('span',statusLabel(r.status),'epi-pill '+statusColor(r.status)));
-    card.append(head,node('small','Solicitado em '+fmtDate(r.criado)));
+    card.append(head,node('small','Solicitado em '+fmtDate(r.criado)));const progress=progressDelivery(r);if(progress)card.append(progress);
     const items=node('ul','','epi-mine-items');
-    for(const i of r.itens||[])items.append(node('li',String(i.quantidade)+' × '+String(i.nome)+(i.tamanho?' · Tamanho '+i.tamanho:'')));
+    for(const [index,i] of (r.itens||[]).entries()){const li=node('li',String(i.quantidade)+' × '+String(i.nome)+(i.tamanho?' · Tamanho '+i.tamanho:''));li.append(itemDeliverySummary(r,i,index));items.append(li)}
     card.append(items);if(r.observacao)card.append(node('p','Observação: '+r.observacao));
     const steps=node('ol','','epi-mine-steps'),all=[['criado','Solicitação enviada'],...auditSteps];
-    const done=r.status==='Entregue'?3:r.status==='Solicitado'?2:r.status==='Recebido'?1:0;
+    const done=r.status==='Entregue'?3:['Solicitado','Parcial'].includes(r.status)?2:r.status==='Recebido'?1:0;
     for(const [index,[key,label]] of all.entries()){
       const audit=key==='criado'?{em:r.criado}:auditValue(r,key);
       const completed=!!audit||index===0||index===done&&done>0;
@@ -4473,7 +4506,7 @@ function renderMine(){
       li.append(node('strong',label));
       if(audit?.em)li.append(node('small',[fmtDate(audit.em),audit.nome].filter(Boolean).join(' · ')));
       else if(completed||index<done)li.append(node('small','Registro anterior sem detalhes da etapa'));
-      else if(index===done+1&&!historyStatus(r.status))li.append(node('small','Aguardando'));
+      else if(index===done+1&&!historyStatus(r.status))li.append(node('small',r.status==='Parcial'?'Aguardando itens restantes':'Aguardando'));
       steps.append(li);
     }
     card.append(steps);
@@ -4518,9 +4551,8 @@ function filtered(){
   const q=$('epiPesquisa').value.trim().toLocaleLowerCase('pt-BR'),s=$('epiFiltro').value;
   const start=$('epiDataInicio').value,end=$('epiDataFim').value;
   return queue.filter(r=>{
-    const inGroup=s==='Aberto'?pendingStatus(r.status):statusGroup(r.status)===s;
-    const day=localDay(auditValue(r,'entregue')?.em||r.atualizado||r.criado);
-    return inGroup&&(s!=='Historico'||((!start||day>=start)&&(!end||day<=end)))&&(!q||[r.nome,r.matricula,r.funcao,protocol(r.id),...(r.itens||[]).map(i=>i.nome)].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(q)));
+    const inGroup=s==='Aberto'?pendingStatus(r.status):s==='Historico'?hasHistory(r):statusGroup(r.status)===s;
+    return inGroup&&(s!=='Historico'||historyRowsFor(r).some(x=>historyDateMatch(x,start,end)))&&(!q||[r.nome,r.matricula,r.funcao,protocol(r.id),...(r.itens||[]).map(i=>i.nome)].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(q)));
   });
 }
 function renderQueue(){
@@ -4532,7 +4564,7 @@ function renderQueue(){
   $('epiExportar').textContent='Exportar CSV';
   $('epiResumo').replaceChildren();for(const s of statuses){
     const b=button('',()=>{$('epiFiltro').value=s;renderQueue()},'secondary epi-resumo-'+s);
-    b.append(node('span',groupNames[s]),node('strong',String(queue.filter(r=>statusGroup(r.status)===s).length)));
+    b.append(node('span',groupNames[s]),node('strong',String(queue.filter(r=>s==='Historico'?hasHistory(r):statusGroup(r.status)===s).length)));
     b.setAttribute('aria-pressed',String($('epiFiltro').value===s));$('epiResumo').append(b)
   }
   $('epiFila').replaceChildren();
@@ -4544,8 +4576,10 @@ function renderQueue(){
 function requestCard(r){
     const card=node('article','','rec-card epi-card');card.dataset.epiId=r.id;
     const head=node('div','','epi-card-head');head.append(node('strong',protocol(r.id)+' · '+r.nome),node('span',statusLabel(r.status),'epi-pill '+statusColor(r.status)));card.append(head,node('small',r.matricula+' · '+r.funcao+' · '+fmtDate(r.criado)));
-    const ul=node('ul');for(const i of r.itens||[]){
+    const progress=progressDelivery(r);if(progress)card.append(progress);
+    const ul=node('ul');for(const [index,i] of (r.itens||[]).entries()){
       const li=node('li',i.quantidade+' × '+i.nome+(i.tamanho?' — '+i.tamanho:''));
+      li.append(itemDeliverySummary(r,i,index));
       if(i.tem_foto&&i.foto_posicao){
         const area=node('div','','epi-foto-atendimento'),img=node('img','','epi-foto-recebida'),info=node('small');
         img.alt='Foto do EPI: '+i.nome;img.hidden=true;info.setAttribute('role','status');
@@ -4592,6 +4626,7 @@ function requestCard(r){
       b.disabled=confirmingDelivery.has(String(r.id));if(b.disabled)b.textContent='Confirmando...';
       card.append(b);
     }
+    if(manage()&&['Solicitado','Parcial'].includes(r.status))card.append(deliveryEditor(r));
     if(adminEpi()&&historyStatus(r.status)){
       const b=button('Excluir histórico',()=>deleteHistory(r,b),'danger epi-excluir-historico');
       b.disabled=deletingHistory.has(String(r.id));
@@ -4600,24 +4635,41 @@ function requestCard(r){
     }
     return card;
 }
-// Uma linha por item: histórico e exportação usam a mesma fonte, sem duplicar pedidos no banco.
+// Uma linha por entrega efetiva (posição e quantidade), inclusive de um protocolo aberto.
+function legacyDeliveryInfo(r){
+  return auditValue(r,'entregue')||(r.status==='Entregue'&&r.atendente_nome?{nome:r.atendente_nome,em:r.atualizado}:null);
+}
+const hasHistory=r=>historyStatus(r.status)||deliveryEvents(r).some(e=>Number(e.quantidade)>0);
+function historyRowsFor(r){
+  const events=deliveryEvents(r);
+  if(events.length){
+    return events.filter(e=>Number(e.quantidade)>0).flatMap(e=>{
+      const index=Number(e.posicao)-1,i=r.itens?.[index];
+      return i?[{r,i:{...i,quantidade:Number(e.quantidade)},index,delivery:e,rowStatus:'Entregue'}]:[];
+    });
+  }
+  if(!historyStatus(r.status))return [];
+  return (r.itens?.length?r.itens:[{}]).map((i,index)=>({r,i,index,delivery:r.status==='Entregue'?legacyDeliveryInfo(r):null,rowStatus:r.status}));
+}
+function historyDateMatch(x,start,end){
+  const day=localDay(x.delivery?.em||x.r.atualizado||x.r.criado);
+  return (!start||day>=start)&&(!end||day<=end);
+}
 function historyItems(records){
   const query=$('epiPesquisa').value.trim().toLocaleLowerCase('pt-BR');
   const matches=v=>String(v??'').toLocaleLowerCase('pt-BR').includes(query);
+  const start=$('epiDataInicio').value,end=$('epiDataFim').value;
   return records.flatMap(r=>{
     const all=!query||[r.nome,r.matricula,r.funcao,protocol(r.id)].some(matches);
-    return (r.itens?.length?r.itens:[{}]).map((i,index)=>({r,i,index})).filter(({i})=>all||matches(i.nome));
-  });
-}
-function deliveryInfo(r){
-  return auditValue(r,'entregue')||(r.status==='Entregue'&&r.atendente_nome?{nome:r.atendente_nome,em:r.atualizado}:null);
+    return historyRowsFor(r).filter(x=>historyDateMatch(x,start,end)&&(all||matches(x.i.nome)));
+  }).sort((a,b)=>String(b.delivery?.em||b.r.atualizado||'').localeCompare(String(a.delivery?.em||a.r.atualizado||'')));
 }
 function renderHistory(records){
   const list=$('epiFila'),items=historyItems(records);
   if(!items.length){list.append(node('p','Nenhum registro encontrado no histórico.'));return}
-  list.append(node('p',records.length+' solicitação(ões) · '+items.length+' linha(s) de item','epi-history-count'));
+  list.append(node('p',new Set(items.map(x=>String(x.r.id))).size+' solicitação(ões) · '+items.length+' linha(s) de item (inclui entregas parciais)','epi-history-count'));
   const wrap=node('div','','epi-history-wrap'),table=node('table','','epi-history-table'),thead=node('thead'),header=node('tr'),tbody=node('tbody');
-  const labels=['Matrícula','Nome','Função','Item solicitado','Qtd.','Tamanho','Protocolo','Status','Entrega','Detalhes'];
+  const labels=['Matrícula','Nome','Função','Item','Qtd.','Tamanho','Protocolo','Status','Entrega','Detalhes'];
   for(const label of labels){const th=node('th',label);th.scope='col';header.append(th)}
   thead.append(header);table.append(thead,tbody);wrap.append(table);list.append(wrap);
   let opened=null;
@@ -4625,13 +4677,12 @@ function renderHistory(records){
     if(!opened)return;
     opened.row.remove();opened.button.textContent='Detalhes';opened.button.setAttribute('aria-expanded','false');opened=null;
   }
-  for(const {r,i} of items){
+  for(const {r,i,delivery,rowStatus} of items){
     const tr=node('tr','','epi-history-row');tr.dataset.epiId=r.id;
-    const delivery=deliveryInfo(r);
-    const vals=[r.matricula,r.nome,r.funcao,i.nome,i.quantidade,i.tamanho,protocol(r.id),statusLabel(r.status),fmtDate(delivery?.em)];
+    const vals=[r.matricula,r.nome,r.funcao,i.nome,i.quantidade,i.tamanho,protocol(r.id),statusLabel(rowStatus),fmtDate(delivery?.em)];
     vals.forEach((val,j)=>{
       const td=node('td',String(val??'')||'—');td.dataset.label=labels[j];
-      if(j===7){td.replaceChildren(node('span',String(val||'—'),'epi-pill '+statusColor(r.status)))}
+      if(j===7){td.replaceChildren(node('span',String(val||'—'),'epi-pill '+statusColor(rowStatus)))}
       tr.append(td);
     });
     const actions=node('td','','epi-history-action');actions.dataset.label='Detalhes';
@@ -4659,10 +4710,53 @@ async function deleteHistory(r,b){
   }catch(e){if(t===token&&adminEpi()&&allowed('Receber'))msg('epiFilaMsg',err(e))}
   finally{if(t===token){deletingHistory.delete(id);b.disabled=false;b.textContent='Excluir histórico';if(b.isConnected)renderQueue()}}
 }
+function deliveryEditor(r){
+  const details=node('details','','epi-delivery-editor'),summary=node('summary','Registrar entrega / pendência');
+  details.append(summary);
+  const controls=[],box=node('div','','epi-delivery-fields');
+  box.append(node('p','Informe a quantidade entregue agora. Para saldo pendente, registre o motivo.'));
+  for(const [index,i] of (r.itens||[]).entries()){
+    const d=itemDelivery(r,i,index);if(d.remaining<=0)continue;
+    const line=node('div','','epi-delivery-line'),title=node('strong',i.nome+(i.tamanho?' · '+i.tamanho:'')+' — saldo: '+d.remaining);
+    const qty=node('input'),reason=node('input'),qtyLabel=node('label'),reasonLabel=node('label');
+    qty.type='number';qty.min='0';qty.max=String(d.remaining);qty.step='1';qty.value='0';qty.inputMode='numeric';
+    reason.type='text';reason.maxLength=300;reason.placeholder='Ex.: sem estoque no almoxarifado';reason.value=d.reason;
+    qtyLabel.append(node('span','Quantidade entregue agora'),qty);reasonLabel.append(node('span','Motivo do saldo pendente'),reason);
+    const sync=()=>{reasonLabel.hidden=qty.value!==''&&Number(qty.value)===d.remaining};qty.oninput=sync;sync();
+    line.append(title,qtyLabel,reasonLabel);box.append(line);controls.push({index,d,qty,reason,sync});
+  }
+  const all=button('Selecionar todo saldo',()=>{for(const c of controls){c.qty.value=String(c.d.remaining);c.sync()}});
+  const b=button('Registrar entrega / pendência',async()=>{
+    if(!manage()||b.disabled||confirmingDelivery.has(String(r.id)))return;
+    const items=[];
+    for(const c of controls){
+      const qty=Number(c.qty.value),motivo=c.reason.value.trim();
+      if(c.qty.value===''||!Number.isInteger(qty)||qty<0||qty>c.d.remaining){c.qty.focus();feedback.textContent='Confira a quantidade: de 0 até '+c.d.remaining+'.';return}
+      if(qty<c.d.remaining&&!motivo){c.reason.focus();feedback.textContent='Informe o motivo de cada saldo pendente.';return}
+      items.push({posicao:c.index+1,quantidade:qty,motivo:qty===c.d.remaining?'':motivo});
+    }
+    const n=items.reduce((sum,x)=>sum+x.quantidade,0);
+    if(!confirm(n?'Confirma a entrega de '+n+' unidade(s) de '+protocol(r.id)+' para '+r.nome+'?':'Confirma registrar as pendências sem entregar itens?'))return;
+    const id=String(r.id),t=token;confirmingDelivery.add(id);b.disabled=true;all.disabled=true;feedback.textContent='Registrando...';
+    for(const c of controls){c.qty.disabled=true;c.reason.disabled=true}
+    try{
+      const data=await rpc('registrar_entrega',{p_id:r.id,p_revisao:Number(r.revisao_entrega||0),p_itens:items});
+      if(t!==token||!allowed('Receber'))return;
+      if(!data||!['Solicitado','Parcial','Entregue'].includes(data.status))throw Error('Resposta de entrega inválida.');
+      listSeq++;queue=queue.map(x=>String(x.id)===id?{...x,...data}:x);setCounterFromRows(queue,t);
+      confirmingDelivery.delete(id);renderQueue();
+      msg('epiFilaMsg',protocol(r.id)+' — '+statusLabel(data.status)+(data.status==='Entregue'?'. Pedido concluído.':'. Saldo mantido em aberto.'));
+    }catch(e){if(t===token&&allowed('Receber')){const message=err(e);await loadQueue();if(t===token&&allowed('Receber'))msg('epiFilaMsg',message+' Confira o saldo atual antes de tentar novamente.')}}
+    finally{if(t===token){confirmingDelivery.delete(id);if(allowed('Receber'))renderQueue()}}
+  },'primary');
+  const feedback=node('div','','status');feedback.setAttribute('role','status');
+  const toolbar=node('div','','epi-toolbar');toolbar.append(all,b);
+  b.disabled=confirmingDelivery.has(String(r.id))||!controls.length;all.disabled=b.disabled;
+  box.append(toolbar,feedback);details.append(box);return details;
+}
 async function confirmStep(r,b){
   const id=String(r.id),step=nextStep[statusGroup(r.status)];
   if(!manage()||!step||confirmingDelivery.has(id)||b.disabled)return;
-  if(step.status==='Entregue'&&!confirm('Confirma que todos os itens de '+protocol(r.id)+' foram entregues ao colaborador '+r.nome+'? O pedido será arquivado no histórico.'))return;
   const t=token;confirmingDelivery.add(id);b.disabled=true;b.textContent='Confirmando...';msg('epiFilaMsg','');
   try{
     const data=await rpc('avancar_etapa',{p_id:r.id,p_status_esperado:r.status,p_proximo:step.status});
@@ -4688,7 +4782,7 @@ async function loadQueue(){
 }
 function csvCell(v){let s=String(v??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 // Documento de entrega: somente EPIs efetivamente entregues, sem as etapas de auditoria.
-const deliveryDocumentItems=()=>historyItems(filtered()).filter(({r})=>r.status==='Entregue');
+const deliveryDocumentItems=()=>historyItems(filtered()).filter(x=>x.rowStatus==='Entregue'&&Number(x.i.quantidade)>0);
 function documentItemDescription(i){
   const nome=String(i.nome??'').trim();
   const quantidade=String(i.quantidade??'').trim();
@@ -4699,17 +4793,17 @@ function documentItemDescription(i){
   return [nome,infos.join(' - ')].filter(Boolean).join('\n');
 }
 const historyColumns=[
-  ['Data da entrega',17,r=>deliveryInfo(r)?.em,'date'],
+  ['Data da entrega',17,(r,i,item)=>item.delivery?.em,'date'],
   ['Protocolo',16,r=>protocol(r.id)],
   ['Matrícula',14,r=>String(r.matricula??'')],
   ['Nome',34,r=>r.nome],
   ['Função',29,r=>r.funcao],
-  ['Item solicitado',39,(r,i)=>documentItemDescription(i)],
+  ['Item entregue',39,(r,i)=>documentItemDescription(i)],
   ['Foto',49,()=> '']
 ];
 const dateOnly=iso=>iso&&Number.isFinite(Date.parse(iso))?new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Belem'}).format(new Date(iso)):'';
 const historyValues=(item,dateConvert=dateOnly)=>historyColumns.map(([, ,get,type])=>{
-  const val=get(item.r,item.i);
+  const val=get(item.r,item.i,item);
   if(type==='date')return val?dateConvert(val):'';
   return String(val??'');
 });
@@ -4772,8 +4866,8 @@ async function openPhotoLink(){
     // Verifica também se o pedido continua acessível no Histórico, inclusive exclusão lógica.
     const records=await rpc('listar');
     if(!valid())return;
-    const record=Array.isArray(records)?records.find(r=>String(r.id)===ref.id&&r.status==='Entregue'):null;
-    const item=record?.itens?.find(i=>i.tem_foto&&Number(i.foto_posicao)===ref.pos);
+    const record=Array.isArray(records)?records.find(r=>String(r.id)===ref.id):null;
+    const item=record?.itens?.find((i,index)=>i.tem_foto&&Number(i.foto_posicao)===ref.pos&&itemDelivery(record,i,index).delivered>0);
     if(!item)throw Error('Foto indisponível ou solicitação não localizada no histórico.');
     const data=await rpc('foto_ler',{p_id:ref.id,p_posicao:ref.pos});
     if(!valid())return;
@@ -4895,7 +4989,7 @@ async function exportCsv(){
     if(isHistory){
       const data=await deliveryExportRows(items,t,dateOnly,(done,total)=>msg('epiFilaMsg','Gerando link da foto '+done+' de '+total+'...'));
       rows=[historyColumns.map(([label])=>label),...data.rows];errors=data.errors;
-    }else rows=[['Protocolo','Data','Matrícula','Nome','Função','Itens','Observação','Enviado para','Status','Atendente','Nota',...auditSteps.flatMap(([,label])=>[label+' - responsável',label+' - data/hora'])],...filtered().map(r=>[protocol(r.id),fmtDate(r.criado),r.matricula,r.nome,r.funcao,(r.itens||[]).map(i=>i.quantidade+' × '+i.nome+(i.tamanho?' — '+i.tamanho:'')).join('; '),r.observacao,recipientsText(r.destinatarios),statusLabel(r.status),r.atendente_nome,r.nota,...auditSteps.flatMap(([key])=>{const a=auditValue(r,key);return a?[a.nome,fmtDate(a.em)]:key==='entregue'&&r.status==='Entregue'&&r.atendente_nome?[r.atendente_nome,fmtDate(r.atualizado)]:['','']})])];
+    }else rows=[['Protocolo','Data','Matrícula','Nome','Função','Itens','Observação','Enviado para','Status','Atendente','Nota',...auditSteps.flatMap(([,label])=>[label+' - responsável',label+' - data/hora'])],...filtered().map(r=>[protocol(r.id),fmtDate(r.criado),r.matricula,r.nome,r.funcao,(r.itens||[]).map((i,index)=>{const d=itemDelivery(r,i,index);return i.quantidade+' × '+i.nome+(i.tamanho?' — '+i.tamanho:'')+' [entregue: '+d.delivered+'; saldo: '+d.remaining+(d.remaining&&d.reason?'; '+d.reason:'')+']'}).join('; '),r.observacao,recipientsText(r.destinatarios),statusLabel(r.status),r.atendente_nome,r.nota,...auditSteps.flatMap(([key])=>{const a=auditValue(r,key);return a?[a.nome,fmtDate(a.em)]:key==='entregue'&&r.status==='Entregue'&&r.atendente_nome?[r.atendente_nome,fmtDate(r.atualizado)]:['','']})])];
     if(t!==token||!exportAllowed())return;
     const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=isHistory?'XCMG_Entregas_EPI.csv':'solicitacoes-epi.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
     if(isHistory)msg('epiFilaMsg','CSV gerado.'+(errors?' Atenção: '+errors+' link(s) não gerado(s).':''));

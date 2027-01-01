@@ -1,0 +1,36 @@
+XCMG CONTROL 6.13.87 — Entregas parciais de EPIs
+
+1. No SQL Editor do Supabase do projeto existente, execute INTEGRALMENTE
+   EPI_6.13.87_ENTREGAS_PARCIAIS.sql. Requer as migrações EPI 6.13.42,
+   6.13.48 e 6.13.81 já instaladas. A migração é transacional; não reclassifica
+   nem apaga entregas anteriores.
+2. Publique esta versão no mesmo projeto. Atualize a página (Ctrl+F5) e,
+   no celular, feche e reabra o aplicativo. Clientes antigos não poderão
+   confirmar a entrega total pela RPC antiga; atualize antes de atender.
+3. No atendimento, confirme recebimento pelo TST e solicitação ao almoxarifado.
+   Abra "Registrar entrega / pendência". Informe por item a quantidade
+   que está sendo entregue AGORA (de 0 até o saldo atual). Para cada item
+   que continuar pendente, informe o motivo. Se entregar tudo, use "Selecionar
+   todo saldo" e confirme. Se nenhum item estiver disponível, registre
+   quantidade zero com os motivos; o pedido permanece Solicitado.
+4. Com pelo menos uma unidade entregue e saldo pendente, o protocolo fica
+   em Entrega parcial. O mesmo protocolo continua aberto até a última entrega.
+   Cada registro guarda data/hora do servidor, responsável, quantidade e motivo.
+   O banco valida permissões, sequência, saldo, posições e revisão da entrega
+   para evitar duplicação por concorrência ou reenvio.
+5. O colaborador acompanha progresso, status de cada item, quantidades,
+   motivos, datas e responsáveis. O indicador de novidades continua sendo
+   atualizado a cada 30 segundos enquanto conectado; não é notificação push.
+6. O Histórico inclui as quantidades já entregues, inclusive de pedidos
+   parciais abertos; o filtro de datas e a exportação Excel/CSV usam a
+   data de cada entrega real, não a data de fechamento do protocolo.
+   Uma nova entrega do mesmo item gera outra linha com a quantidade e data
+   correspondentes (não repete a quantidade anterior). Fotos somente são
+   exportadas para itens entregues; o vínculo original é preservado.
+7. Entregas concluídas anteriores à atualização são preservadas como registros
+   antigos; não são inventadas etapas, datas ou eventos individuais.
+   Pedidos pendentes/excluídos e permissões existentes são preservados.
+
+Validação local: sintaxe JavaScript, simulações de UI e RPC, histórico, filtros,
+dados exportados, permissões e regressões. A execução real no PostgreSQL/
+Supabase e a conferência visual no celular devem ser feitas após a atualização.

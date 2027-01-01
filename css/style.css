@@ -8545,3 +8545,22 @@ html[data-theme="dark"] #dashboard .dashboard-sauda-copy p{color:#c1d5e8}
 #epi .epi-minhas-identidade small{font-size:.78rem;line-height:1.35;color:var(--muted)}
 #epi .epi-cadastro-estado{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:.85rem;overflow-wrap:anywhere}
 #epi #epiDadosPessoais[hidden],#epi #epiInstrucoes[hidden],#epi #epiCadastroEstado[hidden],#epi #epiMinhasIdentidade[hidden],#epi #epiMinhasCadastroMsg[hidden]{display:none!important}
+
+/* EPI 6.13.87 — acompanhamento e entrega por item/quantidade */
+#epi .epi-status-parcial{background:#b9671d;color:#fff;border:1px solid #e2a261}
+#epi .epi-summary .epi-resumo-Parcial{border-left-color:#e18d3b}
+#epi .epi-summary{grid-template-columns:repeat(5,minmax(0,1fr))}
+#epi .epi-delivery-progress{display:grid;gap:5px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;margin:5px 0;font-size:.82rem}
+#epi .epi-delivery-progress progress{width:100%;height:8px;accent-color:#239b58}
+#epi .epi-item-delivery-info{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:5px 0 7px;font-size:.82rem}
+#epi .epi-item-delivery-info small{display:block;line-height:1.3;overflow-wrap:anywhere}
+#epi .epi-item-delivery-info .epi-pending-reason{flex-basis:100%;font-weight:600}
+#epi .epi-delivery-editor{margin:8px 0;border:1px solid var(--border);border-radius:10px;padding:9px;min-width:0}
+#epi .epi-delivery-editor summary{cursor:pointer;font-weight:800;padding:5px}
+#epi .epi-delivery-fields{display:grid;gap:10px;margin-top:5px}
+#epi .epi-delivery-line{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr);gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;min-width:0}
+#epi .epi-delivery-line>strong{grid-column:1/-1;overflow-wrap:anywhere}
+#epi .epi-delivery-line label{min-width:0}
+#epi .epi-delivery-line input{width:100%;min-width:0}
+#epi .epi-delivery-editor .epi-toolbar{margin:0}
+@media(max-width:720px){#epi .epi-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#epi .epi-delivery-line{grid-template-columns:1fr}#epi .epi-delivery-line label{width:100%}}

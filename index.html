@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-v61079.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.86">
+  <link rel="stylesheet" href="css/style.css?v=6.13.87">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -846,7 +846,7 @@
         </div>
         <div id="epiReceber" hidden>
           <h2>Solicitações de EPI</h2><div class="epi-summary" id="epiResumo"></div>
-          <div class="epi-toolbar"><input id="epiPesquisa" placeholder="Pesquisar nome, matrícula, protocolo ou EPI" aria-label="Pesquisar solicitações"><select id="epiFiltro" aria-label="Filtrar status"><option value="Aberto" selected>Em aberto</option><option value="Pendente">Pendentes</option><option value="Recebido">Recebidos</option><option value="Solicitado">Solicitados</option><option value="Historico">Histórico</option></select><button type="button" class="secondary" id="epiAtualizar">Atualizar</button><button type="button" class="primary" id="epiExportarExcel" hidden>Exportar Excel</button><button type="button" class="secondary" id="epiExportar">Exportar CSV</button></div>
+          <div class="epi-toolbar"><input id="epiPesquisa" placeholder="Pesquisar nome, matrícula, protocolo ou EPI" aria-label="Pesquisar solicitações"><select id="epiFiltro" aria-label="Filtrar status"><option value="Aberto" selected>Em aberto</option><option value="Pendente">Pendentes</option><option value="Recebido">Recebidos</option><option value="Solicitado">Solicitados</option><option value="Parcial">Entregas parciais</option><option value="Historico">Histórico</option></select><button type="button" class="secondary" id="epiAtualizar">Atualizar</button><button type="button" class="primary" id="epiExportarExcel" hidden>Exportar Excel</button><button type="button" class="secondary" id="epiExportar">Exportar CSV</button></div>
           <div id="epiHistoricoFiltros" class="epi-grid" hidden><label><span>Histórico de</span><input type="date" id="epiDataInicio"></label><label><span>Até</span><input type="date" id="epiDataFim"></label></div>
           <div id="epiFilaMsg" class="status" role="status" aria-live="polite"></div><div id="epiFila"></div>
         </div>
@@ -947,7 +947,7 @@
 <script src="js/epi-zip.bundle.js"></script>
 <script src="js/treinamentos-catalogo.js?v=6.13.54"></script>
 <script src="js/treinamentos.js?v=6.13.66"></script>
-<script src="js/app.js?v=6.13.86"></script>
+<script src="js/app.js?v=6.13.87"></script>
 
 <script>
 (function(){
