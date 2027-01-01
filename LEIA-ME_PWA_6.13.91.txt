@@ -1,0 +1,11 @@
+XCMG CONNECT — 6.13.91
+Instalação assistida, sem instalação silenciosa.
+
+Android: botão de instalação direta ao receber o evento de instalação do navegador. Caso indisponível, dois passos no menu do Chrome.
+iPhone/iPad: dois passos no Safari (Compartilhar; Adicionar à Tela de Início e confirmar).
+WhatsApp e outros navegadores internos identificáveis: orientação para abrir no navegador e opção Copiar link, sem parâmetros de sessão.
+Computador: botão de instalação disponível quando o navegador oferece instalação nativa.
+Após instalar, ocultar os avisos quando o navegador informa que está instalado ou quando aberto no modo instalado. Após dispensar, manter acesso manual sem repetir o aviso automático no mesmo navegador. A detecção de navegadores internos e de instalação não é universal.
+Antes do login, no menu Mais (quando existente), no atalho discreto caso não haja Mais, e no menu lateral do desktop.
+Preservados: domínio, manifest, ícone, Open Graph, autenticação, permissões, dados, integrações e todos os módulos.
+Nenhum SQL novo. Publicar os arquivos no mesmo projeto. Testar em aparelhos reais Android e iOS.

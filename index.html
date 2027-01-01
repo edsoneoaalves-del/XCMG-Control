@@ -28,7 +28,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-connect.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.90">
+  <link rel="stylesheet" href="css/style.css?v=6.13.91">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -106,7 +106,7 @@
       <strong id="ultimaAtualizacao">—</strong>
     </div>
 
-    <button id="btnInstalar" class="install-button hidden">Instalar aplicativo</button>
+    <button id="btnInstalar" class="install-button hidden" type="button">Instalar aplicativo</button>
   </aside>
 
   <main>
@@ -946,10 +946,13 @@
   <ol id="pwaInstallSteps" hidden></ol>
   <div class="pwa-install-actions">
     <button id="pwaInstallAction" type="button">Instalar aplicativo</button>
+    <button id="pwaInstallCopy" type="button" hidden>Copiar link</button>
+    <input id="pwaInstallCopyField" type="url" readonly hidden aria-label="Link do aplicativo">
+    <small id="pwaInstallFeedback" role="status" hidden></small>
     <button id="pwaInstallLater" type="button">Agora não</button>
   </div>
 </aside>
-<script src="js/pwa-install.js?v=6.13.90"></script>
+<script src="js/pwa-install.js?v=6.13.91"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -958,8 +961,8 @@
 <script src="js/ferias-planejamento.js?v=6.13.54"></script>
 <script src="js/epi-zip.bundle.js"></script>
 <script src="js/treinamentos-catalogo.js?v=6.13.54"></script>
-<script src="js/treinamentos.js?v=6.13.90"></script>
-<script src="js/app.js?v=6.13.90"></script>
+<script src="js/treinamentos.js?v=6.13.91"></script>
+<script src="js/app.js?v=6.13.91"></script>
 
 <script>
 (function(){

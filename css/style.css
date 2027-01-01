@@ -8577,3 +8577,15 @@ html[data-theme="dark"] #dashboard .dashboard-sauda-copy p{color:#c1d5e8}
   #epi .epi-item{grid-template-columns:minmax(0,1fr) 80px}
   #epi .epi-item .epi-item-size-label{grid-column:1/-1}
 }
+
+/* v6.13.91 — instalação assistida, sem interferência no painel */
+#pwaInstallCopy[hidden],#pwaInstallCopyField[hidden],#pwaInstallFeedback[hidden]{display:none!important}
+#pwaInstallCopy{background:#176bd2;color:#fff}
+#pwaInstallCopyField{width:100%;min-width:0;box-sizing:border-box;font-size:16px;padding:9px;border-radius:8px;border:1px solid #567894;background:#0b2032;color:#fff}
+#pwaInstallFeedback{font-size:12px;color:#d1e8fb;line-height:1.4}
+#pwaInstallSteps{padding-left:22px;margin-top:10px;font-size:14px}
+#pwaInstallSteps li{padding:3px 0;margin:4px 0}
+#pwaInstallSteps li::marker{font-weight:700;color:#82c6ff}
+.pwa-install-actions button:focus-visible{outline:2px solid #9ed1ff;outline-offset:2px}
+@media(max-width:720px){.pwa-install-banner{max-height:calc(100dvh - 110px);padding:13px}}
+@media(max-height:460px){.pwa-install-banner{max-height:calc(100dvh - 24px)}}
