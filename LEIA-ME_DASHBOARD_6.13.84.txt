@@ -1,0 +1,11 @@
+XCMG CONTROL 6.13.84 — Saudação e indicadores fixos no celular.
+
+- A saudação, os indicadores e o aviso de recados (quando autorizado e visível)
+  ficam em um único bloco imóvel logo abaixo do cabeçalho.
+- A rolagem move apenas os painéis inferiores; a altura real do bloco é
+  compensada no conteúdo, sem o deslocamento progressivo da versão 6.13.83.
+- O indicador de falta de mão de obra continua utilizando a última linha inteira.
+- Em telas muito baixas (até 460 px de altura), o bloco pode rolar, para não
+  ocupar todo o espaço útil do celular. O cabeçalho continua fixo.
+- Desktop, outros perfis, permissões, dados e EPI preservados.
+- Não há SQL novo. Publique no mesmo projeto e atualize o aplicativo.

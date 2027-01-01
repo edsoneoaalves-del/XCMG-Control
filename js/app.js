@@ -3702,24 +3702,8 @@ function agendarMobileDashboardSummary(){
 window.addEventListener('scroll',agendarMobileDashboardSummary,{passive:true});
 window.addEventListener('resize',agendarMobileDashboardSummary,{passive:true});
 
-// O espaço das métricas fica no fluxo após a saudação. A posição fixa acompanha
-// esse espaço até encontrar o cabeçalho, mantendo o comportamento no Safari/PWA.
-function atualizarPosicaoMetricasMobile(){
-  const body=document.body;
-  if(!body.classList.contains('dashboard-fixed-mobile')||!body.classList.contains('dashboard-greeting-first')||!$('dashboard')?.classList.contains('active'))return;
-  const slot=$('dashboardMetricsSlot'),topbar=document.querySelector('.topbar');
-  const metrics=document.querySelector('#dashboard .metrics');
-  if(!slot||!topbar||!metrics||metrics.hasAttribute('data-dashboard-hidden'))return;
-  const top=Math.max(Math.ceil(topbar.getBoundingClientRect().bottom),Math.ceil(slot.getBoundingClientRect().top));
-  body.style.setProperty('--dashboard-fixed-metrics-top',top+'px');
-}
-let posicaoMetricasRaf=0;
-function agendarPosicaoMetricasMobile(){
-  if(posicaoMetricasRaf)return;
-  posicaoMetricasRaf=requestAnimationFrame(()=>{posicaoMetricasRaf=0;atualizarPosicaoMetricasMobile()});
-}
-window.addEventListener('scroll',agendarPosicaoMetricasMobile,{passive:true});
-
+// Saudação e indicadores formam um único bloco fixo no celular.
+// A altura real do bloco é reservada no fluxo para os painéis inferiores.
 function atualizarStickyMobileDashboard(){
   const mobile=window.matchMedia('(max-width:720px)').matches;
   const dashboardAtivo=document.getElementById('dashboard')?.classList.contains('active');
@@ -3743,7 +3727,7 @@ function atualizarStickyMobileDashboard(){
   const saudacao=$('dashboardSaudacao');
   const saudacaoPrimeiro=!!(ativo&&saudacao&&!saudacao.hidden&&usuarioAtual&&!usuarioAtual.administrador&&acessoColaboradorIndividual(usuarioAtual)&&temPermissao('dashboard_ver'));
   document.body.classList.toggle('dashboard-greeting-first',saudacaoPrimeiro);
-  if(!saudacaoPrimeiro)document.body.style.removeProperty('--dashboard-fixed-metrics-top');
+  if(!saudacaoPrimeiro)document.body.style.removeProperty('--dashboard-fixed-upper-h');
 
   const registrosAtivo=!!(mobile&&registrosPaginaAtiva);
   document.body.classList.toggle('records-fixed-mobile',registrosAtivo);
@@ -3775,7 +3759,11 @@ function atualizarStickyMobileDashboard(){
       const h=Math.ceil(metrics.getBoundingClientRect().height);
       document.body.style.setProperty('--dashboard-fixed-metrics-h',`${h}px`);
     }
-    atualizarPosicaoMetricasMobile();
+    if(document.body.classList.contains('dashboard-greeting-first')){
+      const upper=$('dashboardUpper');
+      if(upper)document.body.style.setProperty('--dashboard-fixed-upper-h',`${Math.ceil(upper.getBoundingClientRect().height)}px`);
+    }
+
   });
 }
 let stickyMobileRaf=0;
@@ -3787,7 +3775,7 @@ window.addEventListener('resize',agendarStickyMobileDashboard,{passive:true});
 // Alterações de fonte, orientação, recados ou permissões podem mudar as alturas.
 if(typeof ResizeObserver==='function'){
   const layoutObserver=new ResizeObserver(()=>{if(document.body.classList.contains('dashboard-greeting-first'))agendarStickyMobileDashboard()});
-  for(const el of [document.querySelector('.topbar'),$('dashboardSaudacao'),$('recDashboardAlert'),document.querySelector('#dashboard .metrics')])if(el)layoutObserver.observe(el);
+  for(const el of [document.querySelector('.topbar'),$('dashboardUpper')])if(el)layoutObserver.observe(el);
 }
 window.addEventListener('orientationchange',()=>setTimeout(atualizarStickyMobileDashboard,120),{passive:true});
 $('btnEscalaAnterior')?.addEventListener('click',()=>moverMesEscala(-1));$('btnEscalaProximo')?.addEventListener('click',()=>moverMesEscala(1));$('btnEscalaHoje')?.addEventListener('click',irHojeEscala);$('btnEscalaPDF')?.addEventListener('click',abrirEscalaPDF);$('filtroTurmaEscala')?.addEventListener('change',renderizarEscala);$('escalaCalendario')?.addEventListener('click',e=>{const dia=e.target.closest('.schedule-day');if(dia)atualizarResumoEscala(dia.dataset.date)});
