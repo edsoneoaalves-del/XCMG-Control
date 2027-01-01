@@ -8463,3 +8463,78 @@ html[data-theme="dark"] #dashboard .dashboard-sauda-copy p{color:#c1d5e8}
   body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard.dashboard-page{padding-top:10px!important}
   body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .dashboard-upper{position:static;box-shadow:none;padding:0 0 8px;background:transparent;width:100%}
 }
+
+/* Dashboard 6.13.85 — densidade móvel dos indicadores do colaborador.
+   Altura mínima passa de 78 para 48 px, sem cortar textos ou números. */
+@media(max-width:720px){
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .dashboard-upper{
+    padding:5px 10px 6px;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .dashboard-sauda-colaborador{
+    margin:0 0 5px;padding:6px 9px;border-radius:9px;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .dashboard-sauda-copy h2{
+    font-size:1.02rem;line-height:1.15;margin:0 0 2px;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .dashboard-sauda-copy p{
+    font-size:.77rem;line-height:1.25;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics{
+    gap:5px!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics .metric{
+    box-sizing:border-box!important;height:auto!important;min-height:48px!important;
+    max-height:none!important;padding:5px 5px 5px 7px!important;
+    grid-template-columns:25px minmax(0,1fr)!important;grid-template-rows:auto!important;
+    align-content:center!important;align-items:center!important;gap:5px!important;
+    border-radius:9px!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics .metric:after{
+    top:6px!important;bottom:6px!important;width:3px!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics .metric .metric-icon{
+    width:25px!important;height:25px!important;border-radius:7px!important;font-size:.76rem!important;
+    align-self:center!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics .metric .metric-content{
+    align-content:center!important;align-self:center!important;min-width:0!important;gap:1px!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics .metric .metric-content span{
+    font-size:.60rem!important;line-height:1.1!important;letter-spacing:0!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;
+    overflow:visible!important;text-overflow:clip!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics .metric .metric-content strong{
+    font-size:1.28rem!important;line-height:1.04!important;margin:0!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics #cardFaltaMaoObra{
+    height:auto!important;min-height:48px!important;padding:5px 5px 5px 7px!important;
+    grid-template-columns:25px minmax(0,1fr)!important;gap:5px!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics:not(.dashboard-kpis-parciais) #cardFaltaMaoObra{
+    height:auto!important;min-height:44px!important;grid-template-columns:25px minmax(0,1fr)!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics #cardFaltaMaoObra .metric-icon{
+    width:25px!important;height:25px!important;border-radius:7px!important;font-size:.76rem!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics #cardFaltaMaoObra .metric-content span{
+    font-size:.60rem!important;overflow-wrap:anywhere!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics #cardFaltaMaoObra .metric-content strong{
+    font-size:1.28rem!important;line-height:1.04!important;
+  }
+}
+@media(max-width:360px){
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics .metric,
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics #cardFaltaMaoObra,
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics:not(.dashboard-kpis-parciais) #cardFaltaMaoObra{
+    grid-template-columns:22px minmax(0,1fr)!important;gap:4px!important;padding-left:6px!important;
+  }
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics .metric .metric-icon,
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .metrics #cardFaltaMaoObra .metric-icon{
+    width:22px!important;height:22px!important;font-size:.70rem!important;
+  }
+}
+@media(max-width:720px) and (max-height:460px){
+  body.dashboard-fixed-mobile.dashboard-greeting-first #dashboard .dashboard-upper{padding:0 0 6px}
+}

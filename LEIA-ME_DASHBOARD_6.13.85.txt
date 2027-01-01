@@ -1,0 +1,12 @@
+XCMG CONTROL 6.13.85 — Dashboard móvel mais compacto.
+
+- No celular, os cartões do colaborador passam de 78 px de altura para
+  altura mínima de 48 px (redução nominal de cerca de 38% por cartão).
+  A altura pode crescer se necessário para acomodar textos e números.
+- Última linha de falta de mão de obra: mínimo de 44 px quando os 7 KPIs
+  estão autorizados; continua utilizando toda a largura.
+- Ícones menores, textos e números centralizados verticalmente, menos
+  espaçamento entre cartões e saudação com a frase completa.
+- O bloco superior continua fixo, com reserva dinâmica de sua altura.
+- Desktop, outros perfis, permissões, dados e fluxo de EPI preservados.
+- Não há SQL novo. Publique no mesmo projeto e atualize o aplicativo.
