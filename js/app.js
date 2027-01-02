@@ -51,6 +51,8 @@ function alternarTema(){aplicarTema(document.documentElement.dataset.theme==='da
 const db=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}):null;
 
 window.XCMGTreinamentos?.init({db,token:()=>usuarioAtual?.token,can:temPermissao,open:abrirPagina,escape:escapar,today:hoje});
+window.XCMGMonitor?.init({db,token:()=>usuarioAtual?.token,online:estaOnline,dashboard:()=>$('dashboard')?.classList.contains('active')});
+
 
 /* XCMG CONNECT — acesso individual por matrícula e consulta administrativa de senhas iniciais. Nenhuma senha é persistida no navegador. */
 (function(){
@@ -3449,6 +3451,7 @@ function aplicarPerfilUsuario(perfil){
 function inferirPerfilUsuario(u){if(u.administrador)return'Administrador';if(acessoColaboradorIndividual(u))return'Colaborador';const p=new Set(permissoesEfetivas(u).filter(x=>x!==PERMISSOES_MATRIZ_V2&&x!==DASHBOARD_PERMISSOES_V1));const igual=a=>p.size===a.length&&a.every(x=>p.has(x));if(igual(PERFIS_USUARIO.rh))return'RH';if(igual(PERFIS_USUARIO.lideranca))return'Liderança';return'Personalizado'}
 function siglaUsuario(nome=''){return nome.trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'U'}
 function aplicarPermissoes(){
+  window.XCMGMonitor?.permissions();
   window.XCMGAcessos?.permissions();
   const mapaPaginas={treinamentos:'treinamentos_ver',ativos:'ativos_ver',aso:'aso_ver',dashboard:'dashboard_ver',ocorrencias:'ocorrencias_cadastrar',colaboradores:'colaboradores_ver',homemfrota:'homem_frota_ver',escala:'escala_ver',ferias:'ferias_ver',registros:'registros_ver',mensagem:'whatsapp_gerar',configuracoes:'configuracoes_ver',usuarios:'usuarios_gerenciar'};
   document.querySelectorAll('.nav-item').forEach(b=>{const p=mapaPaginas[b.dataset.page];if(b.dataset.page==='epi'){b.classList.toggle('hidden',!podeAcessarEpi());return}if(b.dataset.page==='indicadoresAtestados'){b.classList.toggle('hidden',!usuarioAtual?.administrador);return}b.classList.toggle('hidden',b.dataset.page==='recados'?!podeAcessarRecados():!!p&&!temPermissao(p))});
@@ -3548,7 +3551,7 @@ async function sair(){
   const token=usuarioAtual?.token||'';
   const botao=$('btnSair');
   if(botao){botao.disabled=true;botao.textContent='Saindo...'}
-  usuarioAtual=null;pesquisaUsuariosToken=null;selecionarGrupoUsuarios('lideranca');for(const id of ['usuariosCountLideranca','usuariosCountColaboradores','usuariosResumoTotal','usuariosResumoAtivos','usuariosResumoAdmins'])if($(id))$(id).textContent='—';if($('listaUsuarios'))$('listaUsuarios').innerHTML='<div class="empty">Carregando...</div>';window.__xcmgUsuarios=[];if($('buscaUsuarios'))$('buscaUsuarios').value='';if($('usuariosResultadoBusca'))$('usuariosResultadoBusca').textContent='';window.XCMGTreinamentos?.clear();window.XCMGAcessos?.clear();recadosBloqueadoToken=null;window.epiAplicarPermissoes?.();aplicarPermissoesDashboard();aplicarPermissaoEscalaPDF();
+  usuarioAtual=null;window.XCMGMonitor?.clear();pesquisaUsuariosToken=null;selecionarGrupoUsuarios('lideranca');for(const id of ['usuariosCountLideranca','usuariosCountColaboradores','usuariosResumoTotal','usuariosResumoAtivos','usuariosResumoAdmins'])if($(id))$(id).textContent='—';if($('listaUsuarios'))$('listaUsuarios').innerHTML='<div class="empty">Carregando...</div>';window.__xcmgUsuarios=[];if($('buscaUsuarios'))$('buscaUsuarios').value='';if($('usuariosResultadoBusca'))$('usuariosResultadoBusca').textContent='';window.XCMGTreinamentos?.clear();window.XCMGAcessos?.clear();recadosBloqueadoToken=null;window.epiAplicarPermissoes?.();aplicarPermissoesDashboard();aplicarPermissaoEscalaPDF();
   fecharPdfRegistros();
   limparCompartilhamentoAtestados();
   window.recadosAtualizar?.();

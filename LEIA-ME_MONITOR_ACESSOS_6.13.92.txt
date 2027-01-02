@@ -1,0 +1,11 @@
+XCMG CONNECT — 6.13.92
+Monitor de Acessos
+
+1. No Supabase existente, execute integralmente MONITOR_ACESSOS_6.13.92.sql no SQL Editor. É uma migração aditiva: não modifica as tabelas ou funções anteriores, nem altera senhas ou usuários.
+2. Publique o ZIP no mesmo projeto Vercel/GitHub.
+3. Entre como administrador e abra o Dashboard. O ícone mostra a quantidade de contas online, sem duplicar uma conta em dois aparelhos. Na lista aparecem nome, matrícula quando vinculada (ou login da liderança), tipo de aparelho e último acesso.
+4. A lista Online indica atividade do aplicativo nos últimos 3 minutos, com sessão válida. Não indica localização, presença física ou jornada. O pulso ocorre a cada 60 segundos com o app visível. O fechamento da janela pode demorar até 3 minutos para refletir. Apenas acessos à nova versão são registrados.
+5. Últimos acessos: última atividade por usuário ativo, até 30 dias. A limpeza de registros antigos ocorre nos próximos acessos. Não se trata de auditoria completa de cada login. Dispositivo é uma categoria inferida do navegador, não identifica fisicamente um aparelho.
+6. Autorizar liderança: apenas o administrador pode liberar/revogar individualmente uma conta de liderança com Dashboard, sem vínculo de colaborador.
+7. Informe os colaboradores sobre o registro de atividade e valide o uso com a empresa. Não registra geolocalização, IP, senha ou token bruto adicional.
+8. Interface e RPC simulados testados; a migração deve ser validada no Supabase real. Nenhuma publicação ou execução no banco foi realizada por este pacote.

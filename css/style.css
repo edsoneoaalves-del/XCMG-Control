@@ -8589,3 +8589,27 @@ html[data-theme="dark"] #dashboard .dashboard-sauda-copy p{color:#c1d5e8}
 .pwa-install-actions button:focus-visible{outline:2px solid #9ed1ff;outline-offset:2px}
 @media(max-width:720px){.pwa-install-banner{max-height:calc(100dvh - 110px);padding:13px}}
 @media(max-height:460px){.pwa-install-banner{max-height:calc(100dvh - 24px)}}
+
+/* v6.13.92 — Monitor de acessos, exclusivamente no Dashboard */
+#monitorHeader.hidden{display:none!important}
+#monitorHeader:not(.hidden){color:#32c883}
+#monitorCount{font-size:.71rem;font-weight:800;line-height:1.05}
+.monitor-dialog{box-sizing:border-box;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 38px);border:1px solid #416078;border-radius:14px;padding:16px;background:var(--panel,#102537);color:var(--text,#eaf3fc);overflow:auto;box-shadow:0 18px 50px #0007}
+.monitor-dialog::backdrop{background:#0009}
+.monitor-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.monitor-head h2{font-size:1.15rem;margin:0 0 5px}
+.monitor-head p{margin:0;color:#36b97e;font-weight:800}
+.monitor-note{font-size:.8rem;line-height:1.4;margin:12px 0;color:var(--muted,#94adbf)}
+.monitor-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.monitor-tabs button{flex:1 1 auto;padding:9px 8px;font-size:.8rem;min-height:38px;border-radius:8px;background:var(--surface-soft,#17354a);color:inherit}
+.monitor-tabs button[aria-pressed="true"]{background:#2166c6;color:#fff}
+#monitorAutorizar[hidden]{display:none!important}
+#monitorStatus{font-size:.8rem;color:var(--muted,#94adbf);margin:10px 0}
+#monitorStatus:empty{display:none}
+.monitor-lista{display:grid;gap:6px;margin-top:8px}
+.monitor-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #41607866;border-radius:8px}
+.monitor-info{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.monitor-info small{font-size:.78rem;color:var(--muted,#94adbf)}
+.monitor-pill{white-space:nowrap;padding:4px 8px;border-radius:20px;background:#506273;color:white;font-size:.7rem;font-weight:700}
+.monitor-on{background:#165b3a;color:#c8f7da}
+@media(max-width:720px){.monitor-dialog{padding:12px;max-height:calc(100dvh - 30px)}.monitor-row{padding:8px}.monitor-tabs button{font-size:.75rem}}
