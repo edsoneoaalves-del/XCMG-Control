@@ -1,0 +1,8 @@
+XCMG CONNECT — 6.13.93 | Alteração de perfil
+1. Execute USUARIOS_6.13.93_TROCA_PERFIL.sql integralmente no Supabase existente, após as migrações anteriores (inclusive 6.13.92).
+2. Publique a versão no mesmo projeto GitHub/Vercel.
+3. Como administrador, menu Usuários > Colaboradores > Ações > Alterar para Liderança. Revise e selecione as permissões, depois confirme. A conta muda de aba e conserva a matrícula, senha, vínculo, status e EPI pessoal. Permissões de liderança são independentes do perfil geral. Acesso de gerenciamento de usuários, backup e alteração de configurações fica reservado neste editor.
+4. Na aba Liderança, Ações > Editar acesso permite editar as permissões do líder vinculado. Alterar para Colaborador remove as permissões exclusivas, aplica o geral e revoga acesso ao Monitor.
+5. Para uma liderança manual ainda não vinculada: selecione explicitamente um cadastro ativo sem vínculo no Efetivo Geral. Caso o login atual seja um nome, ele será alterado para a matrícula (a senha e o ID são mantidos). Se a matrícula tiver outra conta, não é possível converter por este recurso. Não apaga, mescla ou substitui contas.
+6. Administradores não podem ser convertidos. O SQL revoga sessões no servidor ao alterar perfil; dispositivos offline podem preservar cache anterior até reconectar. Não modifica funções de login nem senhas. A movimentação é de acesso no app, não equivale à mudança de função no Efetivo Geral.
+7. Testes DOM/RPC simulados passaram. A migração não foi executada em banco real; validar no Supabase e testar com uma conta não administrativa antes de liberar outras contas.

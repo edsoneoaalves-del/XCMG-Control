@@ -28,7 +28,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192-connect.png">
   <link rel="manifest" href="manifest.json">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('xcmg_tema_v6')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <link rel="stylesheet" href="css/style.css?v=6.13.92">
+  <link rel="stylesheet" href="css/style.css?v=6.13.93">
 <style>.wa-filtros{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(220px,1fr);gap:10px;margin:12px 0}.wa-motivos{position:relative;border:1px solid #31516b;border-radius:8px;background:#102c43;color:#fff}.wa-motivos summary{padding:12px;cursor:pointer;font-weight:600}.wa-motivos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.wa-motivos-lista label{display:flex;align-items:center;gap:6px;font-size:12px}.wa-motivos-acoes{display:flex;gap:8px;padding:0 10px 10px}.wa-motivos-acoes button{font-size:12px;padding:6px 10px}.wa-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wa-datas label{font-size:12px;color:#cbd9e4}.wa-datas input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:7px;border:1px solid #31516b;background:#102c43;color:#fff;color-scheme:dark}@media(max-width:650px){.wa-filtros{grid-template-columns:1fr}.wa-motivos-lista{grid-template-columns:1fr 1fr}.wa-datas{grid-template-columns:1fr 1fr}}</style><style id="wa-mobile-fix-v62">
 #mensagem #btnCompartilharAtestados{background:#128c7e;color:#fff}
 @media (max-width:767px){
@@ -939,6 +939,24 @@
 <section class="mobile-more-group" hidden><h3>Aplicativo</h3><div class="mobile-more-grid"><button type="button" id="pwaInstallMore" hidden><span class="mobile-more-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></span><strong>Instalar aplicativo</strong></button></div></section>
  </div>
 </dialog>
+<dialog id="perfilTrocaDialog" class="perfil-troca-dialog" aria-labelledby="perfilTrocaTitulo">
+  <header class="perfil-troca-head"><div><h2 id="perfilTrocaTitulo">Alterar perfil</h2><p id="perfilTrocaPessoa"></p></div><button type="button" id="perfilTrocaFechar" class="secondary">Fechar</button></header>
+  <p id="perfilTrocaInfo"></p>
+  <div id="perfilTrocaVinculo" hidden>
+    <label for="perfilTrocaBuscaCadastro">Pesquisar no Efetivo Geral</label>
+    <input id="perfilTrocaBuscaCadastro" type="search" placeholder="Nome ou matrícula">
+    <label for="perfilTrocaCadastro">Cadastro disponível</label>
+    <select id="perfilTrocaCadastro"><option value="">Selecione o colaborador</option></select>
+    <p id="perfilTrocaLoginAviso" role="status"></p>
+  </div>
+  <div id="perfilTrocaPermBox" hidden>
+    <label for="perfilTrocaBuscaPerm">Pesquisar permissões</label>
+    <input id="perfilTrocaBuscaPerm" type="search" placeholder="Pesquisar acesso">
+    <div id="perfilTrocaPerms" class="perfil-troca-perms"></div>
+  </div>
+  <p id="perfilTrocaStatus" role="status" aria-live="polite"></p>
+  <button type="button" id="perfilTrocaSalvar" class="primary" disabled>Confirmar alteração</button>
+</dialog>
 <dialog id="monitorDialog" class="monitor-dialog" aria-labelledby="monitorTitle">
   <header class="monitor-head"><div><h2 id="monitorTitle">Monitor de acessos</h2><p id="monitorResumo">Carregando...</p></div><button type="button" id="monitorFechar" class="secondary">Fechar</button></header>
   <p class="monitor-note">Online = aplicativo com atividade nos últimos 3 minutos. Não representa presença no trabalho.</p>
@@ -960,7 +978,7 @@
     <button id="pwaInstallLater" type="button">Agora não</button>
   </div>
 </aside>
-<script src="js/pwa-install.js?v=6.13.92"></script>
+<script src="js/pwa-install.js?v=6.13.93"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -969,9 +987,10 @@
 <script src="js/ferias-planejamento.js?v=6.13.54"></script>
 <script src="js/epi-zip.bundle.js"></script>
 <script src="js/treinamentos-catalogo.js?v=6.13.54"></script>
-<script src="js/treinamentos.js?v=6.13.92"></script>
-<script src="js/monitor-acessos.js?v=6.13.92"></script>
-<script src="js/app.js?v=6.13.92"></script>
+<script src="js/treinamentos.js?v=6.13.93"></script>
+<script src="js/monitor-acessos.js?v=6.13.93"></script>
+<script src="js/perfil-acesso.js?v=6.13.93"></script>
+<script src="js/app.js?v=6.13.93"></script>
 
 <script>
 (function(){
